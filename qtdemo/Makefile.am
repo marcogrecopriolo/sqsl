@@ -1,7 +1,7 @@
 #	MAKEFILE.am - Qt Interface automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2021 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Aug 21
 #	Current release: Aug 21
@@ -27,22 +27,18 @@ UIC         = @QT_UIC@
 RCC         = @QT_RCC@
 
 # FIXME c4gl and esql can't handle -D defines with embedded spaces
-COMPILE = $(CC) $(CC_EXTRA) -I$(ESQLINC) -I$(top_srcdir)/sqsl \
-	    -DESQLVER=$(ESQLVER) -I$(top_srcdir)/oslib \
+COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
+	    -I$(top_srcdir)/oslib \
             $(DNT) -DVERSION="\"$(VERSION)\"" \
             -DPACKAGE_NAME="\"$(PACKAGE_NAME)\"" \
             -DPACKAGE_DATE="\"$(PACKAGE_DATE)\"" -DCOMP_NAME="\"qtdemo\""
 
-CXXCOMPILE = $(CXX) $(CC_EXTRA) -I$(ESQLINC) -I$(top_srcdir)/sqsl \
+CXXCOMPILE = $(CXX) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    $(QT_CXXFLAGS) \
-	    -DESQLVER=$(ESQLVER) -I$(top_srcdir)/oslib $(DNT)
+	    -I$(top_srcdir)/oslib $(DNT)
 
-# Have to pass along INFORMIXC and cater for all autoconf amenities...
-# CC_LD_STATIC would map to -static on gcc, which clashes with esql/cs -static
-CXXLD = INFORMIXC="$(CXX) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; \
-	export INFORMIXC; $(ESQL) $(ESQL_STATIC)
-
-LDADD = $(QT_LIBS) qrc_resources.o moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a $(OSLINK)
+CXXLD = $(SQSL_CXXLD)
+LDADD = $(QT_LIBS) qrc_resources.o moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS)
 
 bin_PROGRAMS = qtdemo
 qtdemo_SOURCES = qtdemo.cpp qtdemo.h args.c csqmc.c csqmc.h qtdemo.ui resources.qrc
@@ -61,3 +57,5 @@ moc_qtdemo.cpp: qtdemo.h
 
 clean-local:
 	rm -f ui_qtdemo.h moc_qtdemo.cpp moc_predefs.h qrc_resources.cpp
+
+$(qtdemo_OBJECTS): Makefile

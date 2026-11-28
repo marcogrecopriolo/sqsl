@@ -17,7 +17,7 @@
 #	MAKEFILE.am - Qt Interface automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2021 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Aug 21
 #	Current release: Aug 21
@@ -127,7 +127,7 @@ qtdemo_LDADD = $(LDADD)
 am__DEPENDENCIES_1 =
 qtdemo_DEPENDENCIES = $(am__DEPENDENCIES_1) qrc_resources.o \
 	moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a \
-	$(am__DEPENDENCIES_1)
+	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
 am__v_P_0 = false
@@ -245,6 +245,7 @@ DNT = @DNT@
 ECHO_C = @ECHO_C@
 ECHO_N = @ECHO_N@
 ECHO_T = @ECHO_T@
+ECPG = @ECPG@
 EGREP = @EGREP@
 ESQL = @ESQL@
 ESQLDEFS = @ESQLDEFS@
@@ -257,6 +258,7 @@ I4GLUI = @I4GLUI@
 I4GLVER = @I4GLVER@
 IFMXSO = @IFMXSO@
 IFMXTEST = @IFMXTEST@
+IFMX_TEST_MODULE = @IFMX_TEST_MODULE@
 INFORMIXC = @INFORMIXC@
 INSTALL = @INSTALL@
 INSTALL_DATA = @INSTALL_DATA@
@@ -286,6 +288,10 @@ PACKAGE_TARNAME = @PACKAGE_TARNAME@
 PACKAGE_URL = @PACKAGE_URL@
 PACKAGE_VERSION = @PACKAGE_VERSION@
 PATH_SEPARATOR = @PATH_SEPARATOR@
+PG_CONFIG = @PG_CONFIG@
+POSTGRESSO = @POSTGRESSO@
+POSTGRES_CPPFLAGS = @POSTGRES_CPPFLAGS@
+POSTGRES_LIBS = @POSTGRES_LIBS@
 QTDEMO = @QTDEMO@
 QT_CXXFLAGS = @QT_CXXFLAGS@
 QT_DIR = @QT_DIR@
@@ -315,6 +321,13 @@ SOLIDVER = @SOLIDVER@
 SQC_CC_EXTRA = @SQC_CC_EXTRA@
 SQC_LD_EXTRA = @SQC_LD_EXTRA@
 SQLLIBDIR = @SQLLIBDIR@
+SQSL_CCLD = @SQSL_CCLD@
+SQSL_CXXLD = @SQSL_CXXLD@
+SQSL_DEFAULT_SOURCE = @SQSL_DEFAULT_SOURCE@
+SQSL_RUNTIME = @SQSL_RUNTIME@
+SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
+SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
+SQSL_RUNTIME_LIBS = @SQSL_RUNTIME_LIBS@
 SQ_freecurs = @SQ_freecurs@
 STRIP = @STRIP@
 VERSION = @VERSION@
@@ -373,23 +386,18 @@ UIC = @QT_UIC@
 RCC = @QT_RCC@
 
 # FIXME c4gl and esql can't handle -D defines with embedded spaces
-COMPILE = $(CC) $(CC_EXTRA) -I$(ESQLINC) -I$(top_srcdir)/sqsl \
-	    -DESQLVER=$(ESQLVER) -I$(top_srcdir)/oslib \
+COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
+	    -I$(top_srcdir)/oslib \
             $(DNT) -DVERSION="\"$(VERSION)\"" \
             -DPACKAGE_NAME="\"$(PACKAGE_NAME)\"" \
             -DPACKAGE_DATE="\"$(PACKAGE_DATE)\"" -DCOMP_NAME="\"qtdemo\""
 
-CXXCOMPILE = $(CXX) $(CC_EXTRA) -I$(ESQLINC) -I$(top_srcdir)/sqsl \
+CXXCOMPILE = $(CXX) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    $(QT_CXXFLAGS) \
-	    -DESQLVER=$(ESQLVER) -I$(top_srcdir)/oslib $(DNT)
+	    -I$(top_srcdir)/oslib $(DNT)
 
-
-# Have to pass along INFORMIXC and cater for all autoconf amenities...
-# CC_LD_STATIC would map to -static on gcc, which clashes with esql/cs -static
-CXXLD = INFORMIXC="$(CXX) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; \
-	export INFORMIXC; $(ESQL) $(ESQL_STATIC)
-
-LDADD = $(QT_LIBS) qrc_resources.o moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a $(OSLINK)
+CXXLD = $(SQSL_CXXLD)
+LDADD = $(QT_LIBS) qrc_resources.o moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS)
 qtdemo_SOURCES = qtdemo.cpp qtdemo.h args.c csqmc.c csqmc.h qtdemo.ui resources.qrc
 EXTRA_qtdemo_DEPENDENCIES = qrc_resources.o
 all: all-am
@@ -730,6 +738,8 @@ moc_qtdemo.cpp: qtdemo.h
 
 clean-local:
 	rm -f ui_qtdemo.h moc_qtdemo.cpp moc_predefs.h qrc_resources.cpp
+
+$(qtdemo_OBJECTS): Makefile
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.
