@@ -1,7 +1,7 @@
 #	MAKEFILE.am - Master automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2021 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
 #	Current release: Aug 21
@@ -21,10 +21,10 @@
 #	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
 SUBDIRS = oslib sqsl cli $(QTDEMO) $(I4GLUI) $(A4GLUI) \
-	  $(DB2SO) $(IFMXSO) $(SOLIDSO) $(NETSO) $(CBSO) json \
+	  $(DB2SO) $(IFMXSO) $(POSTGRESSO) $(SOLIDSO) $(NETSO) $(CBSO) json \
 	  doc demo test tools tools/mvs
 DIST_SUBDIRS = sqsl oslib cli i4gl i4gldemo aubit4gl aubitdemo \
-	       ifmx ifmx4 db2sqc db2cli db2esql solid net cb json \
+	       ifmx ifmx4 postgres db2sqc db2cli db2esql solid net cb json \
 	       doc demo test tools tools/mvs
 topdir = $(exec_prefix)
 

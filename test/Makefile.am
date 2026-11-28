@@ -1,7 +1,7 @@
 #       MAKEFILE.am - tests automake defs
 # 
 #       The Structured Query Scripting Language
-#       Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+#       Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #       Initial release: Apr 17
 #       Current release: Jun 17
@@ -32,14 +32,17 @@ TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
 AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)
 
-test_runner.sh: cli$(EXEEXT) fgwifmx$(DLLEXT)
+test_runner.sh: cli$(EXEEXT) fgw$(SQSL_DEFAULT_SOURCE)$(DLLEXT) $(IFMX_TEST_MODULE)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
 
 
-fgwifmx$(DLLEXT): ../ifmx/fgwifmx$(DLLEXT)
-	ln -s ../ifmx/fgwifmx$(DLLEXT) .
+fgwifmx$(DLLEXT): ../$(IFMXSO)/fgwifmx$(DLLEXT)
+	ln -sf $< $@
+
+fgwpostgres$(DLLEXT): ../postgres/fgwpostgres$(DLLEXT)
+	ln -sf $< $@
 
 clean-local:
-	rm -f *.res cli$(EXEEXT) fgwifmx$(DLLEXT)
+	rm -f *.res cli$(EXEEXT) fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)

@@ -3,7 +3,7 @@
 
 	The Structured Query Scripting Language
 	(borrowed from) The 4glWorks application framework
-	Copyright (C) 1992-2016 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Oct 92
 	Current release: Jan 16

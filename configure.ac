@@ -1,7 +1,7 @@
 dnl	CONFIGURE.ac - Master autoconf defs
 dnl	
 dnl	The Structured Query Scripting Language
-dnl	Copyright (C) 1992-2020 Marco Greco (marco@4glworks.com)
+dnl	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
 dnl	
 dnl	Initial release: Feb 05
 dnl	Current release: Jun 20
@@ -24,6 +24,18 @@ AC_INIT(sqsl, 0.14)
 AC_CONFIG_AUX_DIR(./utils)
 m4_include([m4/ax_have_qt.m4])
 AM_INIT_AUTOMAKE
+dnl Accept short spellings for the runtime selection options.
+m4_divert_text([DEFAULTS], [
+for sqsl_arg
+do
+    shift
+    case "$sqsl_arg" in
+      --prefer-informix) set -- "$@" --enable-prefer-informix ;;
+      --avoid-c4gl) set -- "$@" --disable-c4gl ;;
+      *) set -- "$@" "$sqsl_arg" ;;
+    esac
+done
+])
 AC_SUBST(PACKAGE_DATE, esyscmd(date "+\"%Y-%m-%d %H:%M:%S %z\""))
 AC_PREFIX_DEFAULT(`pwd`/distbin/sqsl)
 
@@ -272,21 +284,19 @@ AC_ARG_WITH(readline,
 				LIBS="$CC_EXTRA $ORIG_LIBS $withval"
 				ORIG_LDFLAGS=$LDFLAGS
 				LDFLAGS="$CC_LD_STATIC"
-				AC_TRY_LINK_FUNC(readline,
+				ac_cv_lib_readline=no
+				AC_TRY_LINK_FUNC(readline, [
+				    AC_TRY_LINK_FUNC(add_history,
 						ac_cv_lib_readline=$withval)
-				AC_TRY_LINK_FUNC(add_history,
-						ac_cv_lib_add_history="yes")
+				])
 				LIBS="$ORIG_LIBS"
 				LDFLAGS="$ORIG_LDFLAGS"
-				if test -n "$ac_cv_lib_readline" -a \
-					-n "$ac_cv_lib_add_history"
-				then
-				    AC_SUBST(READLINE_DEFINE, -DREADLINE_LIBRARY)
-				    AC_SUBST(READLINE_LIBRARY, "$withval")
-				else
-				    ac_cv_lib_readline="no"
-				fi
 			      ])
+	    if test "$ac_cv_lib_readline" != "no"
+	    then
+		READLINE_DEFINE=-DREADLINE_LIBRARY
+		READLINE_LIBRARY=$ac_cv_lib_readline
+	    fi
 	else
 	    READLINE_WANTED=yes
 	fi
@@ -311,6 +321,7 @@ then
 			ac_cv_lib_readline, [
 			ORIG_LIBS=$LIBS
 			ORIG_LDFLAGS=$LDFLAGS
+			ac_cv_lib_readline=no
 			for readline_lib in readline edit editline
 			do
 			    for termcap_lib in "" termcap curses ncurses
@@ -323,28 +334,18 @@ then
 				fi
 				LIBS="$ORIG_LIBS $TRY_LIB"
 				LDFLAGS="$CC_LD_STATIC"
-				AC_TRY_LINK_FUNC(readline,
-						ac_cv_lib_readline=$TRY_LIB)
-				AC_TRY_LINK_FUNC(add_history,
-						ac_cv_lib_add_history="yes")
+				AC_TRY_LINK_FUNC(readline, [
+				    AC_TRY_LINK_FUNC(add_history,
+						    ac_cv_lib_readline=$TRY_LIB)
+				])
 				LIBS="$ORIG_LIBS"
 				LDFLAGS="$ORIG_LDFLAGS"
-				if test -n "$ac_cv_lib_readline" -a \
-					-n "$ac_cv_lib_add_history"
+				if test "$ac_cv_lib_readline" != "no"
 				then
-				    READLINE_LIBRARY="$TRY_LIB"
-				    break
+				    break 2
 				fi
 			    done
-			    if test -n "$ac_cv_lib_readline"
-			    then
-				break
-			    fi
 			done
-			if test -z "$ac_cv_lib_readline"
-			then
-			    ac_cv_lib_readline="no"
-			fi
 		      ])
 #
 # skip headers check - we use readline at a very basic levels, and really
@@ -353,10 +354,12 @@ then
 #
     if test "$ac_cv_lib_readline" != "no"
     then
-	AC_SUBST(READLINE_DEFINE, -DREADLINE_LIBRARY)
-	AC_SUBST(READLINE_LIBRARY)
+	READLINE_DEFINE=-DREADLINE_LIBRARY
+	READLINE_LIBRARY=$ac_cv_lib_readline
     fi
 fi
+AC_SUBST(READLINE_DEFINE)
+AC_SUBST(READLINE_LIBRARY)
 
 #
 # Check for regex
@@ -408,16 +411,16 @@ AC_ARG_WITH(regex,
 				    fi
 				    ac_rh_dir=`dirname "$ac_rh_dir"`
 				done
-				if test "$ac_cv_lib_regex" != "no" -a \
-					"$ac_cv_regex_h" != "no"
+				if test "$ac_cv_regex_h" = "no"
 				then
-				    AC_SUBST(REGEX_DEFINE,
-					     "-DHAVE_REGEX -I$ac_cv_regex_h")
-				    AC_SUBST(REGEX_LIBRARY, "$withval")
-				else
 				    ac_cv_lib_regex="no"
 				fi
 			      ])
+	    if test "$ac_cv_lib_regex" != "no"
+	    then
+		REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
+		REGEX_LIBRARY=$ac_cv_lib_regex
+	    fi
 	else
 	    REGEX_WANTED=yes
 	fi
@@ -481,7 +484,6 @@ then
 				    ac_rh_dir=`dirname "$ac_rh_dir"`
 				    fi
 				done
-				REGEX_LIBRARY="$TRY_LIB"
 				break
 			    fi
 			done
@@ -493,11 +495,14 @@ then
 		      ])
     if test "$ac_cv_lib_regex" != "no"
     then
-	AC_SUBST(REGEX_DEFINE, "-DHAVE_REGEX -I$ac_cv_regex_h")
+	REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
+	REGEX_LIBRARY=
 	AC_SUBST(REXEC_LIBRARY)
 	AC_SUBST(REGEXTEST, regex.sqsl)
     fi
 fi
+AC_SUBST(REGEX_DEFINE)
+AC_SUBST(REGEX_LIBRARY)
 
 #
 # AC_PROG_CC sets a whole bunch of flags which throw several spanners in the
@@ -550,20 +555,24 @@ fi
 AC_SUBST(YACC, yacc)
 
 #
-# need at least one between Informix esql/c and Informix 4gl compiled
+# Detect the optional Informix drivers and 4gl compiler.
 # FIXME some esql/c die if awk terminates early
 # FIXME we rely on esql / c4gl to link dl
 #
 AC_CHECK_PROG(ESQLVER, esql,
   `esql -V | $AWK '/Version/ { $0=$NF; FS="."; $0=$0; print $1 $2 }'`)
-AC_CHECK_PROG(I4GLVER, c4gl,
-  `c4gl -V | $AWK '/Version/ { $0=$NF; FS="."; $0=$0; print $1 $2 }'`)
-if test -z "$ESQLVER" -a -z "$I4GLVER"
-then
-    AC_MSG_ERROR(One of Informix 4gl or esql is required to build sqsl)
-
+AC_ARG_ENABLE([c4gl],
+    [AS_HELP_STRING([--avoid-c4gl], [skip Informix 4gl and its runtime override])],
+    [], [enable_c4gl=yes])
+AS_IF([test "$enable_c4gl" = no], [
+    I4GLVER=
+    I4GLUI=
+], [
+    AC_CHECK_PROG(I4GLVER, c4gl,
+      `c4gl -V | $AWK '/Version/ { $0=$NF; FS="."; $0=$0; print $1 $2 }'`)
+])
 dnl FIXME c4gl and esql can't handle -D defines with embedded spaces
-elif test -z "$ESQLVER"
+if test -z "$ESQLVER" && test -n "$I4GLVER"
 then
     AC_SUBST(ESQL, "c4gl -DI4GLVER=$I4GLVER")
     AC_SUBST(ESQLINC, $INFORMIXDIR/incl/tools)
@@ -574,7 +583,8 @@ then
 	AC_SUBST(IFMXSO, ifmx)
     fi
     AC_SUBST(IFMXTEST, ifmx.sqsl)
-else
+elif test -n "$ESQLVER"
+then
     AC_SUBST(ESQLDEFS, "-DESQLVER=$ESQLVER")
     case "$OS" in
       CYGWIN*)
@@ -611,12 +621,11 @@ fi
 #
 AC_CHECK_PROG(A4GLVER, 4glpc,
   `4glpc --version | $AWK '/Version/ { print $2 }'`)
-if test -n "$A4GLVER"
+if test -n "$A4GLVER" && test -z "$ESQLVER"
 then
-    if test -z "$ESQLVER"
-    then
-	AC_MSG_ERROR(The Aubit 4gl client requires Informix esql)
-    fi
+    AC_MSG_WARN([Skipping the Aubit 4gl client because it requires Informix esql])
+elif test -n "$A4GLVER"
+then
     case "$OS" in
       CYGWIN*)
 	AC_SUBST(AUBITINCLDIR, `cygpath -u $AUBITDIR`/incl)
@@ -735,7 +744,7 @@ then
 	    AC_SUBST(SQC_CC_EXTRA, '-DSQC_NEEDSFORK')
 	    AC_SUBST(SQC_LD_EXTRA, '$(OSLIBADD) $(OSLINK)')
 	fi
-	if test "$ESQLVER" -ge 290 -a "$ESQLVER" -lt 350
+	if test -n "$ESQLVER" && test "$ESQLVER" -ge 290 -a "$ESQLVER" -lt 350
 	then
 	    db2so="$db2so db2esql"
 	fi
@@ -801,6 +810,85 @@ dnl that's right, twice!
     esac
     AC_SUBST(SOLIDSO, solid)
 fi
+
+# PostgreSQL embedded SQL (ECPG) data source
+AC_ARG_WITH([postgres],
+    [AS_HELP_STRING([--without-postgres], [do not build the PostgreSQL data source])],
+    [], [with_postgres=auto])
+AC_ARG_VAR([ECPG], [PostgreSQL embedded SQL precompiler])
+AC_ARG_VAR([PG_CONFIG], [PostgreSQL configuration program])
+AC_SUBST([POSTGRESSO])
+AC_SUBST([POSTGRES_CPPFLAGS])
+AC_SUBST([POSTGRES_LIBS])
+if test "$with_postgres" != no; then
+    AC_PATH_PROG([PG_CONFIG], [pg_config])
+    if test -n "$PG_CONFIG"; then
+	postgres_bindir=`"$PG_CONFIG" --bindir`
+	AC_PATH_PROG([ECPG], [ecpg], [], ["$postgres_bindir:$PATH"])
+	if test -n "$ECPG"; then
+	    POSTGRES_CPPFLAGS="-I`"$PG_CONFIG" --includedir`"
+	    POSTGRES_LIBS="-L`"$PG_CONFIG" --libdir` -lecpg -lpgtypes -lpq"
+	    postgres_save_CPPFLAGS=$CPPFLAGS
+	    postgres_save_LIBS=$LIBS
+	    CPPFLAGS="$CPPFLAGS $POSTGRES_CPPFLAGS"
+	    LIBS="$POSTGRES_LIBS $LIBS"
+	    AC_MSG_CHECKING([for PostgreSQL ECPG headers and libraries])
+	    AC_LINK_IFELSE(
+		[AC_LANG_PROGRAM([[#include <ecpglib.h>
+#include <pgtypes_numeric.h>]],
+		    [[return ECPGget_PGconn(0) != 0 ||
+			     PGTYPESnumeric_new() != 0 || PQlibVersion() == 0;]])],
+		[POSTGRESSO=postgres; AC_MSG_RESULT([yes])],
+		[AC_MSG_RESULT([no])])
+	    CPPFLAGS=$postgres_save_CPPFLAGS
+	    LIBS=$postgres_save_LIBS
+	fi
+    fi
+    if test -z "$POSTGRESSO" && test "$with_postgres" = yes; then
+	AC_MSG_ERROR([PostgreSQL ECPG requires ecpg, pg_config and the PostgreSQL client development libraries])
+    fi
+fi
+
+# Choose the runtime for the plain C library and its clients.
+AC_ARG_ENABLE([prefer-informix],
+    [AS_HELP_STRING([--prefer-informix], [prefer Informix for the plain C runtime])],
+    [], [enable_prefer_informix=no])
+AC_SUBST([SQSL_RUNTIME])
+AC_SUBST([SQSL_RUNTIME_DEFS])
+AC_SUBST([SQSL_DEFAULT_SOURCE])
+AC_SUBST([IFMX_TEST_MODULE])
+AC_SUBST([SQSL_RUNTIME_CPPFLAGS])
+AC_SUBST([SQSL_RUNTIME_LIBS])
+AC_SUBST([SQSL_CCLD])
+AC_SUBST([SQSL_CXXLD])
+AS_IF([test -n "$POSTGRESSO" && test -z "$I4GLUI" &&
+       { test "$enable_c4gl" = no || test -z "$A4GLUI"; } &&
+       { test "$enable_prefer_informix" != yes || test -z "$ESQLVER"; }], [
+    AS_IF([test -n "$A4GLUI"], [
+        A4GLUI=
+        AC_MSG_NOTICE([skipping Aubit 4gl because it requires the Informix runtime])
+    ])
+    SQSL_RUNTIME=PostgreSQL
+    SQSL_DEFAULT_SOURCE=postgres
+    SQSL_RUNTIME_CPPFLAGS="$POSTGRES_CPPFLAGS"
+    SQSL_RUNTIME_LIBS="-L`"$PG_CONFIG" --libdir` -lpgtypes -lm"
+    AS_IF([test "$OS" != Windows_NT], [
+        AC_SEARCH_LIBS([dlopen], [dl])
+    ])
+    SQSL_CCLD='$(CC) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)'
+    SQSL_CXXLD='$(CXX) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)'
+], [test -n "$ESQLVER$I4GLVER"], [
+    SQSL_RUNTIME=Informix
+    SQSL_DEFAULT_SOURCE=ifmx
+    SQSL_RUNTIME_DEFS=-DUSE_INFORMIX
+    SQSL_RUNTIME_CPPFLAGS="$SQSL_RUNTIME_DEFS -I$ESQLINC -DESQLVER=$ESQLVER"
+    SQSL_CCLD='INFORMIXC="$(INFORMIXC) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
+    SQSL_CXXLD='INFORMIXC="$(CXX) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
+], [
+    AC_MSG_ERROR([One of PostgreSQL ECPG, Informix esql, or Informix 4gl is required to build SQSL])
+])
+AS_IF([test -n "$IFMXSO"], [IFMX_TEST_MODULE='fgwifmx$(DLLEXT)'])
+AC_MSG_NOTICE([using $SQSL_RUNTIME for the plain C runtime])
 
 # look for libcouchbase
 AC_MSG_CHECKING(for a couchbase library)
@@ -886,7 +974,7 @@ AC_OUTPUT(Makefile cli/Makefile sqsl/Makefile
 	  i4gldemo/Makefile i4gl/Makefile 
 	  aubitdemo/Makefile aubit4gl/Makefile
 	  qtdemo/Makefile
-	  ifmx/Makefile ifmx4/Makefile
+	  ifmx/Makefile ifmx4/Makefile postgres/Makefile
 	  db2sqc/Makefile db2cli/Makefile db2esql/Makefile
 	  solid/Makefile net/Makefile
 	  cb/Makefile json/Makefile

@@ -1,7 +1,7 @@
 #	CURSES.txt  -  Main text include file, eng
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2004 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2004 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Apr 96
 #	Current release: Jul 04

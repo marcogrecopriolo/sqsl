@@ -3,7 +3,7 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2021 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
 	Current release: Aug 21
@@ -178,6 +178,12 @@ static fgw_sourcetype *rqx_dlload(parserstate_t *pstate, char *s)
     }
     else if ((flags & SO_MASK)!=SO_MASK)
 	goto badexit3;
+    else if (!(flags & SO_ABIANY) && (flags & SO_PGABI)!=SO_TYPEABI)
+    {
+	if (pstate->errorinfo)
+	    sprintf(pstate->errorinfo->extra, "(%s was built for a different SQSL runtime)", s);
+	goto badexit3;
+    }
     flags&=~SO_MASK;
     if (!(src=(fgw_sourcetype *) malloc(sizeof(fgw_sourcetype))))
 	goto badexit2;

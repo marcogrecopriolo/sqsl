@@ -1,7 +1,7 @@
 #	MAKEFILE.am - Demos
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2008 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2008 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Apr 08
 #	Current release: May 08

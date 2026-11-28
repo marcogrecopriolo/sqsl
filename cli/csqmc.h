@@ -2,7 +2,7 @@
 	CSQMC.h  -  sqsl interpreter messages, eng
 
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2020 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 03
 	Current release: Jun 20

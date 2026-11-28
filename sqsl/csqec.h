@@ -3,7 +3,7 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2002 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2002 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
 	Current release: Jan 02
@@ -24,6 +24,7 @@
 */
 
 #ifndef CSQEC_H
+#ifdef USE_INFORMIX
 #include <sqlstype.h>
 
 #ifndef SQ_UNKNOWN
@@ -34,6 +35,8 @@
 #ifdef SQ_CREPROC
 #define HAS_DTFMT		/* ????fmtasc exist from esql/5 onwards */
 #endif
+
+#endif /* USE_INFORMIX */
 
 #define CSQEC_H
 #endif

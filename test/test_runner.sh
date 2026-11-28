@@ -2,7 +2,7 @@
 #       test_runner.sh - Simple test runner driver
 #
 #       The Structured Query Scripting Language
-#       Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+#       Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #       Initial release: Apr 17
 #       Current release: Apr 17

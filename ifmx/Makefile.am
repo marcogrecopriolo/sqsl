@@ -1,7 +1,7 @@
 #	MAKEFILE.am - ifmx/esqlc source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
 #	Current release: Jan 17
@@ -32,7 +32,7 @@
 
 # Have to pass along INFORMIXC and cater for all autoconf amenities...
 COMPILE = INFORMIXC="$(INFORMIXC)"; export INFORMIXC; \
-	  $(ESQL) -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
+	  $(ESQL) $(SQSL_RUNTIME_DEFS) -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
 	  $(DNEED_XSL) $(DNT) $(CC_RELOC) $(CC_SRC_EXTRA)
 LINK = INFORMIXC="$(INFORMIXC) $(CC_SO_FLAG)"; export INFORMIXC; \
 	  $(ESQL) $(DNT) $(LD_SRC_EXTRA)
@@ -51,3 +51,5 @@ fgwifmx$(DLLEXT): csqdc.o
 
 clean-local:
 	rm -f *$(DLLEXT) *.o
+
+csqdc.o: Makefile

@@ -1,7 +1,7 @@
 #	MAKEFILE.am - DB2/ifmx esqlc source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Jan 09
 #	Current release: Jan 17
@@ -32,7 +32,7 @@
 
 # Have to pass along INFORMIXC and cater for all autoconf amenities...
 COMPILE = INFORMIXC="$(INFORMIXC)"; export INFORMIXC; \
-	  $(ESQL) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNEED_XSL) $(DNT) \
+	  $(ESQL) $(SQSL_RUNTIME_DEFS) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNEED_XSL) $(DNT) \
 	  -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib
 
 # esql/c on *ix relies on $INSTHOME which is seldom set
@@ -54,3 +54,5 @@ fgwdb2esql$(DLLEXT): csqdc.o
 
 clean-local:
 	rm -f *$(DLLEXT) *.o
+
+csqdc.o: Makefile

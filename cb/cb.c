@@ -3,7 +3,7 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2020 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jun 16
 	Current release: Jun 20
@@ -112,7 +112,7 @@ XSL_STATE
 DLLDECL int sqd_init(XSL_PARMS)
 {
     XSL_SETSTATE
-    return SO_MASK|SO_SRCFLG;
+    return SO_MASK|SO_SRCFLG|SO_TYPEABI;
 }
 
 /*

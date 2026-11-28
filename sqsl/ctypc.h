@@ -3,7 +3,7 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 00
 	Current release: Sep 16
@@ -56,7 +56,7 @@ typedef struct
 #endif /* I4GLVER */
 
 /* types, datetimes, intervals, decimals */
-#ifndef FGWSOURCE
+#if defined(USE_INFORMIX) && !defined(FGWSOURCE)
 #include <sqlhdr.h>
 #include <sqltypes.h>
 #include <datetime.h>
@@ -67,16 +67,17 @@ typedef dtime_t fgw_dtime_t;
 typedef intrvl_t fgw_intrvl_t;
 #else
 /*
-** sources can't be expected to include IFMX esql/c stuff, as in general
-** two different include paths containing files by the same name (think sqlca.h
-** or sqlda.h) lead to conflicts, yet they need to know about these mostly for
-** conversion issues. so in case of emergency, we let them know about the
-** bare minimum:
+** Data sources can include another engine's headers. Keep the SQSL
+** type codes and the selected runtime layouts available independently.
 */
+#ifndef SQLBYTES
+#define SQLBYTES 11
+#define SQLTEXT  12
+#endif
 
-/* FIXME: this needs to be in sync with IFMX esql/c header files! */
-
+#ifndef CINTTYPE
 #define CINTTYPE        102
+#define CFLOATTYPE      104
 #define CDOUBLETYPE     105
 #define CDECIMALTYPE    107
 #define CSTRINGTYPE     109
@@ -84,18 +85,17 @@ typedef intrvl_t fgw_intrvl_t;
 #define CMONEYTYPE      111
 #define CDTIMETYPE      112
 #define CINVTYPE        115
+#endif
 
-#define DECSIZE 16
+#ifdef USE_INFORMIX
+#define FGW_DEC_DIGITS 16
 typedef struct decimal
 {
     short dec_exp;		/* base 100 exponent */
     short dec_pos;		/* positive: 1, negative: 0, null: -1 */
     short dec_ndgts;		/* significant digits */
-    char dec_dgts[DECSIZE];	/* digits (base 100) */
+    char dec_dgts[FGW_DEC_DIGITS];	/* digits (base 100) */
 } fgw_dec_t;
-
-#define PRECTOT(x)      (((x)>>8) & 0xff)
-#define PRECDEC(x)      ((x) & 0xff)
 
 typedef struct dtime
 {
@@ -108,7 +108,42 @@ typedef struct intrvl
     short in_qual;
     fgw_dec_t in_dec;
 } fgw_intrvl_t;
+#else
 
+#include <stdint.h>
+
+#define FGW_DEC_DIGITS 30
+typedef struct
+{
+    int ndigits;
+    int weight;
+    int rscale;
+    int dscale;
+    int sign;
+    unsigned char digits[FGW_DEC_DIGITS];
+} fgw_dec_t;
+
+typedef struct
+{
+    short dt_qual;
+    int64_t dt_usec;
+} fgw_dtime_t;
+
+typedef struct
+{
+    short in_qual;
+    int64_t in_usec;
+    long in_month;
+} fgw_intrvl_t;
+
+#endif
+
+#ifndef PRECTOT
+#define PRECTOT(x)      (((x)>>8) & 0xff)
+#define PRECDEC(x)      ((x) & 0xff)
+#endif
+
+#ifndef TU_YEAR
 #define TU_YEAR 0
 #define TU_MONTH 2
 #define TU_DAY 4
@@ -129,6 +164,8 @@ typedef struct intrvl
 #define TU_ENCODE(len,s,e) (((len)<<8) | ((s)<<4) | (e))
 #define TU_DTENCODE(s,e) TU_ENCODE(((e)-(s)+((s)==TU_YEAR?4:2)), s, e)
 #define TU_IENCODE(len,s,e) TU_ENCODE(((e)-(s)+(len)),s,e)
+#define TU_FLEN(qual) (TU_LEN(qual)-(TU_END(qual)-TU_START(qual)))
+#endif
 
 #endif
 

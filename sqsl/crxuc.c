@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 00
-	Current release: Aug 16
+	Current release: Nov 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -35,6 +35,1010 @@
 #include "csqec.h"
 #include "crxuc.h"
 
+#ifndef USE_INFORMIX
+#include <errno.h>
+#include <limits.h>
+#include <math.h>
+#include <stdint.h>
+#include <time.h>
+#include <pgtypes_date.h>
+#include <pgtypes_numeric.h>
+#include <pgtypes_interval.h>
+#include <pgtypes_timestamp.h>
+
+/*
+** PostgreSQL-backed scalar operations
+*/
+#define SQSL_PG_EPOCH 36525
+#define SQSL_USEC INT64_C(1000000)
+#define SQSL_DAY_USEC (86400*SQSL_USEC)
+
+static void pg_number(fgw_dec_t *d, numeric *n)
+{
+    n->ndigits=d->ndigits;
+    n->weight=d->weight;
+    n->rscale=d->rscale;
+    n->dscale=d->dscale;
+    n->sign=d->sign;
+    n->buf=NULL;
+    n->digits=d->digits;
+}
+
+static void pg_decimal(numeric *n, fgw_dec_t *d)
+{
+    int i;
+
+    memset(d, 0, sizeof(*d));
+    d->ndigits=n->ndigits>FGW_DEC_DIGITS? FGW_DEC_DIGITS: n->ndigits;
+    d->weight=n->weight;
+    d->rscale=n->rscale;
+    d->dscale=n->dscale;
+    d->sign=n->sign;
+    if (d->ndigits)
+	memcpy(d->digits, n->digits, d->ndigits);
+    if (n->ndigits>d->ndigits && n->digits[d->ndigits]>=5)
+    {
+	for (i=d->ndigits-1; i>=0 && d->digits[i]==9; i--)
+	    d->digits[i]=0;
+	if (i>=0)
+	    d->digits[i]++;
+	else
+	{
+	    d->digits[0]=1;
+	    d->weight++;
+	}
+    }
+    if (n->ndigits>d->ndigits && d->dscale>d->ndigits-d->weight-1)
+	d->dscale=d->ndigits>d->weight? d->ndigits-d->weight-1: 0;
+}
+
+static int deccvasc(char *s, int len, fgw_dec_t *d)
+{
+    numeric *n;
+    char *p=malloc((size_t) len+1);
+
+    if (!p)
+	return RC_NOMEM;
+    memcpy(p, s, len);
+    p[len]='\0';
+    n=PGTYPESnumeric_from_asc(p, NULL);
+    free(p);
+    if (!n)
+	return RC_ERANG;
+    pg_decimal(n, d);
+    PGTYPESnumeric_free(n);
+    return 0;
+}
+
+static int pg_decimal_from(numeric *n, int rc, fgw_dec_t *d)
+{
+    if (!rc)
+	pg_decimal(n, d);
+    PGTYPESnumeric_free(n);
+    return rc? RC_ERANG: 0;
+}
+
+static int deccvint(int i, fgw_dec_t *d)
+{
+    numeric *n=PGTYPESnumeric_new();
+
+    return n? pg_decimal_from(n, PGTYPESnumeric_from_int(i, n), d): RC_NOMEM;
+}
+
+static int deccvdbl(double v, fgw_dec_t *d)
+{
+    numeric *n=PGTYPESnumeric_new();
+
+    return n? pg_decimal_from(n, PGTYPESnumeric_from_double(v, n), d): RC_NOMEM;
+}
+
+static int dectoint(fgw_dec_t *d, int *i)
+{
+    numeric n;
+
+    pg_number(d, &n);
+    return PGTYPESnumeric_to_int(&n, i)? RC_ERANG: 0;
+}
+
+static int dectodbl(fgw_dec_t *d, double *f)
+{
+    numeric n;
+
+    pg_number(d, &n);
+    return PGTYPESnumeric_to_double(&n, f)? RC_ERANG: 0;
+}
+
+static char *pg_decimal_string(fgw_dec_t *d, int scale)
+{
+    numeric n;
+
+    pg_number(d, &n);
+    return PGTYPESnumeric_to_asc(&n, scale);
+}
+
+static int dectoasc(fgw_dec_t *d, char *b, int len, int scale)
+{
+    char *s=pg_decimal_string(d, scale);
+    size_t n;
+
+    if (!s)
+    {
+	memset(b, ' ', len);
+	return RC_ERANG;
+    }
+    n=strlen(s);
+    if (scale<0 && strchr(s, '.'))
+    {
+	while (n && s[n-1]=='0')
+	    n--;
+	if (n && s[n-1]=='.')
+	    n--;
+    }
+    memset(b, ' ', len);
+    if (n<=(size_t) len)
+	memcpy(b, s, n);
+    PGTYPESchar_free(s);
+    return n>(size_t) len? RC_ERANG: 0;
+}
+
+static int deccmp(fgw_dec_t *a, fgw_dec_t *b)
+{
+    numeric x, y;
+
+    pg_number(a, &x);
+    pg_number(b, &y);
+    return PGTYPESnumeric_cmp(&x, &y);
+}
+
+static int pg_numop(fgw_dec_t *a, fgw_dec_t *b, fgw_dec_t *c,
+		    int (*op)(numeric *, numeric *, numeric *))
+{
+    numeric x, y, *z=PGTYPESnumeric_new();
+    int rc;
+
+    if (!z)
+	return RC_NOMEM;
+    pg_number(a, &x);
+    pg_number(b, &y);
+    if (op==PGTYPESnumeric_div)
+    {
+	int weight=x.weight-y.weight;
+	int scale=27-(weight>0? weight: 0);
+
+	if (x.ndigits && y.ndigits && x.digits[0]<y.digits[0] && weight>0)
+	    scale++;
+	if (x.dscale<scale)
+	    x.dscale=scale;
+	if (y.dscale<scale)
+	    y.dscale=scale;
+    }
+    rc=op(&x, &y, z);
+    return pg_decimal_from(z, rc, c);
+}
+
+#define decadd(a,b,c) pg_numop(a, b, c, PGTYPESnumeric_add)
+#define decsub(a,b,c) pg_numop(a, b, c, PGTYPESnumeric_sub)
+#define decmul(a,b,c) pg_numop(a, b, c, PGTYPESnumeric_mul)
+#define decdiv(a,b,c) pg_numop(a, b, c, PGTYPESnumeric_div)
+
+static int rfmtdate(int d, char *picture, char *b)
+{
+    return PGTYPESdate_fmt_asc((date) d-SQSL_PG_EPOCH, picture, b)? RC_ERANG: 0;
+}
+
+static int rdefmtdate(int *d, char *picture, char *s)
+{
+    date result;
+
+    if (PGTYPESdate_defmt_asc(&result, picture, s))
+	return RC_ERANG;
+    *d=result+SQSL_PG_EPOCH;
+    return 0;
+}
+
+static const char *pg_date_picture(char *picture)
+{
+    const char *setting=getenv("DBDATE");
+    char separator;
+    int i, j=0;
+
+    if (!setting || strlen(setting)!=5)
+	return "mm/dd/yyyy";
+    separator=setting[4];
+    for (i=0; i<4; i++)
+    {
+	switch (setting[i])
+	{
+	  case 'D':
+	  case 'M':
+	    if (i && separator!='0')
+		picture[j++]=separator;
+	    picture[j++]=setting[i]=='D'? 'd': 'm';
+	    picture[j++]=setting[i]=='D'? 'd': 'm';
+	    break;
+	  case 'Y':
+	    if ((setting[i+1]!='2' && setting[i+1]!='4'))
+		return "mm/dd/yyyy";
+	    if (i && separator!='0')
+		picture[j++]=separator;
+	    memset(picture+j, 'y', setting[i+1]-'0');
+	    j+=setting[++i]-'0';
+	    break;
+	  default:
+	    return "mm/dd/yyyy";
+	}
+    }
+    picture[j]='\0';
+    return picture;
+}
+
+static int rdatestr(int d, char *b)
+{
+    char picture[16];
+
+    return rfmtdate(d, (char *) pg_date_picture(picture), b);
+}
+
+static int rstrdate(char *s, int *d)
+{
+    char picture[16];
+
+    return rdefmtdate(d, (char *) pg_date_picture(picture), s);
+}
+
+static int rjulmdy(int d, short *mdy)
+{
+    int values[3];
+    int i;
+
+    PGTYPESdate_julmdy((date) d-SQSL_PG_EPOCH, values);
+    for (i=0; i<3; i++)
+	mdy[i]=values[i];
+    return 0;
+}
+
+static int rmdyjul(short *mdy, int *d)
+{
+    date value;
+    int values[3]={mdy[0], mdy[1], mdy[2]}, check[3];
+
+    PGTYPESdate_mdyjul(values, &value);
+    PGTYPESdate_julmdy(value, check);
+    if (memcmp(values, check, sizeof(values)))
+	return RC_ERANG;
+    *d=value+SQSL_PG_EPOCH;
+    return 0;
+}
+
+static int rdayofweek(int d)
+{
+    return PGTYPESdate_dayofweek((date) d-SQSL_PG_EPOCH);
+}
+
+static void rtoday(int *d)
+{
+    date today;
+
+    PGTYPESdate_today(&today);
+    *d=today+SQSL_PG_EPOCH;
+}
+
+/*
+** Qualifiers count YEAR through SECOND in steps of two, followed by F1..F5.
+** Keep those qualifiers alongside the pgtypes timestamp or interval value.
+*/
+static const int64_t pg_units[]={
+    12, 1, SQSL_DAY_USEC, 3600*SQSL_USEC, 60*SQSL_USEC, SQSL_USEC, 1
+};
+
+static int pg_last_field(int qual)
+{
+    return TU_END(qual)>TU_SECOND? 6: TU_END(qual)/2;
+}
+
+static int pg_first_field(int qual)
+{
+    return TU_START(qual)>TU_SECOND? 6: TU_START(qual)/2;
+}
+
+static int pg_fraction_digits(int qual)
+{
+    return TU_END(qual)>TU_SECOND? TU_END(qual)-TU_SECOND: 0;
+}
+
+static int pg_fraction_unit(int digits)
+{
+    static const int units[]={1000000, 100000, 10000, 1000, 100, 10, 1};
+
+    return units[digits];
+}
+
+static void pg_timestamp_fields(int64_t value, int64_t fields[7])
+{
+    date day=value/SQSL_DAY_USEC;
+    int64_t time=value%SQSL_DAY_USEC;
+    int mdy[3], i;
+
+    if (time<0)
+    {
+	day--;
+	time+=SQSL_DAY_USEC;
+    }
+    PGTYPESdate_julmdy(day, mdy);
+    fields[0]=mdy[2];
+    fields[1]=mdy[0];
+    fields[2]=mdy[1];
+    for (i=3; i<7; i++)
+    {
+	fields[i]=time/pg_units[i];
+	time%=pg_units[i];
+    }
+}
+
+static void pg_default_fields(int first, int64_t fields[7])
+{
+    int i;
+
+    fields[0]=first? 2000: 0;
+    fields[1]=fields[2]=1;
+    for (i=3; i<7; i++)
+	fields[i]=0;
+}
+
+static int pg_make_timestamp(int64_t fields[7], int64_t *value)
+{
+    date day;
+    int i, mdy[3], check[3];
+    static const int limits[]={9999, 12, 31, 23, 59, 59, 999999};
+
+    for (i=0; i<7; i++)
+	if (fields[i]<0 || fields[i]>limits[i] || (i<3 && !fields[i]))
+	    return RC_ERANG;
+    mdy[0]=fields[1];
+    mdy[1]=fields[2];
+    mdy[2]=fields[0];
+    PGTYPESdate_mdyjul(mdy, &day);
+    PGTYPESdate_julmdy(day, check);
+    if (memcmp(mdy, check, sizeof(mdy)))
+	return RC_ERANG;
+    *value=day*SQSL_DAY_USEC+fields[3]*pg_units[3]+fields[4]*pg_units[4]+
+	   fields[5]*pg_units[5]+fields[6];
+    return 0;
+}
+
+static int pg_parse_fields(char *s, int qual, int64_t fields[7])
+{
+    static const char separators[]="-- ::.";
+    int i, first=pg_first_field(qual), last=pg_last_field(qual);
+    int digits;
+    char *end;
+
+    for (i=first; i<=last; i++)
+    {
+	if (i>first && *s++!=separators[i-1])
+	    return RC_ERANG;
+	if (*s<'0' || *s>'9')
+	    return RC_ERANG;
+	errno=0;
+	fields[i]=strtoll(s, &end, 10);
+	if (errno)
+	    return RC_ERANG;
+	if (i==6)
+	{
+	    digits=end-s;
+	    if (digits>6)
+		return RC_ERANG;
+	    fields[i]*=pg_fraction_unit(digits);
+	}
+	s=end;
+    }
+    while (*s==' ')
+	s++;
+    return *s? RC_ERANG: 0;
+}
+
+static int pg_format_fields(int64_t fields[7], int qual, int negative,
+			    char *b, int len, int leading)
+{
+    static const char separators[]="-- ::.";
+    int first=pg_first_field(qual), last=pg_last_field(qual);
+    int i, n, digits;
+    char *p=b;
+
+    if (len<2)
+	return RC_ERANG;
+    if (negative || leading)
+    {
+	*p++=negative? '-': ' ';
+	len--;
+    }
+    for (i=first; i<=last; i++)
+    {
+	if (i>first)
+	{
+	    if (len<2)
+		return RC_ERANG;
+	    *p++=separators[i-1];
+	    len--;
+	}
+	digits=i==0? 4: (i==6? pg_fraction_digits(qual): 2);
+	n=snprintf(p, len, leading && i==first && i!=6? "%*lld": "%0*lld",
+		   leading && i==first && i!=6? leading: digits,
+		   (long long) (i==6? fields[i]/pg_fraction_unit(digits): fields[i]));
+	if (n<0 || n>=len)
+	    return RC_ERANG;
+	p+=n;
+	len-=n;
+    }
+    *p='\0';
+    return 0;
+}
+
+static int dtcvasc(char *s, fgw_dtime_t *dt)
+{
+    int64_t fields[7];
+    int rc;
+
+    pg_default_fields(pg_first_field(dt->dt_qual), fields);
+    rc=pg_parse_fields(s, dt->dt_qual, fields);
+    return rc? rc: pg_make_timestamp(fields, &dt->dt_usec);
+}
+
+static int dtextend(fgw_dtime_t *in, fgw_dtime_t *out)
+{
+    int64_t orig[7], fields[7];
+    int i, first=pg_first_field(out->dt_qual), last=pg_last_field(out->dt_qual);
+    int start=pg_first_field(in->dt_qual), end=pg_last_field(in->dt_qual);
+    int frac=pg_fraction_unit(pg_fraction_digits(out->dt_qual));
+
+    pg_timestamp_fields(in->dt_usec, orig);
+    pg_default_fields(first, fields);
+    if (first<start)
+    {
+	timestamp now;
+	int64_t current[7];
+
+	PGTYPEStimestamp_current(&now);
+	pg_timestamp_fields(now, current);
+	for (i=first; i<start && i<=last; i++)
+	    fields[i]=current[i];
+    }
+    for (i=first; i<=last; i++)
+	if (i>=start && i<=end)
+	    fields[i]=orig[i];
+    fields[6]=fields[6]/frac*frac;
+    return pg_make_timestamp(fields, &out->dt_usec);
+}
+
+static void dtcurrent(fgw_dtime_t *out)
+{
+    timestamp now;
+    fgw_dtime_t value;
+
+    PGTYPEStimestamp_current(&now);
+    value.dt_usec=now;
+    value.dt_qual=TU_DTENCODE(TU_YEAR, TU_F5);
+    IGNORE dtextend(&value, out);
+}
+
+static int dttoasc(fgw_dtime_t *dt, char *b)
+{
+    int64_t fields[7];
+
+    pg_timestamp_fields(dt->dt_usec, fields);
+    return pg_format_fields(fields, dt->dt_qual, 0, b, STRINGCONVSIZE, 0);
+}
+
+static int pg_scale_interval(long double value, int64_t *result)
+{
+    if (!isfinite(value) || value>=0x1p63L || value<=-0x1p63L)
+	return RC_ERANG;
+    *result=value;
+    return 0;
+}
+
+static int pg_interval_months(fgw_intrvl_t *in)
+{
+    return TU_END(in->in_qual)<TU_DAY;
+}
+
+static int invextend(fgw_intrvl_t *in, fgw_intrvl_t *out)
+{
+    int last=pg_last_field(out->in_qual), months=pg_interval_months(out);
+    int64_t unit=last==6? pg_fraction_unit(pg_fraction_digits(out->in_qual)):
+			  pg_units[last];
+
+    if (months!=pg_interval_months(in))
+	return RC_IDTIV;
+    out->in_usec=months? 0: in->in_usec/unit*unit;
+    out->in_month=months? in->in_month/unit*unit: in->in_month;
+    return 0;
+}
+
+static int pg_store_interval(int64_t fields[7], int negative, fgw_intrvl_t *out)
+{
+    int i, rc, months=pg_interval_months(out);
+    long double total=0;
+    int64_t result;
+
+    for (i=pg_first_field(out->in_qual); i<=pg_last_field(out->in_qual); i++)
+	total+=(long double) fields[i]*pg_units[i];
+    rc=pg_scale_interval(negative? -total: total, &result);
+    if (rc)
+	return rc;
+    if (months && (result>LONG_MAX || result<LONG_MIN))
+	return RC_ERANG;
+    out->in_month=months? (long) result: 0;
+    out->in_usec=months? 0: result;
+    return invextend(out, out);
+}
+
+static int incvasc(char *s, fgw_intrvl_t *out)
+{
+    int64_t fields[7]={0};
+    int negative=0, rc;
+    interval *value;
+
+    while (*s==' ')
+	s++;
+    negative=*s=='-';
+    if (*s=='-' || *s=='+')
+	s++;
+    rc=pg_parse_fields(s, out->in_qual, fields);
+    if (!rc)
+	return pg_store_interval(fields, negative, out);
+
+    value=PGTYPESinterval_from_asc(s, NULL);
+    if (!value)
+	return rc;
+    if ((pg_interval_months(out) && value->time) ||
+	(!pg_interval_months(out) && value->month) ||
+	(negative && (value->time==INT64_MIN || value->month==LONG_MIN)))
+	rc=RC_IDTIV;
+    else
+    {
+	out->in_month=negative? -value->month: value->month;
+	out->in_usec=negative? -value->time: value->time;
+	rc=invextend(out, out);
+    }
+    PGTYPESinterval_free(value);
+    return rc;
+}
+
+static int pg_interval_fields(fgw_intrvl_t *in, int64_t fields[7])
+{
+    int i, first=pg_first_field(in->in_qual);
+    int64_t value=pg_interval_months(in)? in->in_month: in->in_usec;
+    int negative=value<0;
+
+    memset(fields, 0, sizeof(int64_t)*7);
+    for (i=first; i<=pg_last_field(in->in_qual); i++)
+    {
+	fields[i]=value/pg_units[i];
+	if (negative)
+	    fields[i]=-fields[i];
+	value%=pg_units[i];
+    }
+    return negative;
+}
+
+static int intoasc(fgw_intrvl_t *in, char *b)
+{
+    int64_t fields[7];
+    int negative=pg_interval_fields(in, fields);
+
+    if (in->in_month && in->in_usec)
+    {
+	interval value={in->in_usec, in->in_month};
+	char *s=PGTYPESinterval_to_asc(&value);
+
+	if (!s)
+	    return RC_ERANG;
+	snprintf(b, STRINGCONVSIZE, "%s", s);
+	PGTYPESchar_free(s);
+	return 0;
+    }
+    return pg_format_fields(fields, in->in_qual, negative, b, STRINGCONVSIZE,
+			   TU_FLEN(in->in_qual));
+}
+
+static int pg_datetime_shift(fgw_dtime_t *dt, fgw_intrvl_t *in,
+			     fgw_dtime_t *out, int subtract)
+{
+    timestamp current=dt->dt_usec, answer;
+    interval delta={in->in_usec, in->in_month};
+    int rc;
+
+    if (subtract && (delta.time==INT64_MIN || delta.month==LONG_MIN))
+	return RC_ERANG;
+    rc=subtract? PGTYPEStimestamp_sub_interval(&current, &delta, &answer):
+		 PGTYPEStimestamp_add_interval(&current, &delta, &answer);
+    if (rc)
+	return RC_ERANG;
+    out->dt_qual=dt->dt_qual;
+    out->dt_usec=answer;
+    return dtextend(out, out);
+}
+
+#define dtaddinv(dt,in,out) pg_datetime_shift(dt, in, out, 0)
+#define dtsubinv(dt,in,out) pg_datetime_shift(dt, in, out, 1)
+
+static int dtsub(fgw_dtime_t *a, fgw_dtime_t *b, fgw_intrvl_t *out)
+{
+    int64_t fields1[7], fields2[7];
+    int rc=0;
+
+    out->in_month=0;
+    out->in_usec=0;
+    if (pg_interval_months(out))
+    {
+	pg_timestamp_fields(a->dt_usec, fields1);
+	pg_timestamp_fields(b->dt_usec, fields2);
+	out->in_month=(fields1[0]-fields2[0])*12+fields1[1]-fields2[1];
+    }
+    else
+	rc=pg_scale_interval((long double) a->dt_usec-b->dt_usec, &out->in_usec);
+    return rc? rc: invextend(out, out);
+}
+
+static int invmuldbl(fgw_intrvl_t *in, double f, fgw_intrvl_t *out)
+{
+    int64_t month, usec;
+    int rc=pg_scale_interval((long double) in->in_month*f, &month);
+
+    if (rc || month<LONG_MIN || month>LONG_MAX)
+	return RC_ERANG;
+    if ((rc=pg_scale_interval((long double) in->in_usec*f, &usec)))
+	return rc;
+    out->in_qual=in->in_qual;
+    out->in_month=month;
+    out->in_usec=usec;
+    return invextend(out, out);
+}
+
+static int invdivdbl(fgw_intrvl_t *in, double f, fgw_intrvl_t *out)
+{
+    return f==0? RC_DZERO: invmuldbl(in, 1.0/f, out);
+}
+
+static int invdivinv(fgw_intrvl_t *a, fgw_intrvl_t *b, double *out)
+{
+    int months=pg_interval_months(a);
+    double numerator, denominator;
+
+    if (months!=pg_interval_months(b))
+	return RC_IDTIV;
+    numerator=months? a->in_month: a->in_usec;
+    denominator=months? b->in_month: b->in_usec;
+    if (!denominator)
+	return RC_DZERO;
+    *out=numerator/denominator;
+    return 0;
+}
+
+static void rsetnull(int type, char *p)
+{
+    if (type==CDTIMETYPE)
+	((fgw_dtime_t *) p)->dt_usec=0;
+    else
+    {
+	((fgw_intrvl_t *) p)->in_usec=0;
+	((fgw_intrvl_t *) p)->in_month=0;
+    }
+}
+
+/*
+** Render and read SQSL datetime pictures. pgtypes uses a different
+** spelling for fractions and has no interval picture interface.
+*/
+static const char *const pg_month_names[]={
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+};
+
+static int pg_picture_field(char c)
+{
+    switch (c)
+    {
+      case 'y':
+      case 'Y': return 0;
+      case 'm':
+      case 'b':
+      case 'B': return 1;
+      case 'd': return 2;
+      case 'H':
+      case 'I': return 3;
+      case 'M': return 4;
+      case 'S': return 5;
+      case 'F': return 6;
+      default: return -1;
+    }
+}
+
+static int pg_picture_width(char **picture, char code)
+{
+    if (code=='F' && **picture>='1' && **picture<='6')
+	return *(*picture)++-'0';
+    return code=='Y'? 4: (code=='F'? 5: 2);
+}
+
+static int pg_read_picture(char *s, char *picture, int64_t fields[7])
+{
+    int field, width, i, j, pm=-1, short_year=0;
+    char code;
+
+    for (; *picture; picture++)
+    {
+	if (*picture!='%' || picture[1]=='%')
+	{
+	    if (*s!=*picture)
+		return RC_ERANG;
+	    s++;
+	    if (*picture=='%')
+		picture++;
+	    continue;
+	}
+	code=*++picture;
+	if (!code)
+	    return RC_ERANG;
+	if (code=='p')
+	{
+	    if (*s && (s[0]=='p' || s[0]=='P'))
+		pm=1;
+	    else if (*s && (s[0]=='a' || s[0]=='A'))
+		pm=0;
+	    if (pm<0 || (s[1]!='m' && s[1]!='M'))
+		return RC_ERANG;
+	    s+=2;
+	    continue;
+	}
+	field=pg_picture_field(code);
+	if (field<0)
+	    return RC_ERANG;
+	if (code=='b' || code=='B')
+	{
+	    for (i=0; i<12; i++)
+	    {
+		width=code=='b'? 3: strlen(pg_month_names[i]);
+		for (j=0; j<width && s[j] &&
+		     fgw_tolower(s[j])==fgw_tolower(pg_month_names[i][j]); j++);
+		if (j==width)
+		    break;
+	    }
+	    if (i==12)
+		return RC_ERANG;
+	    fields[1]=i+1;
+	    s+=width;
+	    continue;
+	}
+	picture++;
+	width=pg_picture_width(&picture, code);
+	picture--;
+	fields[field]=0;
+	for (i=0; i<width && *s>='0' && *s<='9'; i++)
+	    fields[field]=fields[field]*10+*s++-'0';
+	if (!i)
+	    return RC_ERANG;
+	if (code=='F')
+	    fields[6]*=pg_fraction_unit(i);
+	short_year|=code=='y';
+    }
+    if (pm>=0)
+	fields[3]=fields[3]%12+(pm? 12: 0);
+    if (short_year)
+	fields[0]+=(fields[0]<70)? 2000: 1900;
+    while (*s==' ')
+	s++;
+    return *s? RC_ERANG: 0;
+}
+
+static int pg_write_picture(int64_t fields[7], char *p, char *b, int len,
+			    int negative)
+{
+    char code;
+    int field, width, count;
+    int64_t value;
+
+    if (len<1)
+	return RC_ERANG;
+    if (negative && len>1)
+    {
+	*b++='-';
+	len--;
+    }
+    while (*p && len>1)
+    {
+	if (*p!='%' || p[1]=='%')
+	{
+	    *b++=*p++;
+	    len--;
+	    if (p[-1]=='%')
+		p++;
+	    continue;
+	}
+	p++;
+	code=*p++;
+	if (!code)
+	    return RC_ERANG;
+	field=pg_picture_field(code);
+	if (code=='p')
+	    count=snprintf(b, len, "%s", fields[3]<12? "AM": "PM");
+	else if (field<0)
+	    return RC_ERANG;
+	else if (code=='b' || code=='B')
+	{
+	    if (fields[1]<1 || fields[1]>12)
+		return RC_ERANG;
+	    count=snprintf(b, len, "%.*s", code=='b'? 3: 32,
+			   pg_month_names[fields[1]-1]);
+	}
+	else
+	{
+	    value=fields[field];
+	    width=pg_picture_width(&p, code);
+	    if (code=='y')
+		value%=100;
+	    else if (code=='I')
+		value=value%12? value%12: 12;
+	    else if (code=='F')
+		value/=pg_fraction_unit(width);
+	    count=snprintf(b, len, "%0*lld", width, (long long) value);
+	}
+	if (count<0 || count>=len)
+	    return RC_ERANG;
+	b+=count;
+	len-=count;
+    }
+    *b='\0';
+    return *p? RC_ERANG: 0;
+}
+
+static int dtcvfmtasc(char *s, char *picture, fgw_dtime_t *out)
+{
+    int64_t fields[7];
+    int rc;
+
+    if (!picture)
+	return dtcvasc(s, out);
+    pg_default_fields(pg_first_field(out->dt_qual), fields);
+    rc=pg_read_picture(s, picture, fields);
+    return rc? rc: pg_make_timestamp(fields, &out->dt_usec);
+}
+
+static int incvfmtasc(char *s, char *picture, fgw_intrvl_t *out)
+{
+    int64_t fields[7]={0};
+    int rc, negative=*s=='-';
+
+    if (!picture)
+	return incvasc(s, out);
+    if (*s=='-' || *s=='+')
+	s++;
+    rc=pg_read_picture(s, picture, fields);
+    return rc? rc: pg_store_interval(fields, negative, out);
+}
+
+static int dttofmtasc(fgw_dtime_t *value, char *b, int len, char *picture)
+{
+    int64_t fields[7];
+
+    pg_timestamp_fields(value->dt_usec, fields);
+    return pg_write_picture(fields, picture, b, len, 0);
+}
+
+static int intofmtasc(fgw_intrvl_t *value, char *b, int len, char *picture)
+{
+    int64_t fields[7];
+    int negative=pg_interval_fields(value, fields);
+
+    return pg_write_picture(fields, picture, b, len, negative);
+}
+
+static int pg_numeric_picture(fgw_dec_t *value, char *picture, char *b, int len)
+{
+    char *s, *digits, *dot, *decimal_point=strchr(picture, '.');
+    int i, j, n, frac=0, integer, negative, fill=' ', left=-1, sign=-1;
+    int out_len=strlen(picture);
+
+    if (out_len>=len)
+	return RC_ERANG;
+    for (i=decimal_point? decimal_point-picture+1: out_len; i<out_len; i++)
+	if (strchr("#&*<", picture[i]))
+	    frac++;
+    s=pg_decimal_string(value, frac);
+    if (!s)
+	return RC_ERANG;
+    negative=*s=='-';
+    digits=s+negative;
+    dot=strchr(digits, '.');
+    integer=dot? dot-digits: strlen(digits);
+    if (integer==1 && *digits=='0')
+	integer=0;
+    j=0;
+    for (i=0; i<out_len; i++)
+    {
+	b[i]=picture[i];
+	if (decimal_point && picture+i>decimal_point && strchr("#&*<", picture[i]))
+	    b[i]=dot && (size_t) j<strlen(dot+1)? dot[++j]: '0';
+	if (picture[i]=='&' || picture[i]=='*')
+	    fill=picture[i]=='&'? '0': '*';
+    }
+    j=integer;
+    for (i=decimal_point? decimal_point-picture-1: out_len-1; i>=0; i--)
+	switch (picture[i])
+	{
+	  case '#':
+	  case '&':
+	  case '*':
+	  case '<':
+	    b[i]=j? digits[--j]: fill;
+	    if (picture[i]=='<')
+		left=i;
+	    break;
+	  case ',':
+	    b[i]=j? ',': fill;
+	    break;
+	  case '-':
+	  case '+':
+	  case '(':
+	  case '$':
+	    if (i>0 && picture[i-1]==picture[i] && j)
+		b[i]=digits[--j];
+	    else if (sign<0 || picture[i]!=picture[sign])
+	    {
+		sign=i;
+		b[i]=(picture[i]=='$' || (negative && picture[i]!='+') ||
+		      (!negative && picture[i]=='+'))? picture[i]: ' ';
+	    }
+	    else
+		b[i]=' ';
+	    break;
+	}
+    if (!negative)
+	for (i=0; i<out_len; i++)
+	    if (picture[i]==')')
+		b[i]=' ';
+    if (j)
+	for (i=0; i<out_len; i++)
+	    if (strchr("#&*<>", picture[i]))
+		b[i]='*';
+    if (left>=0)
+    {
+	n=left;
+	while (n<out_len && b[n]==' ')
+	    n++;
+	if (n>left)
+	{
+	    memmove(b+left, b+n, out_len-n);
+	    out_len-=n-left;
+	}
+    }
+    b[out_len]='\0';
+    PGTYPESchar_free(s);
+    return 0;
+}
+
+static int pg_add_intervals(fgw_intrvl_t *a, fgw_intrvl_t *b,
+			    fgw_intrvl_t *out, int subtract)
+{
+    int64_t m;
+    int sign=subtract? -1: 1;
+    int rc;
+
+    if (pg_interval_months(a)!=pg_interval_months(b))
+	return RC_IDTIV;
+    rc=pg_scale_interval((long double) a->in_month+sign*(long double) b->in_month, &m);
+    if (rc || m<LONG_MIN || m>LONG_MAX)
+	return RC_ERANG;
+    rc=pg_scale_interval((long double) a->in_usec+sign*(long double) b->in_usec,
+			  &out->in_usec);
+    if (rc)
+	return rc;
+    out->in_month=m;
+    return invextend(out, out);
+}
+#endif /* !USE_INFORMIX */
+
 static int rxu_qualifier(int q1,int q2, int i);
 
 extern TGLOB parserstate_t *pstate;
@@ -52,12 +1056,17 @@ char *rxu_errorinfo()
 */
 void rxu_getmessage(int e, char *b, int l)
 {
+#ifdef USE_INFORMIX
     char m[256];
     int len;
 
     rgetlmsg(e, (char *) &m, (l<sizeof(m))? l: sizeof(m)-1, &len);
     sprintf(b, "%i ", e);
     strncat(b, m, l-strlen(b));
+#else
+    if (l>0)
+	snprintf(b, l, "%d %s", e, e>0? strerror(e): "Unknown runtime error");
+#endif
 }
 
 /*
@@ -125,8 +1134,12 @@ int rxu_toboolean(exprstack_t *r, int *n)
       case CINVTYPE:
 	if (isnull)
 	    return 0;
+#ifdef USE_INFORMIX
 	status=dectoint(&(r->val.interval->in_dec), &i);
 	return (i!=0);
+#else
+	return r->val.interval->in_month || r->val.interval->in_usec;
+#endif
       case CSTRINGTYPE:
 	return (strlen(r->val.string)>1 || *r->val.string!='0');
       default:
@@ -378,7 +1391,7 @@ int rxu_todate(exprstack_t *r, int *n)
 	dt1.dt_qual=TU_DTENCODE(TU_YEAR, TU_DAY);
 	IGNORE dtextend(r->val.datetime, &dt1);
 	IGNORE dttoasc(&dt1, (char *) &str);
-	IGNORE rdefmtdate(&d, "yyyy-mm-dd", (char *) &dt1);
+	IGNORE rdefmtdate(&d, "yyyy-mm-dd", str);
 #endif
 	break;
       case CDOUBLETYPE:
@@ -503,22 +1516,38 @@ fgw_intrvl_t *rxu_toinv(exprstack_t *r, fgw_intrvl_t *in, int q, int *n)
 char *rxu_topictstring(exprstack_t *r, char *b, int l, char *p, int t, int n)
 {
 
+#ifndef USE_INFORMIX
+    fgw_dec_t number;
+#endif
+
     /* FIXME: conversion / preserve length not implemented */
     if (rxu_isnull(r))
+    {
 	*b='\0';
+	return b;
+    }
     switch (r->type)
     {
       case CDECIMALTYPE:
       case CMONEYTYPE:
+#ifdef USE_INFORMIX
 	status=rfmtdec(r->val.decimal, p, b);
+#else
+	status=pg_numeric_picture(r->val.decimal, p, b, l);
+#endif
 	break;
       case CDOUBLETYPE:
+#ifdef USE_INFORMIX
 	status=rfmtdouble(r->val.real, p, b);
+#else
+	if (!(status=deccvdbl(r->val.real, &number)))
+	    status=pg_numeric_picture(&number, p, b, l);
+#endif
 	break;
       case CDATETYPE:
 	status=rfmtdate(r->val.intvalue, p, b);
 	break;
-#ifdef HAS_DTFMT
+#if defined(HAS_DTFMT) || !defined(USE_INFORMIX)
       case CDTIMETYPE:
 	status=dttofmtasc(r->val.datetime, b, l, p);
 	break;
@@ -527,7 +1556,12 @@ char *rxu_topictstring(exprstack_t *r, char *b, int l, char *p, int t, int n)
 	break;
 #endif
       case CINTTYPE:
-       	status=rfmtlong(r->val.intvalue, p, b);
+#ifdef USE_INFORMIX
+	status=rfmtlong(r->val.intvalue, p, b);
+#else
+	if (!(status=deccvint(r->val.intvalue, &number)))
+	    status=pg_numeric_picture(&number, p, b, l);
+#endif
 	break;
       default:
 	strncpy(b, p, l-1);
@@ -576,7 +1610,7 @@ char *rxu_tofmtstring(exprstack_t *r, char *b, int l, char *p, int t, int n)
 	sprintf(b, p, e->val.real);
 	break;
       case CDATETYPE:
-#ifdef HAS_DTFMT
+#if defined(HAS_DTFMT) || !defined(USE_INFORMIX)
       case CDTIMETYPE:
       case CINVTYPE:
 #endif
@@ -629,7 +1663,7 @@ int rxu_cvdecimal(exprstack_t *r, char *s)
 */
 int rxu_cvfmtdtime(exprstack_t *r, char *s, char *p)
 {
-    return dtcvfmtasc(s, p, r->val.datetime);
+    return p? dtcvfmtasc(s, p, r->val.datetime): dtcvasc(s, r->val.datetime);
 }
 
 /*
@@ -637,7 +1671,7 @@ int rxu_cvfmtdtime(exprstack_t *r, char *s, char *p)
 */
 int rxu_cvfmtinv(exprstack_t *r, char *s, char *p)
 {
-    return incvfmtasc(s, p, r->val.interval);
+    return p? incvfmtasc(s, p, r->val.interval): incvasc(s, r->val.interval);
 }
 
 /*
@@ -1016,7 +2050,11 @@ int rxu_compare(int t, exprstack_t *r1, exprstack_t *r2, int *nullind)
 	    status=dtextend(dp1, &dt3);
 	    dt4.dt_qual=q;
 	    status=dtextend(dp2, &dt4);
+#ifdef USE_INFORMIX
 	    r=deccmp(&dt3.dt_dec, &dt4.dt_dec);
+#else
+	    r=(dt3.dt_usec>dt4.dt_usec)-(dt3.dt_usec<dt4.dt_usec);
+#endif
 	}
 	break;
       case CINVTYPE:
@@ -1038,7 +2076,14 @@ int rxu_compare(int t, exprstack_t *r1, exprstack_t *r2, int *nullind)
 		IGNORE invextend(ip1, &in3);
 		in4.in_qual=q;
 		IGNORE invextend(ip2, &in4);
+#ifdef USE_INFORMIX
 		r=deccmp(&in3.in_dec, &in4.in_dec);
+#else
+		if (in3.in_month!=in4.in_month)
+		    r=in3.in_month>in4.in_month? 1: -1;
+		else
+		    r=(in3.in_usec>in4.in_usec)-(in3.in_usec<in4.in_usec);
+#endif
 	    }
 	}
     }
@@ -1082,6 +2127,7 @@ int rxu_decdiv(fgw_dec_t *d1, fgw_dec_t *d2, fgw_dec_t *dr)
 /*
 ** get decimal precision
 */
+#ifdef USE_INFORMIX
 int rxu_decgetprec(fgw_dec_t *d)
 {
     return (d->dec_ndgts>d->dec_exp? d->dec_ndgts: d->dec_exp)*2;
@@ -1244,6 +2290,71 @@ int rxu_decsetsign(fgw_dec_t *d, int s)
     return 0;
 }
 
+#else
+int rxu_decgetprec(fgw_dec_t *d)
+{
+    int whole=d->weight+1;
+
+    return (whole>0? whole: 0)+d->dscale;
+}
+
+int rxu_decgetscale(fgw_dec_t *d)
+{
+    return d->dscale;
+}
+
+int rxu_decgetsign(fgw_dec_t *d)
+{
+    return d->sign==NUMERIC_NEG? -1: 1;
+}
+
+int rxu_decgetdigit(fgw_dec_t *d, int *p)
+{
+    int i=(*p)++;
+
+    if (i<0 || i>=rxu_decgetprec(d))
+	return -1;
+    if (d->weight<0)
+	i+=d->weight+1;
+    return i>=0 && i<d->ndigits? d->digits[i]: 0;
+}
+
+int rxu_decsetprec(fgw_dec_t *d, int p)
+{
+    if (p<0 || p>FGW_DEC_DIGITS)
+	return -1;
+    memset(d, 0, sizeof(*d));
+    d->ndigits=p;
+    d->weight=p-1;
+    return 0;
+}
+
+int rxu_decsetscale(fgw_dec_t *d, int s)
+{
+    if (s<0 || s>d->ndigits)
+	return -1;
+    d->weight=d->ndigits-s-1;
+    d->dscale=d->rscale=s;
+    return 0;
+}
+
+int rxu_decsetdigit(fgw_dec_t *d, int n, int *p)
+{
+    int i=(*p)++;
+
+    if (i<0 || i>=d->ndigits || n<0 || n>9)
+	return -1;
+    d->digits[i]=n;
+    return 0;
+}
+
+int rxu_decsetsign(fgw_dec_t *d, int s)
+{
+    d->sign=s<0? NUMERIC_NEG: NUMERIC_POS;
+    return 0;
+}
+#endif
+
 /*
 ** Datetimes and intervals
 **
@@ -1392,7 +2503,9 @@ static int invdivinv(fgw_intrvl_t *ii, fgw_intrvl_t *ii2, double *of)
 */
 int rxu_inadd(fgw_intrvl_t *ii, fgw_intrvl_t *ii2, fgw_intrvl_t *oi)
 {
-#ifdef I4GLVER
+#ifndef USE_INFORMIX
+    status=pg_add_intervals(ii, ii2, oi, 0);
+#elif defined(I4GLVER)
     int q;
 
     q=oi->in_qual;
@@ -1419,7 +2532,9 @@ int rxu_inadd(fgw_intrvl_t *ii, fgw_intrvl_t *ii2, fgw_intrvl_t *oi)
 */
 int rxu_insub(fgw_intrvl_t *ii, fgw_intrvl_t *ii2, fgw_intrvl_t *oi)
 {
-#ifdef I4GLVER
+#ifndef USE_INFORMIX
+    status=pg_add_intervals(ii, ii2, oi, 1);
+#elif defined(I4GLVER)
     int q;
 
     q=oi->in_qual;

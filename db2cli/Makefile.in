@@ -17,7 +17,7 @@
 #	MAKEFILE.am - db2/cli source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2020 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
 #	Current release: Jun 20
@@ -225,6 +225,7 @@ DNT = @DNT@
 ECHO_C = @ECHO_C@
 ECHO_N = @ECHO_N@
 ECHO_T = @ECHO_T@
+ECPG = @ECPG@
 EGREP = @EGREP@
 ESQL = @ESQL@
 ESQLDEFS = @ESQLDEFS@
@@ -237,6 +238,7 @@ I4GLUI = @I4GLUI@
 I4GLVER = @I4GLVER@
 IFMXSO = @IFMXSO@
 IFMXTEST = @IFMXTEST@
+IFMX_TEST_MODULE = @IFMX_TEST_MODULE@
 INFORMIXC = @INFORMIXC@
 INSTALL = @INSTALL@
 INSTALL_DATA = @INSTALL_DATA@
@@ -266,6 +268,10 @@ PACKAGE_TARNAME = @PACKAGE_TARNAME@
 PACKAGE_URL = @PACKAGE_URL@
 PACKAGE_VERSION = @PACKAGE_VERSION@
 PATH_SEPARATOR = @PATH_SEPARATOR@
+PG_CONFIG = @PG_CONFIG@
+POSTGRESSO = @POSTGRESSO@
+POSTGRES_CPPFLAGS = @POSTGRES_CPPFLAGS@
+POSTGRES_LIBS = @POSTGRES_LIBS@
 QTDEMO = @QTDEMO@
 QT_CXXFLAGS = @QT_CXXFLAGS@
 QT_DIR = @QT_DIR@
@@ -295,6 +301,13 @@ SOLIDVER = @SOLIDVER@
 SQC_CC_EXTRA = @SQC_CC_EXTRA@
 SQC_LD_EXTRA = @SQC_LD_EXTRA@
 SQLLIBDIR = @SQLLIBDIR@
+SQSL_CCLD = @SQSL_CCLD@
+SQSL_CXXLD = @SQSL_CXXLD@
+SQSL_DEFAULT_SOURCE = @SQSL_DEFAULT_SOURCE@
+SQSL_RUNTIME = @SQSL_RUNTIME@
+SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
+SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
+SQSL_RUNTIME_LIBS = @SQSL_RUNTIME_LIBS@
 SQ_freecurs = @SQ_freecurs@
 STRIP = @STRIP@
 VERSION = @VERSION@
@@ -360,7 +373,7 @@ top_srcdir = @top_srcdir@
 #
 COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNEED_XSL) $(DNT) \
 	  -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
-	  "-I$(SQLLIBDIR)/include" -DFGWSOURCE
+	  "-I$(SQLLIBDIR)/include" -DFGWSOURCE $(SQSL_RUNTIME_DEFS)
 
 sqsldir = $(bindir)
 nodist_sqsl_SCRIPTS = fgwdb2cli$(DLLEXT)
@@ -613,6 +626,8 @@ fgwdb2cli$(DLLEXT): db2api.o db2cli.o $(DB2EXTRA)
 
 clean-local:
 	rm -f *$(DLLEXT) *.o
+
+db2api.o db2cli.o: Makefile
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

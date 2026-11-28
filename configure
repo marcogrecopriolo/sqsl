@@ -582,6 +582,17 @@ PACKAGE_STRING='sqsl 0.14'
 PACKAGE_BUGREPORT=''
 PACKAGE_URL=''
 
+
+for sqsl_arg
+do
+    shift
+    case "$sqsl_arg" in
+      --prefer-informix) set -- "$@" --enable-prefer-informix ;;
+      --avoid-c4gl) set -- "$@" --disable-c4gl ;;
+      *) set -- "$@" "$sqsl_arg" ;;
+    esac
+done
+
 ac_default_prefix=`pwd`/distbin/sqsl
 # Factoring default headers for most tests.
 ac_includes_default="\
@@ -626,6 +637,19 @@ LIBOBJS
 CBINCLDIR
 CBLIBDIR
 CBSO
+SQSL_CXXLD
+SQSL_CCLD
+SQSL_RUNTIME_LIBS
+SQSL_RUNTIME_CPPFLAGS
+IFMX_TEST_MODULE
+SQSL_DEFAULT_SOURCE
+SQSL_RUNTIME_DEFS
+SQSL_RUNTIME
+POSTGRES_LIBS
+POSTGRES_CPPFLAGS
+POSTGRESSO
+PG_CONFIG
+ECPG
 SOLIDSO
 SOLIDDEFS
 SOLIDDLL
@@ -686,10 +710,10 @@ ESQLVER
 YACC
 YACCCMP
 RANLIB
-REGEXTEST
-REXEC_LIBRARY
 REGEX_LIBRARY
 REGEX_DEFINE
+REGEXTEST
+REXEC_LIBRARY
 READLINE_LIBRARY
 READLINE_DEFINE
 NETSO
@@ -808,7 +832,10 @@ with_cygwin
 enable_static_link
 with_readline
 with_regex
+enable_c4gl
 with_x
+with_postgres
+enable_prefer_informix
 '
       ac_precious_vars='build_alias
 host_alias
@@ -822,7 +849,9 @@ CPP
 CXX
 CXXFLAGS
 CCC
-XMKMF'
+XMKMF
+ECPG
+PG_CONFIG'
 
 
 # Initialize some variables set by options.
@@ -1449,6 +1478,8 @@ Optional Features:
                           speeds up one-time build
   --enable-static-link		build statically linked binaries
   --disable-static-link		(default) build dynamically linked binaries
+  --avoid-c4gl            skip Informix 4gl and its runtime override
+  --prefer-informix       prefer Informix for the plain C runtime
 
 Optional Packages:
   --with-PACKAGE[=ARG]    use PACKAGE [ARG=yes]
@@ -1460,6 +1491,7 @@ Optional Packages:
   --with-regex=<lib_specs>	location and name of regex library
   --without-regex		disable regex detection
   --with-x                use the X Window System
+  --without-postgres      do not build the PostgreSQL data source
 
 Some influential environment variables:
   CC          C compiler command
@@ -1473,6 +1505,8 @@ Some influential environment variables:
   CXX         C++ compiler command
   CXXFLAGS    C++ compiler flags
   XMKMF       Path to xmkmf, Makefile generator for X Window System
+  ECPG        PostgreSQL embedded SQL precompiler
+  PG_CONFIG   PostgreSQL configuration program
 
 Use these variables to override the choices made by `configure' or to help
 it to find libraries and programs with nonstandard names/locations.
@@ -3074,7 +3108,8 @@ END
   fi
 fi
 
-PACKAGE_DATE="2021-08-24 16:49:20 +0100"
+
+PACKAGE_DATE="2026-11-26 10:51:20 +0000"
 
 
 
@@ -5008,6 +5043,7 @@ else
 				LIBS="$CC_EXTRA $ORIG_LIBS $withval"
 				ORIG_LDFLAGS=$LDFLAGS
 				LDFLAGS="$CC_LD_STATIC"
+				ac_cv_lib_readline=no
 				cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
@@ -5027,11 +5063,8 @@ return readline ();
 }
 _ACEOF
 if ac_fn_c_try_link "$LINENO"; then :
-  ac_cv_lib_readline=$withval
-fi
-rm -f core conftest.err conftest.$ac_objext \
-    conftest$ac_exeext conftest.$ac_ext
-				cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+
+				    cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
 /* Override any GCC internal prototype to avoid an error.
@@ -5050,26 +5083,25 @@ return add_history ();
 }
 _ACEOF
 if ac_fn_c_try_link "$LINENO"; then :
-  ac_cv_lib_add_history="yes"
+  ac_cv_lib_readline=$withval
+fi
+rm -f core conftest.err conftest.$ac_objext \
+    conftest$ac_exeext conftest.$ac_ext
+
 fi
 rm -f core conftest.err conftest.$ac_objext \
     conftest$ac_exeext conftest.$ac_ext
 				LIBS="$ORIG_LIBS"
 				LDFLAGS="$ORIG_LDFLAGS"
-				if test -n "$ac_cv_lib_readline" -a \
-					-n "$ac_cv_lib_add_history"
-				then
-				    READLINE_DEFINE=-DREADLINE_LIBRARY
-
-				    READLINE_LIBRARY="$withval"
-
-				else
-				    ac_cv_lib_readline="no"
-				fi
 
 fi
 { $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_readline" >&5
 $as_echo "$ac_cv_lib_readline" >&6; }
+	    if test "$ac_cv_lib_readline" != "no"
+	    then
+		READLINE_DEFINE=-DREADLINE_LIBRARY
+		READLINE_LIBRARY=$ac_cv_lib_readline
+	    fi
 	else
 	    READLINE_WANTED=yes
 	fi
@@ -5102,6 +5134,7 @@ else
 
 			ORIG_LIBS=$LIBS
 			ORIG_LDFLAGS=$LDFLAGS
+			ac_cv_lib_readline=no
 			for readline_lib in readline edit editline
 			do
 			    for termcap_lib in "" termcap curses ncurses
@@ -5133,11 +5166,8 @@ return readline ();
 }
 _ACEOF
 if ac_fn_c_try_link "$LINENO"; then :
-  ac_cv_lib_readline=$TRY_LIB
-fi
-rm -f core conftest.err conftest.$ac_objext \
-    conftest$ac_exeext conftest.$ac_ext
-				cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+
+				    cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
 /* Override any GCC internal prototype to avoid an error.
@@ -5156,28 +5186,22 @@ return add_history ();
 }
 _ACEOF
 if ac_fn_c_try_link "$LINENO"; then :
-  ac_cv_lib_add_history="yes"
+  ac_cv_lib_readline=$TRY_LIB
+fi
+rm -f core conftest.err conftest.$ac_objext \
+    conftest$ac_exeext conftest.$ac_ext
+
 fi
 rm -f core conftest.err conftest.$ac_objext \
     conftest$ac_exeext conftest.$ac_ext
 				LIBS="$ORIG_LIBS"
 				LDFLAGS="$ORIG_LDFLAGS"
-				if test -n "$ac_cv_lib_readline" -a \
-					-n "$ac_cv_lib_add_history"
+				if test "$ac_cv_lib_readline" != "no"
 				then
-				    READLINE_LIBRARY="$TRY_LIB"
-				    break
+				    break 2
 				fi
 			    done
-			    if test -n "$ac_cv_lib_readline"
-			    then
-				break
-			    fi
 			done
-			if test -z "$ac_cv_lib_readline"
-			then
-			    ac_cv_lib_readline="no"
-			fi
 
 fi
 { $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_readline" >&5
@@ -5190,10 +5214,11 @@ $as_echo "$ac_cv_lib_readline" >&6; }
     if test "$ac_cv_lib_readline" != "no"
     then
 	READLINE_DEFINE=-DREADLINE_LIBRARY
-
-
+	READLINE_LIBRARY=$ac_cv_lib_readline
     fi
 fi
+
+
 
 #
 # Check for regex
@@ -5270,20 +5295,19 @@ rm -f core conftest.err conftest.$ac_objext \
 				    fi
 				    ac_rh_dir=`dirname "$ac_rh_dir"`
 				done
-				if test "$ac_cv_lib_regex" != "no" -a \
-					"$ac_cv_regex_h" != "no"
+				if test "$ac_cv_regex_h" = "no"
 				then
-				    REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
-
-				    REGEX_LIBRARY="$withval"
-
-				else
 				    ac_cv_lib_regex="no"
 				fi
 
 fi
 { $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_regex" >&5
 $as_echo "$ac_cv_lib_regex" >&6; }
+	    if test "$ac_cv_lib_regex" != "no"
+	    then
+		REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
+		REGEX_LIBRARY=$ac_cv_lib_regex
+	    fi
 	else
 	    REGEX_WANTED=yes
 	fi
@@ -5376,7 +5400,6 @@ rm -f core conftest.err conftest.$ac_objext \
 				    ac_rh_dir=`dirname "$ac_rh_dir"`
 				    fi
 				done
-				REGEX_LIBRARY="$TRY_LIB"
 				break
 			    fi
 			done
@@ -5392,12 +5415,14 @@ $as_echo "$ac_cv_lib_regex" >&6; }
     if test "$ac_cv_lib_regex" != "no"
     then
 	REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
-
+	REGEX_LIBRARY=
 
 	REGEXTEST=regex.sqsl
 
     fi
 fi
+
+
 
 #
 # AC_PROG_CC sets a whole bunch of flags which throw several spanners in the
@@ -5657,7 +5682,7 @@ YACC=yacc
 
 
 #
-# need at least one between Informix esql/c and Informix 4gl compiled
+# Detect the optional Informix drivers and 4gl compiler.
 # FIXME some esql/c die if awk terminates early
 # FIXME we rely on esql / c4gl to link dl
 #
@@ -5698,7 +5723,21 @@ $as_echo "no" >&6; }
 fi
 
 
-# Extract the first word of "c4gl", so it can be a program name with args.
+# Check whether --enable-c4gl was given.
+if test "${enable_c4gl+set}" = set; then :
+  enableval=$enable_c4gl;
+else
+  enable_c4gl=yes
+fi
+
+if test "$enable_c4gl" = no; then :
+
+    I4GLVER=
+    I4GLUI=
+
+else
+
+    # Extract the first word of "c4gl", so it can be a program name with args.
 set dummy c4gl; ac_word=$2
 { $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
 $as_echo_n "checking for $ac_word... " >&6; }
@@ -5735,11 +5774,9 @@ $as_echo "no" >&6; }
 fi
 
 
-if test -z "$ESQLVER" -a -z "$I4GLVER"
-then
-    as_fn_error $? "One of Informix 4gl or esql is required to build sqsl" "$LINENO" 5
 
-elif test -z "$ESQLVER"
+fi
+if test -z "$ESQLVER" && test -n "$I4GLVER"
 then
     ESQL="c4gl -DI4GLVER=$I4GLVER"
 
@@ -5755,7 +5792,8 @@ then
     fi
     IFMXTEST=ifmx.sqsl
 
-else
+elif test -n "$ESQLVER"
+then
     ESQLDEFS="-DESQLVER=$ESQLVER"
 
     case "$OS" in
@@ -5838,12 +5876,12 @@ $as_echo "no" >&6; }
 fi
 
 
-if test -n "$A4GLVER"
+if test -n "$A4GLVER" && test -z "$ESQLVER"
 then
-    if test -z "$ESQLVER"
-    then
-	as_fn_error $? "The Aubit 4gl client requires Informix esql" "$LINENO" 5
-    fi
+    { $as_echo "$as_me:${as_lineno-$LINENO}: WARNING: Skipping the Aubit 4gl client because it requires Informix esql" >&5
+$as_echo "$as_me: WARNING: Skipping the Aubit 4gl client because it requires Informix esql" >&2;}
+elif test -n "$A4GLVER"
+then
     case "$OS" in
       CYGWIN*)
 	AUBITINCLDIR=`cygpath -u $AUBITDIR`/incl
@@ -7286,7 +7324,7 @@ then
 	    SQC_LD_EXTRA='$(OSLIBADD) $(OSLINK)'
 
 	fi
-	if test "$ESQLVER" -ge 290 -a "$ESQLVER" -lt 350
+	if test -n "$ESQLVER" && test "$ESQLVER" -ge 290 -a "$ESQLVER" -lt 350
 	then
 	    db2so="$db2so db2esql"
 	fi
@@ -7404,6 +7442,258 @@ then
     SOLIDSO=solid
 
 fi
+
+# PostgreSQL embedded SQL (ECPG) data source
+
+# Check whether --with-postgres was given.
+if test "${with_postgres+set}" = set; then :
+  withval=$with_postgres;
+else
+  with_postgres=auto
+fi
+
+
+
+
+
+
+if test "$with_postgres" != no; then
+    # Extract the first word of "pg_config", so it can be a program name with args.
+set dummy pg_config; ac_word=$2
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+$as_echo_n "checking for $ac_word... " >&6; }
+if ${ac_cv_path_PG_CONFIG+:} false; then :
+  $as_echo_n "(cached) " >&6
+else
+  case $PG_CONFIG in
+  [\\/]* | ?:[\\/]*)
+  ac_cv_path_PG_CONFIG="$PG_CONFIG" # Let the user override the test with a path.
+  ;;
+  *)
+  as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+for as_dir in $PATH
+do
+  IFS=$as_save_IFS
+  test -z "$as_dir" && as_dir=.
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir/$ac_word$ac_exec_ext"; then
+    ac_cv_path_PG_CONFIG="$as_dir/$ac_word$ac_exec_ext"
+    $as_echo "$as_me:${as_lineno-$LINENO}: found $as_dir/$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+  ;;
+esac
+fi
+PG_CONFIG=$ac_cv_path_PG_CONFIG
+if test -n "$PG_CONFIG"; then
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: $PG_CONFIG" >&5
+$as_echo "$PG_CONFIG" >&6; }
+else
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+fi
+
+
+    if test -n "$PG_CONFIG"; then
+	postgres_bindir=`"$PG_CONFIG" --bindir`
+	# Extract the first word of "ecpg", so it can be a program name with args.
+set dummy ecpg; ac_word=$2
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+$as_echo_n "checking for $ac_word... " >&6; }
+if ${ac_cv_path_ECPG+:} false; then :
+  $as_echo_n "(cached) " >&6
+else
+  case $ECPG in
+  [\\/]* | ?:[\\/]*)
+  ac_cv_path_ECPG="$ECPG" # Let the user override the test with a path.
+  ;;
+  *)
+  as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+as_dummy=""$postgres_bindir:$PATH""
+for as_dir in $as_dummy
+do
+  IFS=$as_save_IFS
+  test -z "$as_dir" && as_dir=.
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir/$ac_word$ac_exec_ext"; then
+    ac_cv_path_ECPG="$as_dir/$ac_word$ac_exec_ext"
+    $as_echo "$as_me:${as_lineno-$LINENO}: found $as_dir/$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+  ;;
+esac
+fi
+ECPG=$ac_cv_path_ECPG
+if test -n "$ECPG"; then
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: $ECPG" >&5
+$as_echo "$ECPG" >&6; }
+else
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+fi
+
+
+	if test -n "$ECPG"; then
+	    POSTGRES_CPPFLAGS="-I`"$PG_CONFIG" --includedir`"
+	    POSTGRES_LIBS="-L`"$PG_CONFIG" --libdir` -lecpg -lpgtypes -lpq"
+	    postgres_save_CPPFLAGS=$CPPFLAGS
+	    postgres_save_LIBS=$LIBS
+	    CPPFLAGS="$CPPFLAGS $POSTGRES_CPPFLAGS"
+	    LIBS="$POSTGRES_LIBS $LIBS"
+	    { $as_echo "$as_me:${as_lineno-$LINENO}: checking for PostgreSQL ECPG headers and libraries" >&5
+$as_echo_n "checking for PostgreSQL ECPG headers and libraries... " >&6; }
+	    cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+#include <ecpglib.h>
+#include <pgtypes_numeric.h>
+int
+main ()
+{
+return ECPGget_PGconn(0) != 0 ||
+			     PGTYPESnumeric_new() != 0 || PQlibVersion() == 0;
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_link "$LINENO"; then :
+  POSTGRESSO=postgres; { $as_echo "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+$as_echo "yes" >&6; }
+else
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+fi
+rm -f core conftest.err conftest.$ac_objext \
+    conftest$ac_exeext conftest.$ac_ext
+	    CPPFLAGS=$postgres_save_CPPFLAGS
+	    LIBS=$postgres_save_LIBS
+	fi
+    fi
+    if test -z "$POSTGRESSO" && test "$with_postgres" = yes; then
+	as_fn_error $? "PostgreSQL ECPG requires ecpg, pg_config and the PostgreSQL client development libraries" "$LINENO" 5
+    fi
+fi
+
+# Choose the runtime for the plain C library and its clients.
+# Check whether --enable-prefer-informix was given.
+if test "${enable_prefer_informix+set}" = set; then :
+  enableval=$enable_prefer_informix;
+else
+  enable_prefer_informix=no
+fi
+
+
+
+
+
+
+
+
+
+if test -n "$POSTGRESSO" && test -z "$I4GLUI" &&
+       { test "$enable_c4gl" = no || test -z "$A4GLUI"; } &&
+       { test "$enable_prefer_informix" != yes || test -z "$ESQLVER"; }; then :
+
+    if test -n "$A4GLUI"; then :
+
+        A4GLUI=
+        { $as_echo "$as_me:${as_lineno-$LINENO}: skipping Aubit 4gl because it requires the Informix runtime" >&5
+$as_echo "$as_me: skipping Aubit 4gl because it requires the Informix runtime" >&6;}
+
+fi
+    SQSL_RUNTIME=PostgreSQL
+    SQSL_DEFAULT_SOURCE=postgres
+    SQSL_RUNTIME_CPPFLAGS="$POSTGRES_CPPFLAGS"
+    SQSL_RUNTIME_LIBS="-L`"$PG_CONFIG" --libdir` -lpgtypes -lm"
+    if test "$OS" != Windows_NT; then :
+
+        { $as_echo "$as_me:${as_lineno-$LINENO}: checking for library containing dlopen" >&5
+$as_echo_n "checking for library containing dlopen... " >&6; }
+if ${ac_cv_search_dlopen+:} false; then :
+  $as_echo_n "(cached) " >&6
+else
+  ac_func_search_save_LIBS=$LIBS
+cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+/* Override any GCC internal prototype to avoid an error.
+   Use char because int might match the return type of a GCC
+   builtin and then its argument prototype would still apply.  */
+#ifdef __cplusplus
+extern "C"
+#endif
+char dlopen ();
+int
+main ()
+{
+return dlopen ();
+  ;
+  return 0;
+}
+_ACEOF
+for ac_lib in '' dl; do
+  if test -z "$ac_lib"; then
+    ac_res="none required"
+  else
+    ac_res=-l$ac_lib
+    LIBS="-l$ac_lib  $ac_func_search_save_LIBS"
+  fi
+  if ac_fn_c_try_link "$LINENO"; then :
+  ac_cv_search_dlopen=$ac_res
+fi
+rm -f core conftest.err conftest.$ac_objext \
+    conftest$ac_exeext
+  if ${ac_cv_search_dlopen+:} false; then :
+  break
+fi
+done
+if ${ac_cv_search_dlopen+:} false; then :
+
+else
+  ac_cv_search_dlopen=no
+fi
+rm conftest.$ac_ext
+LIBS=$ac_func_search_save_LIBS
+fi
+{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_search_dlopen" >&5
+$as_echo "$ac_cv_search_dlopen" >&6; }
+ac_res=$ac_cv_search_dlopen
+if test "$ac_res" != no; then :
+  test "$ac_res" = "none required" || LIBS="$ac_res $LIBS"
+
+fi
+
+
+fi
+    SQSL_CCLD='$(CC) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)'
+    SQSL_CXXLD='$(CXX) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)'
+
+elif test -n "$ESQLVER$I4GLVER"; then :
+
+    SQSL_RUNTIME=Informix
+    SQSL_DEFAULT_SOURCE=ifmx
+    SQSL_RUNTIME_DEFS=-DUSE_INFORMIX
+    SQSL_RUNTIME_CPPFLAGS="$SQSL_RUNTIME_DEFS -I$ESQLINC -DESQLVER=$ESQLVER"
+    SQSL_CCLD='INFORMIXC="$(INFORMIXC) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
+    SQSL_CXXLD='INFORMIXC="$(CXX) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
+
+else
+
+    as_fn_error $? "One of PostgreSQL ECPG, Informix esql, or Informix 4gl is required to build SQSL" "$LINENO" 5
+
+fi
+if test -n "$IFMXSO"; then :
+  IFMX_TEST_MODULE='fgwifmx$(DLLEXT)'
+fi
+{ $as_echo "$as_me:${as_lineno-$LINENO}: using $SQSL_RUNTIME for the plain C runtime" >&5
+$as_echo "$as_me: using $SQSL_RUNTIME for the plain C runtime" >&6;}
 
 # look for libcouchbase
 { $as_echo "$as_me:${as_lineno-$LINENO}: checking for a couchbase library" >&5
@@ -7630,7 +7920,7 @@ $as_echo "$result" >&6; }
     ;;
 esac
 
-ac_config_files="$ac_config_files Makefile cli/Makefile sqsl/Makefile i4gldemo/Makefile i4gl/Makefile aubitdemo/Makefile aubit4gl/Makefile qtdemo/Makefile ifmx/Makefile ifmx4/Makefile db2sqc/Makefile db2cli/Makefile db2esql/Makefile solid/Makefile net/Makefile cb/Makefile json/Makefile oslib/Makefile doc/Makefile demo/Makefile test/Makefile tools/Makefile tools/mvs/Makefile"
+ac_config_files="$ac_config_files Makefile cli/Makefile sqsl/Makefile i4gldemo/Makefile i4gl/Makefile aubitdemo/Makefile aubit4gl/Makefile qtdemo/Makefile ifmx/Makefile ifmx4/Makefile postgres/Makefile db2sqc/Makefile db2cli/Makefile db2esql/Makefile solid/Makefile net/Makefile cb/Makefile json/Makefile oslib/Makefile doc/Makefile demo/Makefile test/Makefile tools/Makefile tools/mvs/Makefile"
 
 cat >confcache <<\_ACEOF
 # This file is a shell script that caches the results of configure
@@ -8388,6 +8678,7 @@ do
     "qtdemo/Makefile") CONFIG_FILES="$CONFIG_FILES qtdemo/Makefile" ;;
     "ifmx/Makefile") CONFIG_FILES="$CONFIG_FILES ifmx/Makefile" ;;
     "ifmx4/Makefile") CONFIG_FILES="$CONFIG_FILES ifmx4/Makefile" ;;
+    "postgres/Makefile") CONFIG_FILES="$CONFIG_FILES postgres/Makefile" ;;
     "db2sqc/Makefile") CONFIG_FILES="$CONFIG_FILES db2sqc/Makefile" ;;
     "db2cli/Makefile") CONFIG_FILES="$CONFIG_FILES db2cli/Makefile" ;;
     "db2esql/Makefile") CONFIG_FILES="$CONFIG_FILES db2esql/Makefile" ;;

@@ -3,7 +3,7 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2018 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2018 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
 	Current release: May 18
@@ -73,6 +73,9 @@
 #include <sqlstype.h>
 #include <varchar.h>
 #include <locator.h>
+#include <sqltypes.h>
+#include <decimal.h>
+#include <datetime.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -84,6 +87,22 @@ EXEC SQL include "crxuc.h";
 #include "cxslc.h"
 
 typedef struct sqlvar_struct sqlva;
+
+#ifndef USE_INFORMIX
+typedef union
+{
+    fgw_dec_t decimal;
+    fgw_dtime_t datetime;
+    fgw_intrvl_t interval;
+} fgw_pgvalue;
+
+typedef union
+{
+    dec_t decimal;
+    dtime_t datetime;
+    intrvl_t interval;
+} fgw_ifxvalue;
+#endif
 
 EXEC SQL BEGIN DECLARE SECTION;
 #define IDLENGTH 18
@@ -97,6 +116,8 @@ typedef struct fgw_ifxstmt
     struct sqlda sqlda_in;	/* input sqlda area */
     int sqlda_entries;		/* current # of allocated placeholder entries */
     exprstack_t *exprlist;	/* stack containing one row of data */
+    char *converted;		/* fetched values in the interpreter's layout */
+    char *bound;			/* bound values in the driver's layout */
 } fgw_ifxstmttype;
 EXEC SQL END DECLARE SECTION;
 
@@ -112,7 +133,7 @@ XSL_STATE
 DLLDECL int sqd_init(XSL_PARMS)
 {
     XSL_SETSTATE
-    return SO_MASK|SO_SRCFLG;
+    return SO_MASK|SO_SRCFLG|SO_TYPEABI;
 }
 
 /*
@@ -278,6 +299,10 @@ EXEC SQL END DECLARE SECTION;
 	    free(st_p->sqlbuf);
 	if (st_p->exprlist)
 	    free(st_p->exprlist);
+#ifndef USE_INFORMIX
+	free(st_p->converted);
+	free(st_p->bound);
+#endif
 	free(st_p);
     }
 }
@@ -414,6 +439,14 @@ EXEC SQL END DECLARE SECTION;
 		goto badexit;
 	    }
 	    memset(st_p->exprlist, 0, i);
+#ifndef USE_INFORMIX
+	    st_p->converted=calloc(st_p->sqlda_ptr->sqld, sizeof(fgw_pgvalue));
+	    if (!st_p->converted)
+	    {
+		sqlca.sqlcode=RC_NOMEM;
+		goto badexit;
+	    }
+#endif
 /*
 ** Now's the tricky bit: first we scan the sqlda area converting types &
 ** adjusting sizes if necessary, adding up the total memory required
@@ -626,9 +659,15 @@ int entries;
     sqlva *c;
     int i;
     short *n;
+#ifndef USE_INFORMIX
+    fgw_ifxvalue *bound;
+#endif
 
     if (st_p==NULL)
+    {
 	st->ca->sqlcode=RC_INSID;
+	return;
+    }
 
 /*
 ** free prexisting blobs
@@ -648,6 +687,15 @@ int entries;
     st_p->sqlda_in.sqld=0;
     if (st_p->sqlda_entries>=entries)
 	return;
+#ifndef USE_INFORMIX
+    bound=realloc(st_p->bound, entries*sizeof(*bound));
+    if (!bound)
+    {
+	st->ca->sqlcode=RC_NOMEM;
+	return;
+    }
+    st_p->bound=(char *) bound;
+#endif
     if (sqlvar=(struct sqlvar_struct *) realloc(st_p->sqlda_in.sqlvar,
 			entries*(sizeof(struct sqlvar_struct)+sizeof(int))))
     {
@@ -714,6 +762,47 @@ char *value;
 	sqlvar->sqldata=value;
 	*sqlvar->sqlind=(size<0)? -1: 0;
     }
+#ifndef USE_INFORMIX
+    if (type==CDECIMALTYPE || type==CMONEYTYPE ||
+	type==CDTIMETYPE || type==CINVTYPE)
+    {
+	fgw_ifxvalue *bound=((fgw_ifxvalue *) st_p->bound)+entry;
+	exprstack_t e;
+	char buf[MAXNUMLEN], *text;
+	int rc=0;
+
+	memset(bound, 0, sizeof(*bound));
+	sqlvar->sqldata=(char *) bound;
+	if (size>=0)
+	{
+	    memset(&e, 0, sizeof(e));
+	    e.type=type;
+	    e.length=size;
+	    e.val.string=value;
+	    text=XSL_CALL(rxu_tostring)(&e, buf, NULL);
+	    switch (type)
+	    {
+	      case CDECIMALTYPE:
+	      case CMONEYTYPE:
+		rc=deccvasc(text, strlen(text), &bound->decimal);
+		break;
+	      case CDTIMETYPE:
+		bound->datetime.dt_qual=((fgw_dtime_t *) value)->dt_qual;
+		rc=dtcvasc(text, &bound->datetime);
+		break;
+	      case CINVTYPE:
+		bound->interval.in_qual=((fgw_intrvl_t *) value)->in_qual;
+		rc=incvasc(text, &bound->interval);
+	    }
+	    if (rc)
+	    {
+		st->ca->sqlcode=rc;
+		return;
+	    }
+	}
+	value=sqlvar->sqldata;
+    }
+#endif
     if (st_p->sqlda_ptr && st_p->sqlda_ptr->sqld==st_p->sqlda_in.sqld &&
 	st->curstate==ST_EXECUTABLE)
     {
@@ -864,6 +953,43 @@ badexit:
 /*
 ** returns next field in buffer
 */
+#ifndef USE_INFORMIX
+static int pg_convert_token(exprstack_t *e, sqlva *col, fgw_pgvalue *out)
+{
+    char text[MAXNUMLEN];
+    int rc, len;
+
+    switch (col->sqltype)
+    {
+      case CDECIMALTYPE:
+      case CMONEYTYPE:
+	rc=dectoasc((dec_t *) col->sqldata, text, sizeof(text)-1, -1);
+	if (rc)
+	    return rc;
+	for (len=sizeof(text)-1; len && text[len-1]==' '; len--);
+	text[len]='\0';
+	e->val.decimal=&out->decimal;
+	return XSL_CALL(rxu_cvdecimal)(e, text);
+      case CDTIMETYPE:
+	rc=dttoasc((dtime_t *) col->sqldata, text);
+	if (rc)
+	    return rc;
+	out->datetime.dt_qual=((dtime_t *) col->sqldata)->dt_qual;
+	e->val.datetime=&out->datetime;
+	return XSL_CALL(rxu_cvfmtdtime)(e, text, NULL);
+      case CINVTYPE:
+	rc=intoasc((intrvl_t *) col->sqldata, text);
+	if (rc)
+	    return rc;
+	out->interval.in_qual=((intrvl_t *) col->sqldata)->in_qual;
+	e->val.interval=&out->interval;
+	return XSL_CALL(rxu_cvfmtinv)(e, text, NULL);
+      default:
+	return 0;
+    }
+}
+#endif
+
 DLLDECL exprstack_t *sqd_nexttoken(field, st_p)
 int field;
 fgw_stmttype *st_p;
@@ -872,6 +998,9 @@ fgw_stmttype *st_p;
     sqlva *col;
     char *c;
     ifx_loc_t *b;
+#ifndef USE_INFORMIX
+    int rc;
+#endif
 
     if (field>=((fgw_ifxstmttype *) st_p->sqlstmt)->sqlda_ptr->sqld)
 	return NULL;
@@ -913,6 +1042,15 @@ fgw_stmttype *st_p;
 	break;
       default:
 	e->length=(*col->sqlind<0)? -1: col->sqllen;
+#ifndef USE_INFORMIX
+	if (e->length>=0 &&
+	    (rc=pg_convert_token(e, col, (fgw_pgvalue *)
+		 ((fgw_ifxstmttype *) st_p->sqlstmt)->converted+field)))
+	{
+	    st_p->ca->sqlcode=rc;
+	    e->length=-1;
+	}
+#endif
     }
     return e;
 }

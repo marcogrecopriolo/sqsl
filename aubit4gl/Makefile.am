@@ -1,7 +1,7 @@
 #	MAKEFILE.am - Aubit 4gl SQSL library automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2020 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
 #	Current release: Jun 20
@@ -21,7 +21,7 @@
 #	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
 COMPILE = $(INFORMIXC) $(CC_EXTRA) $(ESQLDEFS) -I$(ESQLINC) -I$(AUBITINCLDIR) \
-	  -I$(top_srcdir)/oslib -DA4GL $(DNT) $(REGEX_DEFINE) $(DNEED_XSL)
+	  -DUSE_INFORMIX -I$(top_srcdir)/oslib -DA4GL $(DNT) $(REGEX_DEFINE) $(DNEED_XSL)
 lib_LIBRARIES = libsqslaubit.a
 libsqslaubit_a_SOURCES = cascc.c cbytc.c ccmnc.c cexpc.c cfioc.c chstc.c \
 			 cldec.c clddc.c cldpc.c csqpc.c csqic.c crqfc.c \

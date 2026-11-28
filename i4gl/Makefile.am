@@ -1,7 +1,7 @@
 #	MAKEFILE.am - I4gl SQSL library automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
 #	Current release: Jan 17
@@ -22,7 +22,7 @@
 
 # Have to pass along INFORMIXC and cater for all autoconf amenities...
 COMPILE = INFORMIXC="$(INFORMIXC)"; export INFORMIXC; $(C4GL) \
-	  -I$(top_srcdir)/oslib $(DNEED_XSL) $(DNT) $(REGEX_DEFINE)
+	  -DUSE_INFORMIX -I$(top_srcdir)/oslib $(DNEED_XSL) $(DNT) $(REGEX_DEFINE)
 lib_LIBRARIES = libsqsli4gl.a
 libsqsli4gl_a_SOURCES = cascc.c ccmnc.c cexpc.c cfioc.c chstc.c cldec.c \
 			clddc.c cldpc.c csqpc.c csqic.c crqfc.c crqxc.c \

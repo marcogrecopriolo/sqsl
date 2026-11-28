@@ -1,7 +1,7 @@
 #	MAKEFILE.am - solid source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
 #	Current release: Jan 17
@@ -29,7 +29,7 @@
 # With bin_PROGRAMS, EXEEXT gets in the way. LIBRARIES can't go in bin and 
 # and get built statically anyway. This is the least dirty option.
 #
-COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(SOLIDDEFS) $(DNT) -DFGWSOURCE \
+COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(SOLIDDEFS) $(DNT) -DFGWSOURCE $(SQSL_RUNTIME_DEFS) \
 	  $(DNEED_XSL) -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib "-I$(SOLIDDIR)/include"
 sqsldir = $(bindir)
 
@@ -56,3 +56,5 @@ fgwsolid$(DLLEXT): solid.o $(SOLIDEXTRA)
 
 clean-local:
 	rm -f *$(DLLEXT) *.o
+
+solid.o: Makefile

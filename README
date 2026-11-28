@@ -1,4 +1,4 @@
-Sqsl 0.14 release notes					Jul 13, 2019
+Sqsl 0.15 release notes					Jul 13, 2019
 
 The current release has just been ripped off the 4glWorks source and
 autoconfiscated. The x4gl based demo clients need to be cleaned up extensively.
@@ -6,13 +6,19 @@ The readme needs to be slightly less skimpy...
 
 Installation
 ============
-The only requirements are CliSDK (c4gl will do in place of CliSDK) and,for
-NT ports, Cygwin with both the native and MinGW gcc compilers (no need to
-install a separate MinGW environment).
+The build requires PostgreSQL ECPG and its development libraries, Informix
+CliSDK, or the Informix 4gl compiler. The plain C library prefers PostgreSQL
+when available. Use configure --prefer-informix to prefer Informix instead.
+Building a 4gl library selects Informix for the whole build so all libraries
+and data sources use the same value layouts.
+Use configure --avoid-c4gl to skip Informix 4gl and allow PostgreSQL to be
+selected even when c4gl is installed. A PostgreSQL build also skips Aubit 4gl
+because it requires the Informix value layouts.
+NT ports require Cygwin with both the native and MinGW gcc compilers.
 The optional curses demo requires either c4gl (not RDS, though, sorry)
 or Aubit 4gl (Aubit 4gl requires a working CliSDK environment) while the
-optional DB2 and SolidDB sources, predictably, require DB2 and SolidDB
-respectively.
+optional DB2, PostgreSQL and SolidDB sources, predictably, require DB2,
+PostgreSQL and SolidDB respectively.
 The command line interpreter demo client can be linked with the readline
 library, if available.
 
@@ -56,7 +62,8 @@ make install
 
 However, before proceeding, consider the following gotchas:
 - the build is unlikely to succeed when mixing and matching 32 and 64
-bits versions of CliSDK, Couchbase, DB2, Solid or the readline library.
+bits versions of CliSDK, Couchbase, DB2, PostgreSQL, Solid or the
+readline library.
 
 - AIX is a bit peculiar about building in 64 bit mode, ar in particular being
 the trouble maker: your best bet is to set OBJECT_MODE=64 in your environment
@@ -96,11 +103,11 @@ scripting language interpreter. The first, predictably, offers an Informix
 4gl interface, the second Aubit 4gl, the last plain C.
 As you might guess this is to give you the option of embedding the interpreter
 wherever, as opposed to being forced to use my puny demo programs.
-Buildingwise, while the last ONLY requires esql/c, the first does require
-Informix 4gl, while the second both esql/c and Aubit 4gl.
-For the sake of clarity, Informix esql/c is required no matter what engine
-the tool will connect to, as it is used to implement datetime, date, decimal,
-etc calculations.
+The plain C library uses the selected runtime for date, datetime, interval,
+and decimal calculations. With the PostgreSQL runtime it links to libpgtypes
+and performs those calculations without a server connection. The Informix 4gl
+library requires the Informix 4gl compiler, and the Aubit library requires
+both Aubit 4gl and Informix esql/c.
 
 Data sources
 ============
@@ -109,6 +116,7 @@ ifmx4
 db2sqc
 db2cli
 db2esql
+postgres
 solid
 cb
 

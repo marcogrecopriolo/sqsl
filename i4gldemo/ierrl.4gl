@@ -2,7 +2,7 @@
 #
 #	The Structured Query Scripting Language
 #	(Borrowed from) The 4glWorks application framework
-#	Copyright (C) 1992-2002 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2002 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Oct 92
 #	Current release: Jan 02
@@ -24,7 +24,7 @@
 #	IERRL.4gh  -  Error trappers strings definitions, eng
 #
 #	The 4glWorks application framework
-#	Copyright (C) 1992-2002 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2002 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Apr 96
 #	Current release: Jul 03

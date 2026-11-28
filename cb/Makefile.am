@@ -1,7 +1,7 @@
 #	MAKEFILE.am - couchbase source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2019 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2019 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Jun 16
 #	Current release: Mar 19
@@ -35,7 +35,7 @@ sqslsrcdir = $(top_srcdir)
 sqsldir = $(bindir)
 LINKCMD = $(CC) $(CC_SO_FLAG)
 
-COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNT) -DFGWSOURCE \
+COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNT) -DFGWSOURCE $(SQSL_RUNTIME_DEFS) \
 	  $(DNEED_XSL) -I$(sqslsrcdir)/sqsl -I$(sqslsrcdir)/oslib
 
 
@@ -53,3 +53,5 @@ fgwcb$(DLLEXT): cb.o decode.o $(CBEXTRA)
 
 clean-local:
 	rm -f *$(DLLEXT) *.o
+
+cb.o decode.o: Makefile

@@ -1,7 +1,7 @@
 #	MAKEFILE.am - db2/cli source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2020 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
 #	Current release: Jun 20
@@ -31,7 +31,7 @@
 #
 COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNEED_XSL) $(DNT) \
 	  -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
-	  "-I$(SQLLIBDIR)/include" -DFGWSOURCE
+	  "-I$(SQLLIBDIR)/include" -DFGWSOURCE $(SQSL_RUNTIME_DEFS)
 sqsldir = $(bindir)
 
 nodist_sqsl_SCRIPTS = fgwdb2cli$(DLLEXT)
@@ -59,3 +59,5 @@ fgwdb2cli$(DLLEXT): db2api.o db2cli.o $(DB2EXTRA)
 
 clean-local:
 	rm -f *$(DLLEXT) *.o
+
+db2api.o db2cli.o: Makefile

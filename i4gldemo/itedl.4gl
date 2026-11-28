@@ -1,7 +1,7 @@
 #	ITEDL.4gl - Text editor library
 #
 #	The 4glWorks application framework
-#	Copyright (C) 1992-2016 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Oct 96
 #	Current release: May 16

@@ -2,7 +2,7 @@
 #
 #	The Structured Query Scripting Language
 #	(Borrowed from) 4gwEd, a dbaccess like 4glWorks based application
-#	Copyright (C) 1999-2009 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1999-2009 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Oct 92
 #	Current release: Nov 09

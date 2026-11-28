@@ -3,7 +3,7 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2020 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
 	Current release: Jun 20
@@ -93,6 +93,13 @@ typedef struct fgw_source
 #define SO_SRCFLG 0x1
 #define SO_XPRFLG 0x2
 #define SO_EXTFLG 0x4
+#define SO_PGABI 0x8	/* PostgreSQL scalar value layout */
+#define SO_ABIANY 0x10	/* uses only the shared value layout */
+#ifdef USE_INFORMIX
+#define SO_TYPEABI 0
+#else
+#define SO_TYPEABI SO_PGABI
+#endif
 #define SO_MASK	0x4d470000
 
 typedef struct fgw_conn

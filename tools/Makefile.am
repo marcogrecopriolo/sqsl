@@ -1,7 +1,7 @@
 #	MAKEFILE.am - Build tools
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2009 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2009 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Jan 09
 #	Current release: Jun 09

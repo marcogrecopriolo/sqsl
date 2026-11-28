@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Apr 99
-	Current release: Jan 17
+	Current release: Nov 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -25,12 +25,24 @@
 
 #include "coslc.h"
 #include <signal.h>
+#include <limits.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include "ccmpc.h"
 #include "ccmnc.h"
 #include "chstc.h"
 #include "ctypc.h"
+
+/* Preserve references into the buffer as byte offsets across realloc. */
+static hst_t buffer_offset(fgw_loc_t *bytevar, const void *pointer)
+{
+    uintptr_t address=(uintptr_t) pointer;
+    uintptr_t base=(uintptr_t) bytevar->loc_buffer;
+
+    return address>=base && address-base<(uintptr_t) bytevar->loc_bufsize?
+           (hst_t) (address-base): 0;
+}
 
 /* align every struct allocated to 16 bytes boundaries */
 #define fgw_entrysize(arg) ((arg & 0xf)? ((arg | 0xf)+1): arg);
@@ -156,6 +168,8 @@ static int fgw_hstnew(fgw_loc_t *bytevar, hst_t le, hst_t ld)
 	    g->next=f->next;
 	    f->size=l;
 	    f->next=0;
+	    f->refcnt=0;
+	    fgw_hashhead(bytevar)->freecnt-=l;
 	    fgw_hashentry(bytevar, r)->magic=r;	/* mark it a good entry */
 	    return r;
 	}
@@ -166,7 +180,8 @@ static int fgw_hstnew(fgw_loc_t *bytevar, hst_t le, hst_t ld)
 	{
 	    r=*p;
 	    *p=f->next;
-	    fgw_hashhead(bytevar)->freecnt-=l;
+	    fgw_hashhead(bytevar)->freecnt-=f->size;
+	    f->refcnt=0;
 	    fgw_hashentry(bytevar, r)->magic=r;		/* mark it a good entry */
 	    f->next=0;
 	    return r;
@@ -178,10 +193,17 @@ static int fgw_hstnew(fgw_loc_t *bytevar, hst_t le, hst_t ld)
 */
    o=(int) ((char *) p-bytevar->loc_buffer);
    s=(l>STARTHASHSIZE)? l: STARTHASHSIZE;
+   if (s-l<(int) sizeof(fgw_hstentry))
+       s=l;
+   if (bytevar->loc_bufsize>INT_MAX-s)
+   {
+       status=FGW_ENOMEM;
+       return 0;
+   }
    if (b=(char *) realloc(bytevar->loc_buffer, bytevar->loc_bufsize+s))
    {
 	bytevar->loc_buffer=b;
-	p=(int *) b+o;
+	p=(int *) (b+o);
 	r=bytevar->loc_bufsize;
 	bytevar->loc_bufsize+=s;
 	bytevar->loc_size=bytevar->loc_bufsize;
@@ -199,8 +221,13 @@ static int fgw_hstnew(fgw_loc_t *bytevar, hst_t le, hst_t ld)
 ** and fix last entry's next
 */
 	    *p=r+l;
+	    fgw_hashhead(bytevar)->freecnt+=s-l;
 	}
-	fgw_hashentry(bytevar, r)->magic=r;		/* mark it a good entry */
+	f=fgw_hashentry(bytevar, r);
+	f->magic=r;
+	f->size=l;
+	f->next=0;
+	f->refcnt=0;		/* mark it a good entry */
 	return r;
    }
    return 0;
@@ -215,11 +242,13 @@ static hst_t fgw_hstalloc(fgw_loc_t *bytevar, hst_t node, char *def, int buckets
     fgw_hstentry *e;
     fgw_hstnode *n;
     int i;
-    char c;
+    hst_t definition=buffer_offset(bytevar, def);
 
     l=sizeof(fgw_hstnode)+sizeof(hst_t)*(buckets-1);
     if (!(o=fgw_hstnew(bytevar, l, fgw_strlen(def))))
 	return 0;
+    if (definition)
+        def=bytevar->loc_buffer+definition;
     e=fgw_hashentry(bytevar, o);
     e->def=l;
     e->node=node;
@@ -285,8 +314,9 @@ void fgw_locatehash(fgw_loc_t *bytevar, int buckets)
 */
     fgw_hashhead(bytevar)->magic=HASHKEY;
     fgw_hashhead(bytevar)->entries=0;
-    fgw_hashhead(bytevar)->freecnt=STARTHASHSIZE-sizeof(fgw_hsthead);
     fgw_hashhead(bytevar)->freeptr=sizeof(int)*buckets+sizeof(fgw_hsthead);
+    fgw_hashhead(bytevar)->freecnt=bytevar->loc_bufsize-fgw_hashhead(bytevar)->freeptr;
+    fgw_hashhead(bytevar)->refcnt=0;
 /*
 ** init free list
 */
@@ -308,17 +338,18 @@ void fgw_locatehash(fgw_loc_t *bytevar, int buckets)
 static void copynode_hst(fgw_loc_t *ob, fgw_loc_t *nb, hst_t on, hst_t nn)
 {
     fgw_hstnode *node1, *node2;
-    fgw_hstentry *h1, *h2, *oh2;
-    hst_t ol, nl;
+    fgw_hstentry *h1, *h2;
+    hst_t ol, nl, previous;
     int i;
 
     node1=(fgw_hstnode *) &fgw_hashentry(ob, on)->entry;
     node2=(fgw_hstnode *) &fgw_hashentry(nb, nn)->entry;
     for (i=0; i<node1->buckets; i++)
     {
+	node2=(fgw_hstnode *) &fgw_hashentry(nb, nn)->entry;
 	node2->bucket[i]=0;
 	ol=node1->bucket[i];
-	oh2=NULL;
+	previous=0;
 	while (ol)
 	{
 	    h1=fgw_hashentry(ob, ol);
@@ -341,8 +372,9 @@ static void copynode_hst(fgw_loc_t *ob, fgw_loc_t *nb, hst_t on, hst_t nn)
 /*
 ** if we have entries in the chain, attach to the end;
 */
-	    if (oh2)
-		oh2->next=nl;
+	    node2=(fgw_hstnode *) &fgw_hashentry(nb, nn)->entry;
+	    if (previous)
+		fgw_hashentry(nb, previous)->next=nl;
 	    else
 		node2->bucket[i]=nl;
 /*
@@ -354,7 +386,7 @@ static void copynode_hst(fgw_loc_t *ob, fgw_loc_t *nb, hst_t on, hst_t nn)
 		if (status)
 		    return;
 	    }
-	    oh2=h2;
+	    previous=nl;
 	    ol=h1->next;
 	}
     }
@@ -369,7 +401,7 @@ static void compress_hst(fgw_loc_t *bytevar)
     fgw_hstentry *h;
     fgw_hstnode *n;
 
-    if (bytevar->loc_bufsize==STARTHASHSIZE)
+    if (bytevar->loc_bufsize==STARTHASHSIZE || fgw_hashhead(bytevar)->refcnt)
 	return;
     newbyte=*bytevar;
     if (!(newbyte.loc_buffer=(char *) malloc(bytevar->loc_bufsize/2)))
@@ -384,9 +416,10 @@ static void compress_hst(fgw_loc_t *bytevar)
 */
     n=(fgw_hstnode *) &fgw_hashentry(bytevar, fgw_hashhead(bytevar)->root)->entry;
     fgw_hashhead(&newbyte)->magic=HASHKEY;
-    fgw_hashhead(&newbyte)->entries=0;
-    fgw_hashhead(&newbyte)->freecnt=STARTHASHSIZE-sizeof(fgw_hsthead);
+    fgw_hashhead(&newbyte)->entries=fgw_hashhead(bytevar)->entries;
     fgw_hashhead(&newbyte)->freeptr=sizeof(int)*n->buckets+sizeof(fgw_hsthead);
+    fgw_hashhead(&newbyte)->freecnt=newbyte.loc_bufsize-fgw_hashhead(&newbyte)->freeptr;
+    fgw_hashhead(&newbyte)->refcnt=0;
 /*
 ** ...free list...
 */
@@ -445,6 +478,7 @@ static void reorg_hst(fgw_loc_t *bytevar, hst_t node, int buckets)
 	status=0;
 	return;
     }
+    oe=fgw_hashentry(bytevar, node);
     on=(fgw_hstnode *) &oe->entry;
 /*
 ** initialize node
@@ -474,7 +508,7 @@ static void reorg_hst(fgw_loc_t *bytevar, hst_t node, int buckets)
 /*
 ** attach node to parent
 */
-    if (node)
+    if (node!=fgw_hashhead(bytevar)->root)
     {
 	e=fgw_hashentry(bytevar,
 		oe->node? oe->node: fgw_hashhead(bytevar)->root);
@@ -485,8 +519,8 @@ static void reorg_hst(fgw_loc_t *bytevar, hst_t node, int buckets)
 	else
 	{
 	    e=fgw_hashentry(bytevar, on->bucket[b]);
-	    while (e->next && oe->next!=node)
-		e=fgw_hashentry(bytevar, oe->next);
+	    while (e->next && e->next!=node)
+		e=fgw_hashentry(bytevar, e->next);
 	    e->next=newnode;
 	}
     }
@@ -540,8 +574,10 @@ fgw_hstentry *fgw_hstget(fgw_loc_t *bytevar, hst_t node, char *def, int *b)
 	status=FGW_EINVAL;
 	return NULL;
     }
+#if defined(A4GL) || defined(I4GLVER)
     if (risnull(CSTRINGTYPE, def))
 	*def='\0';
+#endif
     if (!node)
 	node=fgw_hashhead(bytevar)->root;
     e=fgw_hashentry(bytevar, node);
@@ -585,7 +621,7 @@ void fgw_hstidxadd(fgw_loc_t *bytevar, hst_t leaf, int type, hst_t len, char *en
 {
     fgw_hstentry *e, *ne;
     fgw_hstnode *n;
-    hst_t f=0, o, l;
+    hst_t f=0, o, l, definition;
     char *def;
     int b, hashassign;
 
@@ -600,10 +636,9 @@ void fgw_hstidxadd(fgw_loc_t *bytevar, hst_t leaf, int type, hst_t len, char *en
 ** value could be an hash entry, so need to keep track of this if we
 ** reallocate the hash
 */
-    hashassign=(entry>=bytevar->loc_buffer &&
-		entry<=bytevar->loc_buffer+bytevar->loc_bufsize)?
-	       (int) (entry-bytevar->loc_buffer): 0;
+    hashassign=buffer_offset(bytevar, entry);
     def=fgw_defentry(e);
+    definition=(hst_t) (def-bytevar->loc_buffer);
     switch (e->type)
     {
       case T_HASH:
@@ -670,6 +705,7 @@ void fgw_hstidxadd(fgw_loc_t *bytevar, hst_t leaf, int type, hst_t len, char *en
     {
 	if (o=fgw_hstnew(bytevar, l, fgw_strlen(def)))
 	{
+	     e=fgw_hashentry(bytevar, leaf);
 	     ne=fgw_hashentry(bytevar, o);
 	     ne->type=type;
 	     ne->def=l;
@@ -691,6 +727,8 @@ void fgw_hstidxadd(fgw_loc_t *bytevar, hst_t leaf, int type, hst_t len, char *en
 */
     else if (o=fgw_hstnew(bytevar, l, fgw_strlen(def)))
     {
+	e=fgw_hashentry(bytevar, leaf);
+	def=bytevar->loc_buffer+definition;
 	ne=fgw_hashentry(bytevar, o);
 /*
 ** construct new entry
@@ -742,7 +780,7 @@ void fgw_hstadd(fgw_loc_t *bytevar, hst_t node, char *def,
 		int type, hst_t len, char *entry)
 {
     int b, hashassign;
-    hst_t o, l;
+    hst_t o, l, definition=buffer_offset(bytevar, def);
     fgw_hstentry *e;
     fgw_hstnode *n;
 
@@ -755,9 +793,7 @@ void fgw_hstadd(fgw_loc_t *bytevar, hst_t node, char *def,
 /*
 ** ditto
 */
-	hashassign=(entry>=bytevar->loc_buffer &&
-		    entry<=bytevar->loc_buffer+bytevar->loc_bufsize)?
-		   (int) (entry-bytevar->loc_buffer): 0;
+	hashassign=buffer_offset(bytevar, entry);
 	switch(type)
 	{
 	  case CSTRINGTYPE:
@@ -790,6 +826,8 @@ void fgw_hstadd(fgw_loc_t *bytevar, hst_t node, char *def,
 	}
 	if (o=fgw_hstnew(bytevar, l, fgw_strlen(def)))
 	{
+	    if (definition)
+		def=bytevar->loc_buffer+definition;
 	    e=fgw_hashentry(bytevar, o);
 /*
 ** construct new entry
@@ -834,7 +872,7 @@ void fgw_hstadd(fgw_loc_t *bytevar, hst_t node, char *def,
 fgw_hstentry *fgw_hstreserve(fgw_loc_t *bytevar, hst_t node,
 			     char *def, hst_t size)
 {
-    hst_t o;
+    hst_t o, definition=buffer_offset(bytevar, def);
     fgw_hstentry *e=NULL;
     fgw_hstnode *n;
     int b;
@@ -847,6 +885,8 @@ fgw_hstentry *fgw_hstreserve(fgw_loc_t *bytevar, hst_t node,
     {
 	if (o=fgw_hstnew(bytevar, size, fgw_strlen(def)))
 	{
+	    if (definition)
+		def=bytevar->loc_buffer+definition;
 	    e=fgw_hashentry(bytevar, o);
 /*
 ** construct new entry
@@ -881,7 +921,7 @@ fgw_hstentry *fgw_hstreserve(fgw_loc_t *bytevar, hst_t node,
 	else
 	    status=FGW_ENOMEM;
     }
-    return e;
+    return e? fgw_hashentry(bytevar, o): NULL;
 }
 
 /*
@@ -907,6 +947,11 @@ int fgw_hstaddnode(fgw_loc_t *bytevar, hst_t node,
 ** allocate & initialize new node
 */
 	    o=fgw_hstalloc(bytevar, node, def, buckets);
+	    if (!o)
+	    {
+		status=FGW_ENOMEM;
+		return 0;
+	    }
 	    e=fgw_hashentry(bytevar, o);
 	    if (!node)
 		node=fgw_hashhead(bytevar)->root;

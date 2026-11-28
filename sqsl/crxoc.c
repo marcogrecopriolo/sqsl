@@ -3,7 +3,7 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: May 00
 	Current release: Aug 16
@@ -1821,7 +1821,9 @@ int rxo_minus(fgw_stacktype *s)
 	    break;
 	  case CDECIMALTYPE:
 	  case CMONEYTYPE:
-	    rc=deccvlong(-1, &dec1);
+	    rxu_setint(&r, -1, 0);
+	    rxu_todecimal(&r, &dec1, NULL);
+	    rc=status;
 	    r.type=o->type;
 	    if (!(r.val.decimal=(fgw_dec_t *) fgw_smalloc(sizeof(fgw_dec_t))))
 		rc=RC_NOMEM;

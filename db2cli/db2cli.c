@@ -3,7 +3,7 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Oct 05
 	Current release: Jul 17
@@ -105,7 +105,7 @@ DLLDECL int sqd_init(XSL_PARMS)
 */
 	SQLSetEnvAttr(envhandle, SQL_ATTR_CONNECTTYPE,
 			  (SQLPOINTER) SQL_CONCURRENT_TRANS, 0);
-	return SO_MASK|SO_SRCFLG;
+	return SO_MASK|SO_SRCFLG|SO_TYPEABI;
     }
     else
     {

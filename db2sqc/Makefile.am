@@ -1,7 +1,7 @@
 #	MAKEFILE.am - db2/sqc source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marco@4glworks.com)
+#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
 #	Current release: Jan 17
@@ -31,7 +31,7 @@
 #
 COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNEED_XSL) $(DNT) $(SQC_CC_EXTRA) \
 	  -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
-	  -I"$(SQLLIBDIR)/include" -DFGWSOURCE
+	  -I"$(SQLLIBDIR)/include" -DFGWSOURCE $(SQSL_RUNTIME_DEFS)
 sqsldir = $(bindir)
 
 nodist_sqsl_DATA = fgwdb2.bnd
@@ -88,3 +88,5 @@ fgwdb2sqc$(DLLEXT): db2api.o db2src.o $(DB2EXTRA) $(OSLINK) $(OSLIBADD)
 
 clean-local:
 	rm -f *$(DLLEXT) *.o *.bnd
+
+db2api.o db2src.o: Makefile
