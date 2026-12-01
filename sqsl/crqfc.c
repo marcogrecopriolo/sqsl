@@ -82,6 +82,7 @@ static TGLOB int fieldcount=0;
 static TGLOB fgw_fdesc *ofd=FD_TOBLOB;
 static TGLOB int txtoffset=0;
 static TGLOB int txtlines=0;
+extern TGLOB parserstate_t *pstate;
 
 /*
 ** sets output stream
@@ -509,12 +510,20 @@ void rqf_setwidth(fgw_stmttype *st_p, int w)
 	st_p->width=w;
 }
 
+static void rqf_notehtml(fgw_loc_t *textvar, int start)
+{
+    if (ofd==FD_TOBLOB && textvar->loc_size>start && pstate &&
+        (pstate->flags & PF_ISHTML) && pstate->execinfo)
+	pstate->execinfo->html=1;
+}
+
 /*
 **  executes a statement
 */
 void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int finish)
 {
     int display;
+    int start=textvar->loc_size;
 
     display=st_p->fmt_type!=FMT_NULL;
     if (st_p==NULL)
@@ -567,6 +576,7 @@ void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int finish)
     if (display && st_p->posttable)
 	rqf_addstring(textvar, st_p->posttable, NULL);
 allrows_end:
+    rqf_notehtml(textvar, start);
     if (st_p->field>fieldcount && st_p->countfields)
 	fieldcount=st_p->field;
 }
@@ -579,6 +589,7 @@ void rqf_display(fgw_stmttype *st_p, fgw_loc_t *textvar, exprstack_t *e,
 {
     char *f, b[MAXNUMLEN];
     int r;
+    int start=textvar->loc_size;
 
     if (st_p==NULL)
 	return;
@@ -648,6 +659,7 @@ void rqf_display(fgw_stmttype *st_p, fgw_loc_t *textvar, exprstack_t *e,
 	rqf_addstring(textvar, st_p->posttable, NULL);
     if (st_p->field>fieldcount && st_p->countfields)
 	fieldcount=st_p->field;
+    rqf_notehtml(textvar, start);
     rqf_flush(textvar, 0);
 }
 

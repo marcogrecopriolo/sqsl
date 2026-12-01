@@ -23,6 +23,9 @@ i4gldemo/*.hlp
 i4gldemo/*.4ge
 cli/cli
 db2sqc/*.bnd
+qtdemo/moc*
+qtdemo/qrc*
+qtdemo/ui*h
 test/*.res
 test/*.err
 test/*.trs

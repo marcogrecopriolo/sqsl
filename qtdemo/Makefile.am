@@ -26,33 +26,37 @@ MOC         = @QT_MOC@
 UIC         = @QT_UIC@
 RCC         = @QT_RCC@
 
+COMP_NAME = $(basename $(bin_PROGRAMS))
+
 # FIXME c4gl and esql can't handle -D defines with embedded spaces
 COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    -I$(top_srcdir)/oslib \
             $(DNT) -DVERSION="\"$(VERSION)\"" \
             -DPACKAGE_NAME="\"$(PACKAGE_NAME)\"" \
-            -DPACKAGE_DATE="\"$(PACKAGE_DATE)\"" -DCOMP_NAME="\"qtdemo\""
+            -DPACKAGE_DATE="\"$(PACKAGE_DATE)\"" -DCOMP_NAME="\"$(COMP_NAME)\""
 
 CXXCOMPILE = $(CXX) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    $(QT_CXXFLAGS) \
-	    -I$(top_srcdir)/oslib $(DNT)
+	    -I$(top_srcdir)/oslib $(DNT) -DCOMP_NAME=\"$(COMP_NAME)\"
 
 CXXLD = $(SQSL_CXXLD)
 LDADD = $(QT_LIBS) qrc_resources.o moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS)
 
+if BUILD_QTDEMO
 bin_PROGRAMS = qtdemo
+endif
 qtdemo_SOURCES = qtdemo.cpp qtdemo.h args.c csqmc.c csqmc.h qtdemo.ui resources.qrc
 EXTRA_qtdemo_DEPENDENCIES = qrc_resources.o
 
 qtdemo.o: ui_qtdemo.h
 
-ui_qtdemo.h: qtdemo.ui
+ui_qtdemo.h: qtdemo.ui Makefile
 	$(UIC) -o $@ $<
 
-qrc_resources.cpp: resources.qrc
+qrc_resources.cpp: resources.qrc Makefile
 	$(RCC) -o $@ $<
 
-moc_qtdemo.cpp: qtdemo.h
+moc_qtdemo.cpp: qtdemo.h Makefile
 	$(MOC) -o $@ $<
 
 clean-local:

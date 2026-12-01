@@ -538,6 +538,8 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
 	state.flags|=PF_VERBOSE;
     if (flags & K_html)
 	state.flags|=PF_ISHTML;
+    else if (flags & K_plain)
+	state.flags&=~PF_ISHTML;
     if (flags & K_errorcont)
 	state.flags|=PF_ERRORCONT;
     if (flags & K_quit)

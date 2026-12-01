@@ -2,10 +2,10 @@
         QTDEMO.h  -  defines for qt demo application
 
         The Structured Query Scripting Language
-        Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
+        Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
         Initial release: Aug 21
-        Current release: Aug 21
+        Current release: Nov 26
 
         This library is free software; you can redistribute it and/or
         modify it under the terms of the GNU Lesser General Public
@@ -37,39 +37,53 @@
 
 #include <QPainter>
 #include <QTextBlock>
-#include <QPlainTextEdit>
+#include <QPointer>
+#include <QSettings>
+#include <QTextEdit>
 
 #include "csqpc.h"
 
-#define RESULTSTAB TextEdit	// TextEdit or PlainTextEdit
+#ifdef NT
+#define KEY_MODIFIER Qt::ALT
+#else
+#define KEY_MODIFIER Qt::CTRL
+#endif
 
-class codeEditor: public QPlainTextEdit {
+struct HtmlWrapper {
+    QString header;
+    QString footer;
+};
+
+class codeEditor: public QTextEdit {
     Q_OBJECT
 
 public:
-    codeEditor(bool useLines, QWidget *parent = 0);
-    ~codeEditor();
+    enum Role { Script, Results };
+
+    codeEditor(Role role, QWidget *parent = 0);
 
     void lineNumberAreaPaintEvent(QPaintEvent *event);
-    int lineNumberAreaWidth();
-    bool isUntitled();
-    void setUntitled(bool);
-    void setResults(QString);
-    QString getResults();
+    bool isScript() const;
+    bool isHtml() const;
+    const QString &htmlSource() const;
+    QString filePath;
+    QPointer<codeEditor> results;
+    void setOutput(const QString &output, bool html, const HtmlWrapper &wrapper);
+    void applyHtmlWrapper(const HtmlWrapper &wrapper);
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
+    void scrollContentsBy(int dx, int dy) override;
 
 private slots:
     void updateLineNumberAreaWidth();
     void highlightCurrentLine();
-    void updateLineNumberArea(const QRect &, int);
 
 private:
     QWidget *lineNumbers;
-    bool untitled;
-    bool useLines;
-    QString results;
+    Role role;
+    QString htmlBody;
+    QString htmlDocument;
 };
 
 class lineNumberArea: public QWidget {
@@ -87,16 +101,6 @@ private:
     codeEditor *editor;
 };
 
-class container: public QWidget {
-public:
-    bool isEditor() {
-        return property("EDITOR").toBool();
-    }
-    bool isHtml() {
-        return property("HTML").toBool();
-    }
-};
-
 typedef struct runnerenv {
     int width;
     fgw_loc_t *vars, txtvar;
@@ -106,20 +110,18 @@ class runner: public QThread {
     Q_OBJECT
 
 public:
-    runner(runnerenv_t *env, QTextDocument *document);
-    ~runner();
+    runner(runnerenv_t *env, const QByteArray &query, int flags);
     void run() override;
+    bool outputIsHtml() const;
 
 private:
     execinfo_t execinfo;
     runnerenv_t *env;
-    QTextDocument *document;
-    int len;
+    QByteArray query;
+    int flags;
 
 signals:
-    void showError(QString);
     void showStatus(QString);
-    void complete();
     void runnerId(void *);
 };
 
@@ -142,23 +144,28 @@ private:
     QAction *runBarAction;
     QAction *stopMenuAction;
     QAction *stopBarAction;
+    QAction *htmlAction;
+    QSettings settings;
+    HtmlWrapper htmlWrapper;
+    QPointer<QDialog> htmlWrapperEditor;
     runner *executionThread;
-    pthread_t id;
-    QWidget *resultsTab;
-    QWidget *runningTab;
+    pthread_t runnerThreadId{};
+    bool hasRunnerThreadId = false;
+    codeEditor *runningTab;
     runnerenv env;
 
-    int addTab(QWidget *, QString);
-    int tabCount();
+    int addTab(codeEditor *, const QString &);
+    codeEditor *editorAt(int index) const;
+    bool saveToFile(const QString &filepath);
+    void editHtmlWrapper();
+    void syncSettings();
+    void showTabContextMenu(const QPoint &position);
     void setTabToolTip();
-    void setRunning();
-    void cancelRunning();
+    void setRunning(codeEditor *editor);
 
     void closeEvent(QCloseEvent*) override;
 
 private slots:
-    void updateToolTip();
-
     void createFile();
     void openFile();
     void openFile(const QString&);
@@ -179,9 +186,6 @@ private slots:
     void slotSelectAll();
     void slotUndo();
 
-    void showError(QString);
-    void showStatus(QString);
     void completeExecution();
-    void runnerId(void *id);
 };
 #endif // QTDEMO_H

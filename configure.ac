@@ -686,6 +686,7 @@ fi
     then
 	AC_SUBST(QTDEMO, qtdemo)
     fi
+    AM_CONDITIONAL([BUILD_QTDEMO], [test "$have_qt" = yes])
 #
 # look for DB2
 #

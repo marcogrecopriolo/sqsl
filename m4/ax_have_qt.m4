@@ -62,90 +62,85 @@ AC_DEFUN([AX_HAVE_QT],
   AC_REQUIRE([AC_PROG_CXX])
   AC_REQUIRE([AC_PATH_X])
   AC_REQUIRE([AC_PATH_XTRA])
+  AC_ARG_VAR([QMAKE], [Qt 5 or Qt 6 qmake executable])
   AC_MSG_CHECKING(for Qt)
-  # If we have Qt5 or later in the path, we're golden
-  ver=`qmake --version | grep -o "Qt version ."`
-  if test "$ver" ">" "Qt version 4"; then
-    have_qt=yes
-    # This pro file dumps qmake's variables, but it only works on Qt 5 or later
-    am_have_qt_dir=`mktemp -d`
-    am_have_qt_pro="$am_have_qt_dir/test.pro"
-    am_have_qt_makefile="$am_have_qt_dir/Makefile"
-    # http://qt-project.org/doc/qt-5/qmake-variable-reference.html#qt
-    cat > $am_have_qt_pro << EOF
+  have_qt=no
+  QT_CXXFLAGS=
+  QT_DIR=
+  QT_LIBS=
+  QT_UIC=
+  QT_MOC=
+  QT_RCC=
+  QT_LRELEASE=
+  QT_LUPDATE=
+
+  if test -z "$QMAKE"; then
+    qt_qmake6=
+    for qt_candidate in qmake qmake-qt5 qmake5 qmake-qt6 qmake6; do
+      qt_candidate_path=$(command -v "$qt_candidate" 2>/dev/null) || continue
+      qt_candidate_version=$("$qt_candidate_path" -query QT_VERSION 2>/dev/null) || continue
+      case "$qt_candidate_version" in
+        5.*) QMAKE=$qt_candidate_path; break ;;
+        6.*) test -n "$qt_qmake6" || qt_qmake6=$qt_candidate_path ;;
+      esac
+    done
+    test -n "$QMAKE" || QMAKE=$qt_qmake6
+  fi
+
+  qt_find_tool ()
+  {
+    for qt_tooldir in "$qt_host_libexecs" "$qt_host_bins"; do
+      if test -n "$qt_tooldir" && test -x "$qt_tooldir/[$]1"; then
+        printf '%s\n' "$qt_tooldir/[$]1"
+        return 0
+      fi
+    done
+    return 1
+  }
+
+  if test -n "$QMAKE"; then
+    qt_version=$("$QMAKE" -query QT_VERSION 2>/dev/null)
+    case "$qt_version" in
+      5.*|6.*)
+        qt_host_libexecs=$("$QMAKE" -query QT_HOST_LIBEXECS 2>/dev/null)
+        qt_host_bins=$("$QMAKE" -query QT_HOST_BINS 2>/dev/null)
+        QT_MOC=$(qt_find_tool moc)
+        QT_UIC=$(qt_find_tool uic)
+        QT_RCC=$(qt_find_tool rcc)
+        QT_LRELEASE=$(qt_find_tool lrelease)
+        QT_LUPDATE=$(qt_find_tool lupdate)
+        QT_DIR=$("$QMAKE" -query QT_INSTALL_LIBS 2>/dev/null)
+        if test -n "$QT_MOC" && test -n "$QT_UIC" && test -n "$QT_RCC" &&
+           am_have_qt_dir=$(mktemp -d); then
+          am_have_qt_pro="$am_have_qt_dir/test.pro"
+          am_have_qt_makefile="$am_have_qt_dir/Makefile"
+          cat > "$am_have_qt_pro" << EOF
 win32 {
     CONFIG -= debug_and_release
     CONFIG += release
 }
-qtHaveModule(axcontainer):       QT += axcontainer
-qtHaveModule(axserver):          QT += axserver
-qtHaveModule(concurrent):        QT += concurrent
-qtHaveModule(core):              QT += core
-qtHaveModule(dbus):              QT += dbus
-qtHaveModule(declarative):       QT += declarative
-qtHaveModule(designer):          QT += designer
-qtHaveModule(gui):               QT += gui
-qtHaveModule(help):              QT += help
-qtHaveModule(multimedia):        QT += multimedia
-qtHaveModule(multimediawidgets): QT += multimediawidgets
-qtHaveModule(network):           QT += network
-qtHaveModule(opengl):            QT += opengl
-qtHaveModule(printsupport):      QT += printsupport
-qtHaveModule(qml):               QT += qml
-qtHaveModule(qmltest):           QT += qmltest
-qtHaveModule(x11extras):         QT += x11extras
-qtHaveModule(script):            QT += script
-qtHaveModule(scripttools):       QT += scripttools
-qtHaveModule(sensors):           QT += sensors
-qtHaveModule(serialport):        QT += serialport
-qtHaveModule(sql):               QT += sql
-qtHaveModule(svg):               QT += svg
-qtHaveModule(testlib):           QT += testlib
-qtHaveModule(uitools):           QT += uitools
-qtHaveModule(webkit):            QT += webkit
-qtHaveModule(webkitwidgets):     QT += webkitwidgets
-qtHaveModule(xml):               QT += xml
-qtHaveModule(xmlpatterns):       QT += xmlpatterns
+QT += widgets
 percent.target = %
 percent.commands = @echo -n "\$(\$(@))\ "
 QMAKE_EXTRA_TARGETS += percent
 EOF
-    qmake $am_have_qt_pro -o $am_have_qt_makefile
-    QT_CXXFLAGS=`cd $am_have_qt_dir; make -s -f $am_have_qt_makefile CXXFLAGS INCPATH`
-    QT_LIBS=`cd $am_have_qt_dir; make -s -f $am_have_qt_makefile LIBS`
-    rm $am_have_qt_pro $am_have_qt_makefile
-    rm $am_have_qt_dir/.qmake.stash
-    rmdir $am_have_qt_dir
-    # Look for specific tools in $PATH
-    QT_MOC=`which moc 2>&-`
-    QT_UIC=`which uic 2>&-`
-    QT_RCC=`which rcc 2>&-`
-    QT_LRELEASE=`which lrelease`
-    QT_LUPDATE=`which lupdate`
-    # Get Qt version from qmake
-    QT_DIR=`qmake --version | grep -o -E /.+`
-    # All variables are defined, report the result
-    AC_MSG_RESULT([$have_qt:
-    QT_CXXFLAGS=$QT_CXXFLAGS
-    QT_DIR=$QT_DIR
-    QT_LIBS=$QT_LIBS
-    QT_UIC=$QT_UIC
-    QT_MOC=$QT_MOC
-    QT_RCC=$QT_RCC
-    QT_LRELEASE=$QT_LRELEASE
-    QT_LUPDATE=$QT_LUPDATE])
+          if "$QMAKE" "$am_have_qt_pro" -o "$am_have_qt_makefile" >&AS_MESSAGE_LOG_FD 2>&1 &&
+             QT_CXXFLAGS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" CXXFLAGS INCPATH) &&
+             QT_LIBS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" LIBS) &&
+             test -n "$QT_CXXFLAGS" && test -n "$QT_LIBS"; then
+            have_qt=yes
+          fi
+          rm -f "$am_have_qt_pro" "$am_have_qt_makefile" "$am_have_qt_dir/.qmake.stash"
+          rmdir "$am_have_qt_dir"
+        fi
+        ;;
+    esac
+  fi
+
+  if test "$have_qt" = yes; then
+    AC_MSG_RESULT([yes ($QMAKE, Qt $qt_version)])
   else
-    # Qt was not found
-    have_qt=no
-    QT_CXXFLAGS=
-    QT_DIR=
-    QT_LIBS=
-    QT_UIC=
-    QT_MOC=
-    QT_RCC=
-    QT_LRELEASE=
-    QT_LUPDATE=
-    AC_MSG_RESULT($have_qt)
+    AC_MSG_RESULT([no])
   fi
   AC_SUBST(QT_CXXFLAGS)
   AC_SUBST(QT_DIR)

@@ -48,6 +48,7 @@ typedef struct execinfo
     errorinfo_t errorinfo;
     int verbose;
     void *context;
+    int html;		/* HTML was written to the returned output buffer */
 } execinfo_t;
 
 typedef struct phase1state
@@ -262,6 +263,7 @@ typedef struct parserstate
 #define K_connection	 	    0x0040
 #define K_quit		 	    0x0080
 #define K_isbatch		    0x0100
+#define K_plain			    0x0200 /* start in plain text even if HTML was preserved */
 
 /*
 ** query access
