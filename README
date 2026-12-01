@@ -1,4 +1,4 @@
-Sqsl 0.15 release notes					Jul 13, 2019
+Sqsl 0.15 release notes					Nov 30, 2026
 
 The current release has just been ripped off the 4glWorks source and
 autoconfiscated. The x4gl based demo clients need to be cleaned up extensively.
@@ -81,6 +81,7 @@ Binaries
 curses.4ge
 curses.4ae
 cli
+qtdemo
 
 More documentation on these in doc/clients.txt. The first is a curses based
 dbaccess like application based around Informix 4gl, the second offers the 

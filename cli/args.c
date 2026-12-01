@@ -28,6 +28,8 @@
 #include "csqpc.h"
 
 #define ERRMSGSZ 256
+#define MIN_WIDTH 10
+#define MAX_WIDTH 1000
 
 /*
  * usage output
@@ -35,7 +37,7 @@
 static void usage(char *argv)
 {
     printf("Usage:\n\n");
-    printf("%s [-V|[-N] [-D var=expr...] [file arg...]]]\n", argv);
+    printf("%s [-V|[-H][-N] [-w width] [-D var=expr...] [file arg...]]]\n", argv);
     exit(0);
 }
 
@@ -101,7 +103,8 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars)
  */
     {
 	int rc, opt;
-	char *optstring="D:NV";
+	char *end;
+	char *optstring="D:HNVw:";
 
 	while ((opt=getopt(argc, argv, optstring))!=EOF)
 	    switch(opt)
@@ -125,6 +128,21 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars)
 		if (argc!=2)
 		    usage(argv[0]);
 		exit(0);
+	      case 'H':
+		flags|=K_html;
+		break;
+	      case 'w':
+		errno = 0;
+		long value = strtol(optarg, &end, 10);
+
+		if (errno == ERANGE || end == optarg || (*end != '\0'  && *end != ' ') ||
+		    value < MIN_WIDTH || value > MAX_WIDTH)
+		{
+		    usage(argv[0]);
+		    exit(1);
+		}
+		width = (int)value;
+		break;
 	      default:
 		usage(argv[0]);
 	    }
