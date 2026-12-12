@@ -92,4 +92,5 @@ stop on error
 exit code
 2
 exit with error code
+[ "sqsl", 42 ]
 exiting

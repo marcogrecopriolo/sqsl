@@ -33,13 +33,16 @@ of</P>
 <LI><CODE>-D</CODE> defines a new variable and assigns an expression to it</LI>
 </UL></P>
 
-<P>The tools will load and execute the script sepcified in argument #1, and
+<P>The tools will load and execute the script specified in argument #1, and
 populate a hash named <CODE>ARGV</CODE> with the subsequent arguments
 (<CODE>ARGV(0)</CODE> contains the tool name, <CODE>ARGV(1)</CODE> the script
 name).
 Lack of command line arguments will cause the tool to enter interactive mode
 (readline a la bash mode for cli, editor / results panes interface for
-curses.4ge).</P>
+curses.4ge and qtdemo).</P>
+
+<P>Note that <CODE>-H</CODE> and <CODE>-w</CODE> only apply to .sqlrc execution as well as execution of the
+script in the command line, but do NOT apply to interactive mode.</P>
 
 <P>While the <CODE>ARGV</CODE> hash is quick and dirty, <CODE>-D</CODE> is
 flexible but quirky: it requires an assignment to be passed as a single

@@ -894,7 +894,7 @@ uninstall-am:
 .PRECIOUS: Makefile
 
 
-test_runner.sh: cli$(EXEEXT) fgw$(SQSL_DEFAULT_SOURCE)$(DLLEXT) $(IFMX_TEST_MODULE)
+test_runner.sh: cli$(EXEEXT) fgw$(SQSL_DEFAULT_SOURCE)$(DLLEXT) $(IFMX_TEST_MODULE) fgwjson$(DLLEXT)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
@@ -905,8 +905,11 @@ fgwifmx$(DLLEXT): ../$(IFMXSO)/fgwifmx$(DLLEXT)
 fgwpostgres$(DLLEXT): ../postgres/fgwpostgres$(DLLEXT)
 	ln -sf $< $@
 
+fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
+	ln -sf $< $@
+
 clean-local:
-	rm -f *.res cli$(EXEEXT) fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+	rm -f *.res cli$(EXEEXT) fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) fgwjson$(DLLEXT)
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

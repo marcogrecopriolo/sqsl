@@ -58,14 +58,14 @@
 #define ERRMSGSZ 256
 
 // Not going to have a header file for one forward declaration
-extern "C" char *parse_args(int argc, char **argv, fgw_loc_t *vars);
+extern "C" char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *width, int *is_html);
 
 int main(int argc, char *argv[]) {
     fgw_loc_t vars;
 
     QApplication app(argc, argv);
-    char *inFile = parse_args(argc, argv, &vars);
-    mainWindow *window = new mainWindow(&vars, inFile, SQSL_WIDTH);
+    char *inFile = parse_args(argc, argv, &vars, NULL, NULL);
+    mainWindow *window = new mainWindow(&vars, inFile);
     window->show();
 
     // we ignore SIGINT when not execute it and send it to the runner when we are
@@ -73,7 +73,7 @@ int main(int argc, char *argv[]) {
     return app.exec();
 }
 
-mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, int width, QWidget *parent)
+mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     : QMainWindow(parent), ui(new Ui::mainWindow),
 #ifdef NT
       settings(QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
@@ -88,7 +88,7 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, int width, QWidget *parent
     env.txtvar.loc_loctype=LOCMEMORY;
     env.txtvar.loc_indicator=-1;
     runningTab = NULL;
-    env.width = width;
+    env.width = SQSL_WIDTH;
 
     // set up UI elements
     ui->setupUi(this);

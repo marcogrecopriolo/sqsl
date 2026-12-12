@@ -167,6 +167,9 @@ wait for p into pid, r;
 end wait;
 run "cat exit.res";
 
+{ load a user-defined function from a shared module }
+display json:row2array("sqsl", 42);
+
 display "exiting";
 exit;
 display "we didn't exit!";

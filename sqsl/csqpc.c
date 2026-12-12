@@ -683,7 +683,6 @@ void fgw_errmsg(int e, errorinfo_t *ei, char *b, int l)
 {
     int s, len;
     char *p;
-    char m[256];
 
     if (e==RC_NOTFOUND)
         e=RC_NROWS;             /* FIXME rgetlmsg bug with SQLNOTFOUND */
@@ -694,11 +693,12 @@ void fgw_errmsg(int e, errorinfo_t *ei, char *b, int l)
     else if (SQ_ISPARSER(s))
     {
         sqsl_getmessage(e, b, l);
-        if (ei->extra[0])
-        {
-            strncat(b, " ", l-strlen(b));
-            strncat(b, ei->extra, l-strlen(b));
-        }
+	len=strlen(b);
+	if (ei->extra[0] && len<l)
+	{
+	    strncat(b, " ", l-len-1);
+	    strncat(b, ei->extra, l-strlen(b)-1);
+	}
     }
 
     /* for those sources that might return error strings with the result packet */
@@ -712,15 +712,18 @@ void fgw_errmsg(int e, errorinfo_t *ei, char *b, int l)
     p=(b)+strlen(b)-1;
     while (p>b && *p<' ')
         *p--='\0';
-    if (ei->line_count)
-    {
-        strncat(b, ", line ", l-strlen(b));
-        sprintf((char *) &m, "%d", ei->line_count);
-        strncat(b, m, l-strlen(b));
-    }
-    if (strlen(ei->near))
-    {
-        strncat(b, ", near ", l-strlen(b));
-        strncat(b, ei->near, l-strlen(b));
-    }
+    len=strlen(b);
+    if (ei->line_count && len<l)
+	{
+	    char line[32];
+
+	    sprintf(line, ", line %d", ei->line_count);
+	    strncat(b, line, l-len-1);
+	    len=strlen(b);
+	}
+    if (ei->near[0] && len<l)
+	{
+	    strncat(b, ", near ", l-len-1);
+	    strncat(b, ei->near, l-strlen(b)-1);
+	}
 }

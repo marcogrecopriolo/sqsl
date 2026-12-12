@@ -2,10 +2,10 @@
 	ARGS.c  -  sample SQSL c applications parameter parsing
 
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Apr 04
-	Current release: Aug 21
+	Current release: Nov 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -30,6 +30,7 @@
 #define ERRMSGSZ 256
 #define MIN_WIDTH 10
 #define MAX_WIDTH 1000
+#define DEF_WIDTH 80
 
 /*
  * usage output
@@ -67,7 +68,7 @@ static void addargv(fgw_loc_t *vars, int cnt, char *arg)
 /*
  * the actual beast
  */
-char *parse_args(int argc, char **argv, fgw_loc_t *vars)
+char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *w, int *is_html)
 {
     execinfo_t execinfo;
     fgw_loc_t txtvar, q;
@@ -76,7 +77,7 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars)
     int cnt=1;
     int dorc=1;
     int flags=K_isbatch|K_verbose|K_dml|K_noconf|K_preserve;
-    int width=80;
+    int width=0;
     int r;
 
     memset(vars, 0, sizeof(fgw_loc_t));
@@ -147,6 +148,11 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars)
 		usage(argv[0]);
 	    }
 /*
+ * make sure that we have a good default width
+ */
+	if (width < MIN_WIDTH)
+	    width = DEF_WIDTH;
+/*
  * from here on pupulate ARGV
  */
 	fgw_hstaddnode(vars, 0, "argv", 10);
@@ -207,5 +213,9 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars)
 	    fgw_fdclose(rfd);
 	}
     }
+    if (is_html != NULL)
+	*is_html = (flags & K_html);
+    if (w != NULL)
+	*w = width;
     return file_arg;
 }

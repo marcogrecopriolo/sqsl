@@ -29,7 +29,11 @@
 #define SL_EXT ".dll"
 #define SL_SLASH "\\"
 #else
+#ifdef __APPLE__
+#define SL_EXT ".dylib"
+#else
 #define SL_EXT ".so"
+#endif
 #define SL_SLASH "/"
 #endif
 #ifndef FGW_RESOURCEDIR

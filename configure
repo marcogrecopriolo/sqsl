@@ -3114,7 +3114,7 @@ END
 fi
 
 
-PACKAGE_DATE="2026-11-29 12:01:51 +0000"
+PACKAGE_DATE="2026-12-11 20:47:22 +0000"
 
 
 
@@ -4791,6 +4791,22 @@ fi
 	cygstatic="no"
     esac
     ;;
+  Darwin)
+    # SQSL modules resolve interpreter symbols from the loading executable.
+    CC_LD_FLAG="-Wl,-export_dynamic"
+
+    CC_SO_FLAG="-dynamiclib -Wl,-undefined,dynamic_lookup"
+
+    CC_RELOC="-fPIC"
+
+    OSLIBS='libsqslos.a'
+
+    OSLIBADD='$(top_srcdir)/oslib/coslc.o'
+
+    DLLEXT=".dylib"
+
+    noimpl="-Wno-implicit-function-declaration"
+    ;;
   *)
     case "$OS" in
       HP-UX)
@@ -4875,6 +4891,9 @@ fi
 if test "${enable_static_link+set}" = set; then :
   enableval=$enable_static_link;  if test "$enableval" = "full"
     then
+	if test "$OS" = Darwin; then :
+  as_fn_error $? "macOS does not support fully static executables" "$LINENO" 5
+fi
 	CC_LD_STATIC="$cc_static"
 
     fi
@@ -5300,17 +5319,34 @@ rm -f core conftest.err conftest.$ac_objext \
 				    fi
 				    ac_rh_dir=`dirname "$ac_rh_dir"`
 				done
-				if test "$ac_cv_regex_h" = "no"
-				then
-				    ac_cv_lib_regex="no"
-				fi
+				if test "$ac_cv_regex_h" = no; then :
+
+				    cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+#include <regex.h>
+int
+main ()
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_compile "$LINENO"; then :
+  ac_cv_regex_h=
+else
+  ac_cv_lib_regex=no
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.$ac_ext
+
+fi
 
 fi
 { $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_regex" >&5
 $as_echo "$ac_cv_lib_regex" >&6; }
 	    if test "$ac_cv_lib_regex" != "no"
 	    then
-		REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
+		REGEX_DEFINE="-DHAVE_REGEX${ac_cv_regex_h:+ -I$ac_cv_regex_h}"
 		REGEX_LIBRARY=$ac_cv_lib_regex
 	    fi
 	else
@@ -5343,83 +5379,43 @@ if ${ac_cv_lib_regex+:} false; then :
   $as_echo_n "(cached) " >&6
 else
 
-			ORIG_LIBS=$LIBS
 			ORIG_LDFLAGS=$LDFLAGS
-			for regex_lib in ""
-			do
-			    if test -z "$regex_lib"
-			    then
-				TRY_LIB=""
-			    else
-				TRY_LIB="-l$regex_lib"
-			    fi
-			    LIBS="$ORIG_LIBS $TRY_LIB"
-			    LDFLAGS="$CC_LD_STATIC"
-			    ac_cv_lib_regex="no"
-			    cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+			LDFLAGS="$LDFLAGS $CC_LD_STATIC"
+			cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
-
-/* Override any GCC internal prototype to avoid an error.
-   Use char because int might match the return type of a GCC
-   builtin and then its argument prototype would still apply.  */
-#ifdef __cplusplus
-extern "C"
-#endif
-char regexec ();
+#include <regex.h>
 int
 main ()
 {
-return regexec ();
+
+			    regex_t pattern;
+			    int result;
+
+			    if (regcomp(&pattern, "", REG_EXTENDED) != 0)
+				return 1;
+			    result = regexec(&pattern, "", 0, 0, 0);
+			    regfree(&pattern);
+			    return result;
+
   ;
   return 0;
 }
 _ACEOF
 if ac_fn_c_try_link "$LINENO"; then :
-  ac_cv_lib_regex="yes"
+  ac_cv_lib_regex=yes
+else
+  ac_cv_lib_regex=no
 fi
 rm -f core conftest.err conftest.$ac_objext \
     conftest$ac_exeext conftest.$ac_ext
-			    LIBS="$ORIG_LIBS"
-			    LDFLAGS="$ORIG_LDFLAGS"
-			    if test -n "$ac_cv_lib_regex"
-			    then
-#
-# look for regex.h
-# FIXME ditto
-#
-				ac_cv_regex_h="no"
-				if test `expr substr "$ac_cv_lib_regex" 1 1` \
-					!= "/"
-				then
-				    ac_rh_dir=/usr
-				else
-				    ac_rh_dir=`dirname "$ac_cv_lib_regex"`
-				fi
-				while test "$ac_rh_dir" != "/" -a \
-				           "$ac_rh_dir" != "."
-				do
-				    if test -f "$ac_rh_dir"/include/regex.h
-				    then
-					ac_cv_regex_h="$ac_rh_dir"/include
-					break
-				    ac_rh_dir=`dirname "$ac_rh_dir"`
-				    fi
-				done
-				break
-			    fi
-			done
-			if test "$ac_cv_lib_regex" == "no" -o \
-				"$ac_cv_regex_h" == "no"
-			then
-			    ac_cv_lib_regex="no"
-			fi
+			LDFLAGS="$ORIG_LDFLAGS"
 
 fi
 { $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_regex" >&5
 $as_echo "$ac_cv_lib_regex" >&6; }
     if test "$ac_cv_lib_regex" != "no"
     then
-	REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
+	REGEX_DEFINE="-DHAVE_REGEX"
 	REGEX_LIBRARY=
 
 	REGEXTEST=regex.sqsl
@@ -7758,7 +7754,7 @@ case "$OS" in
     { $as_echo "$as_me:${as_lineno-$LINENO}: checking needed symlinks" >&5
 $as_echo_n "checking needed symlinks... " >&6; }
     result="done"
-    while read -u 3 d s
+    while read d s <&3
     do
 	if test ! -h $s
 	then

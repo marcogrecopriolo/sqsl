@@ -2,10 +2,10 @@
 	CLI.c  -  sample SQSL command line interface application
 
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Apr 04
-	Current release: Aug 21
+	Current release: Nov 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -43,9 +43,11 @@ extern void add_history(char *command);
 /*
  * Ditto. Not going to have a header file for one forward declaration
  */
-extern char *parse_args(int argc, char **argv, fgw_loc_t *vars);
+extern char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *w, int *is_html);
 
 #define ERRMSGSZ 256
+#define MIN_WIDTH 10
+#define DEF_WIDTH 80
 
 /*
  * the actual beast
@@ -60,7 +62,8 @@ int main(int argc, char **argv)
     int dorc=1;
     int ofd;
     int flags=K_isbatch|K_verbose|K_dml|K_noconf|K_preserve;
-    int width=80;
+    int is_html = 0;
+    int width;
     int r;
 
     memset(&vars, 0, sizeof(vars));
@@ -72,12 +75,14 @@ int main(int argc, char **argv)
     memset(&q, 0, sizeof(txtvar));
     q.loc_loctype=LOCMEMORY;
     q.loc_indicator=-1;
-    inf=parse_args(argc, argv, &vars);
+    inf=parse_args(argc, argv, &vars, &width, &is_html);
     if ((ofd=fgw_addfd(1, read, write, close))==-1)
     {
 	fprintf(stderr, "cannot register stdout: probable lack of memory\n");
 	exit(1);
     }
+    if (width < MIN_WIDTH)
+	width=DEF_WIDTH;
 /*
  * ignoring SIGINT should work on NT too
  */
@@ -186,7 +191,7 @@ int main(int argc, char **argv)
 /*
  * process query
  */
-
+    flags|=is_html;
     r=fgw_sqlexec(q.loc_buffer, q.loc_size, ofd, flags, width, &vars, &txtvar, &execinfo);
     if (r)
     {

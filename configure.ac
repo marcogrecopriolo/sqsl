@@ -165,6 +165,16 @@ case "$OS" in
 	cygstatic="no"
     esac
     ;;
+  Darwin)
+    # SQSL modules resolve interpreter symbols from the loading executable.
+    AC_SUBST(CC_LD_FLAG, "-Wl[,]-export_dynamic")
+    AC_SUBST(CC_SO_FLAG, "-dynamiclib -Wl[,]-undefined[,]dynamic_lookup")
+    AC_SUBST(CC_RELOC, "-fPIC")
+    AC_SUBST(OSLIBS, 'libsqslos.a')
+    AC_SUBST(OSLIBADD, '$(top_srcdir)/oslib/coslc.o')
+    AC_SUBST(DLLEXT, ".dylib")
+    noimpl="-Wno-implicit-function-declaration"
+    ;;
   *)
     case "$OS" in
       HP-UX)
@@ -235,6 +245,8 @@ AC_ARG_ENABLE(static-link,
   --disable-static-link		(default) build dynamically linked binaries ],
   [ if test "$enableval" = "full"
     then
+	AS_IF([test "$OS" = Darwin],
+	    [AC_MSG_ERROR([macOS does not support fully static executables])])
 	AC_SUBST(CC_LD_STATIC, "$cc_static")
     fi
     if test "$enableval" != "no"
@@ -411,14 +423,15 @@ AC_ARG_WITH(regex,
 				    fi
 				    ac_rh_dir=`dirname "$ac_rh_dir"`
 				done
-				if test "$ac_cv_regex_h" = "no"
-				then
-				    ac_cv_lib_regex="no"
-				fi
+				AS_IF([test "$ac_cv_regex_h" = no], [
+				    AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <regex.h>]])],
+					[ac_cv_regex_h=],
+					[ac_cv_lib_regex=no])
+				])
 			      ])
 	    if test "$ac_cv_lib_regex" != "no"
 	    then
-		REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
+		REGEX_DEFINE="-DHAVE_REGEX${ac_cv_regex_h:+ -I$ac_cv_regex_h}"
 		REGEX_LIBRARY=$ac_cv_lib_regex
 	    fi
 	else
@@ -443,59 +456,23 @@ then
 #
     AC_CACHE_CHECK([for a regex compatible library],
 			ac_cv_lib_regex, [
-			ORIG_LIBS=$LIBS
 			ORIG_LDFLAGS=$LDFLAGS
-			for regex_lib in ""
-			do
-			    if test -z "$regex_lib"
-			    then
-				TRY_LIB=""
-			    else
-				TRY_LIB="-l$regex_lib"
-			    fi
-			    LIBS="$ORIG_LIBS $TRY_LIB"
-			    LDFLAGS="$CC_LD_STATIC"
-			    ac_cv_lib_regex="no"
-			    AC_TRY_LINK_FUNC(regexec,
-					     ac_cv_lib_regex="yes")
-			    LIBS="$ORIG_LIBS"
-			    LDFLAGS="$ORIG_LDFLAGS"
-			    if test -n "$ac_cv_lib_regex"
-			    then
-#
-# look for regex.h
-# FIXME ditto
-#
-				ac_cv_regex_h="no"
-				if test `expr substr "$ac_cv_lib_regex" 1 1` \
-					!= "/"
-				then
-				    ac_rh_dir=/usr
-				else
-				    ac_rh_dir=`dirname "$ac_cv_lib_regex"`
-				fi
-				while test "$ac_rh_dir" != "/" -a \
-				           "$ac_rh_dir" != "."
-				do
-				    if test -f "$ac_rh_dir"/include/regex.h
-				    then
-					ac_cv_regex_h="$ac_rh_dir"/include
-					break
-				    ac_rh_dir=`dirname "$ac_rh_dir"`
-				    fi
-				done
-				break
-			    fi
-			done
-			if test "$ac_cv_lib_regex" == "no" -o \
-				"$ac_cv_regex_h" == "no"
-			then
-			    ac_cv_lib_regex="no"
-			fi
+			LDFLAGS="$LDFLAGS $CC_LD_STATIC"
+			AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <regex.h>]], [[
+			    regex_t pattern;
+			    int result;
+
+			    if (regcomp(&pattern, "", REG_EXTENDED) != 0)
+				return 1;
+			    result = regexec(&pattern, "", 0, 0, 0);
+			    regfree(&pattern);
+			    return result;
+			]])], [ac_cv_lib_regex=yes], [ac_cv_lib_regex=no])
+			LDFLAGS="$ORIG_LDFLAGS"
 		      ])
     if test "$ac_cv_lib_regex" != "no"
     then
-	REGEX_DEFINE="-DHAVE_REGEX -I$ac_cv_regex_h"
+	REGEX_DEFINE="-DHAVE_REGEX"
 	REGEX_LIBRARY=
 	AC_SUBST(REXEC_LIBRARY)
 	AC_SUBST(REGEXTEST, regex.sqsl)
@@ -947,7 +924,7 @@ case "$OS" in
   *)
     AC_MSG_CHECKING(needed symlinks)
     result="done"
-    while read -u 3 d s
+    while read d s <&3
     do
 	if test ! -h $s
 	then

@@ -32,7 +32,7 @@ TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
 AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)
 
-test_runner.sh: cli$(EXEEXT) fgw$(SQSL_DEFAULT_SOURCE)$(DLLEXT) $(IFMX_TEST_MODULE)
+test_runner.sh: cli$(EXEEXT) fgw$(SQSL_DEFAULT_SOURCE)$(DLLEXT) $(IFMX_TEST_MODULE) fgwjson$(DLLEXT)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
@@ -44,5 +44,8 @@ fgwifmx$(DLLEXT): ../$(IFMXSO)/fgwifmx$(DLLEXT)
 fgwpostgres$(DLLEXT): ../postgres/fgwpostgres$(DLLEXT)
 	ln -sf $< $@
 
+fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
+	ln -sf $< $@
+
 clean-local:
-	rm -f *.res cli$(EXEEXT) fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+	rm -f *.res cli$(EXEEXT) fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) fgwjson$(DLLEXT)

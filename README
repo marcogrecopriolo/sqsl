@@ -35,6 +35,10 @@ Bison and byacc are either open source or in the public domain, so you are
 encouraged to install either, but if this is not possible, there is support
 for non reentrant parsers.
 
+SQSL has been built on many Unix and Linux distributions going as far back as
+NCR UNIX SYS V Rel 2 and Slackware 3.2.
+We have also Windows and macOS ports.
+
 There currently are two distinct windows ports: a native cygwin one, which
 requires a cygwin environment for execution, and a native MinGW, which doesn't.
 The first does not support the Aubit client, but allows the use of the readline
@@ -46,10 +50,10 @@ sourceforge.net), and configure is duly informed of them through the
 The default build mode is --without-cygwin.
 
 All this said - the windows ports in this build are disabled.
-Thw win32 environment is very painful when it comes to exporting symbols
+The win32 environment is very painful when it comes to exporting symbols
 from the main binary to DLLs, and the strategy used so far has become too
 cumbersome to use.
-I will implement the next stratey in the next build.
+I will implement the next strategy in the next build.
 
 Not much else is needed aside from working environments for all of the above
 being accessible at the same time.
@@ -122,7 +126,7 @@ solid
 cb
 
 Sources are implemented as shared objects - the naming conventions is 
-fgw<source name>.<shared object extension> (.so or .dll to be completely clear).
+fgw<source name>.<shared object extension> (.so, .dll or .dylib on macOS).
 The ifmx source gets built by default, unless no esql/c is available and the
 only c4gl at hand is a V4, in which case it's the ifmx4 source that gets built
 (the last time the ifmx4 source has been built and used was around the year

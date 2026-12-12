@@ -22,11 +22,14 @@ where
 -H turns on HTML output
 -D defines a new variable and assigns an expression to it
 
-The tools will load and execute the script sepcified in argument #1, and
+The tools will load and execute the script specified in argument #1, and
 populate a hash named ARGV with the subsequent arguments (ARGV(0) contains
 the tool name, ARGV(1) the script name). Lack of command line arguments will
 cause the tool to enter interactive mode (readline a la bash mode for cli,
 editor / results panes interface for curses)
+
+Note that -H and -w only apply to .sqlrc execution as well as execution of the
+script in the command line, but do NOT apply to interactive mode.
 
 While the ARGV hash is quick and dirty, -D is flexible but quirky: it requires
 an assignment to be passed as a single parameter, which further has to 

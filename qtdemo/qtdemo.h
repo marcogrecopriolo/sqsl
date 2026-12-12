@@ -133,7 +133,7 @@ class mainWindow: public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit mainWindow(fgw_loc_t *vars, char *inFile, int width, QWidget *parent = 0);
+    explicit mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent = 0);
     ~mainWindow();
     
 private:

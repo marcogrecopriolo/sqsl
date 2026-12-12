@@ -41,7 +41,7 @@ do
     esac
 done
 
-if test "$script" == "" -o "$exe" == ""
+if test -z "$script" || test -z "$exe"
 then
     echo "missing script name or shared object type"
 fi

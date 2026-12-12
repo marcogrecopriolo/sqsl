@@ -135,7 +135,6 @@ void rqx_sendbreak()
 static fgw_sourcetype *rqx_dlload(parserstate_t *pstate, char *s)
 {
     char fname[FNAMESIZE], *c;
-    int l;
     void *handle;
     int flags, (*init)(XSL_PARMS);
     funclist_t *f;
@@ -149,22 +148,25 @@ static fgw_sourcetype *rqx_dlload(parserstate_t *pstate, char *s)
     }
     if (!(c=(char *) getenv(FGW_RESOURCEDIR)))
 	c=".";
-    l=sizeof(fname)-strlen(c)-1;
-    fname[FNAMESIZE-1]='\0';
-    strncpy((char *) &fname, c, (l>0? l: 0));
-    l=sizeof(fname)-strlen(fname)-1;
-    strncat((char *) &fname, SL_SLASH, (l>0? l: 0));
-    l=sizeof(fname)-strlen(fname)-1;
-    strncat((char *) &fname, "fgw", (l>0? l: 0));
-    l=sizeof(fname)-strlen(fname)-1;
-    strncat((char *) &fname, s, (l>0? l: 0));
-    l=sizeof(fname)-strlen(fname)-1;
-    strncat((char *) &fname, SL_EXT, (l>0? l: 0));
     pstate->ca.sqlcode=RC_INSRC;
-    if (!(handle=fgw_dlopen((char *) &fname)))
+    if (strlen(c)+strlen(SL_SLASH)+strlen("fgw")+strlen(s)+strlen(SL_EXT)
+	>=sizeof(fname))
     {
 	if (pstate->errorinfo)
-	    sprintf((char *) &pstate->errorinfo->extra, "(%s)", fgw_dlerror());
+	    strcpy(pstate->errorinfo->extra, "(module path is too long)");
+	return NULL;
+    }
+    sprintf(fname, "%s%sfgw%s%s", c, SL_SLASH, s, SL_EXT);
+    if (!(handle=fgw_dlopen(fname)))
+    {
+	if (pstate->errorinfo)
+	{
+	    const char *message=fgw_dlerror();
+
+	    if (message)
+		sprintf(pstate->errorinfo->extra, "(%.*s)",
+			(int) sizeof(pstate->errorinfo->extra)-3, message);
+	}
 	return NULL;
     }
     if (!(init=(int (*)()) fgw_dlsym(handle, "sqd_init")))
