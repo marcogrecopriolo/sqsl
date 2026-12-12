@@ -260,6 +260,7 @@ LD_SRC_EXTRA = @LD_SRC_EXTRA@
 LIBOBJS = @LIBOBJS@
 LIBS = @LIBS@
 LTLIBOBJS = @LTLIBOBJS@
+MAINT = @MAINT@
 MAKEINFO = @MAKEINFO@
 MKDIR_P = @MKDIR_P@
 NETSO = @NETSO@
@@ -318,6 +319,8 @@ SQSL_RUNTIME = @SQSL_RUNTIME@
 SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
 SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
 SQSL_RUNTIME_LIBS = @SQSL_RUNTIME_LIBS@
+SQSL_SOURCE_DIR = @SQSL_SOURCE_DIR@
+SQSL_SOURCE_MODULE = @SQSL_SOURCE_MODULE@
 SQ_freecurs = @SQ_freecurs@
 STRIP = @STRIP@
 VERSION = @VERSION@
@@ -382,11 +385,12 @@ COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 CCLD = $(SQSL_CCLD)
 cli_SOURCES = cli.c args.c csqmc.c csqmc.h
 LDADD = $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS) $(READLINE_LIBRARY) $(REGEX_LIBRARY)
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
 all: all-am
 
 .SUFFIXES:
 .SUFFIXES: .c .o .obj
-$(srcdir)/Makefile.in:  $(srcdir)/Makefile.am  $(am__configure_deps)
+$(srcdir)/Makefile.in: @MAINTAINER_MODE_TRUE@ $(srcdir)/Makefile.am  $(am__configure_deps)
 	@for dep in $?; do \
 	  case '$(am__configure_deps)' in \
 	    *$$dep*) \
@@ -410,9 +414,9 @@ Makefile: $(srcdir)/Makefile.in $(top_builddir)/config.status
 $(top_builddir)/config.status: $(top_srcdir)/configure $(CONFIG_STATUS_DEPENDENCIES)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
 
-$(top_srcdir)/configure:  $(am__configure_deps)
+$(top_srcdir)/configure: @MAINTAINER_MODE_TRUE@ $(am__configure_deps)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
-$(ACLOCAL_M4):  $(am__aclocal_m4_deps)
+$(ACLOCAL_M4): @MAINTAINER_MODE_TRUE@ $(am__aclocal_m4_deps)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
 $(am__aclocal_m4_deps):
 install-binPROGRAMS: $(bin_PROGRAMS)
@@ -570,7 +574,7 @@ distdir: $(DISTFILES)
 	done
 check-am: all-am
 check: check-am
-all-am: Makefile $(PROGRAMS)
+all-am: Makefile $(PROGRAMS) all-local
 installdirs:
 	for dir in "$(DESTDIR)$(bindir)"; do \
 	  test -z "$$dir" || $(MKDIR_P) "$$dir"; \
@@ -597,6 +601,7 @@ install-strip:
 mostlyclean-generic:
 
 clean-generic:
+	-test -z "$(CLEANFILES)" || rm -f $(CLEANFILES)
 
 distclean-generic:
 	-test -z "$(CONFIG_CLEAN_FILES)" || rm -f $(CONFIG_CLEAN_FILES)
@@ -676,7 +681,7 @@ uninstall-am: uninstall-binPROGRAMS
 
 .MAKE: install-am install-strip
 
-.PHONY: CTAGS GTAGS TAGS all all-am check check-am clean \
+.PHONY: CTAGS GTAGS TAGS all all-am all-local check check-am clean \
 	clean-binPROGRAMS clean-generic cscopelist-am ctags ctags-am \
 	distclean distclean-compile distclean-generic distclean-tags \
 	distdir dvi dvi-am html html-am info info-am install \
@@ -694,6 +699,14 @@ uninstall-am: uninstall-binPROGRAMS
 
 
 $(cli_OBJECTS): Makefile
+
+all-local: $(SQSL_SOURCE_MODULE)
+
+$(SQSL_SOURCE_MODULE): $(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE)
+	cp $< $@
+
+$(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE):
+	cd $(top_builddir)/$(SQSL_SOURCE_DIR) && $(MAKE) $(AM_MAKEFLAGS) $(SQSL_SOURCE_MODULE)
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

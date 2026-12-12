@@ -32,20 +32,27 @@ TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
 AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)
 
-test_runner.sh: cli$(EXEEXT) fgw$(SQSL_DEFAULT_SOURCE)$(DLLEXT) $(IFMX_TEST_MODULE) fgwjson$(DLLEXT)
+test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) fgwjson$(DLLEXT)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
 
+fgwifmx$(DLLEXT): $(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT)
+	cp $< $@
 
-fgwifmx$(DLLEXT): ../$(IFMXSO)/fgwifmx$(DLLEXT)
-	ln -sf $< $@
+fgwpostgres$(DLLEXT): $(top_builddir)/postgres/fgwpostgres$(DLLEXT)
+	cp $< $@
 
-fgwpostgres$(DLLEXT): ../postgres/fgwpostgres$(DLLEXT)
-	ln -sf $< $@
+$(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT):
+	cd $(top_builddir)/$(IFMXSO) && $(MAKE) $(AM_MAKEFLAGS) fgwifmx$(DLLEXT)
+
+$(top_builddir)/postgres/fgwpostgres$(DLLEXT):
+	cd $(top_builddir)/postgres && $(MAKE) $(AM_MAKEFLAGS) fgwpostgres$(DLLEXT)
 
 fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
 	ln -sf $< $@
 
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+
 clean-local:
-	rm -f *.res cli$(EXEEXT) fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) fgwjson$(DLLEXT)
+	rm -f *.res cli$(EXEEXT) fgwjson$(DLLEXT)

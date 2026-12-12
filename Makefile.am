@@ -20,8 +20,8 @@
 #	License along with this library; if not, write to the Free Software
 #	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
-SUBDIRS = oslib sqsl cli $(QTDEMO) $(I4GLUI) $(A4GLUI) \
-	  $(DB2SO) $(IFMXSO) $(POSTGRESSO) $(SOLIDSO) $(NETSO) $(CBSO) json \
+SUBDIRS = oslib sqsl $(IFMXSO) $(POSTGRESSO) cli $(QTDEMO) $(I4GLUI) $(A4GLUI) \
+	  $(DB2SO) $(SOLIDSO) $(NETSO) $(CBSO) json \
 	  doc demo test tools tools/mvs
 DIST_SUBDIRS = sqsl oslib cli i4gl i4gldemo aubit4gl aubitdemo \
 	       ifmx ifmx4 postgres db2sqc db2cli db2esql solid net cb json \

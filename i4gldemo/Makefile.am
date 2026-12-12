@@ -61,5 +61,15 @@ toolsdir = $(top_srcdir)/tools
 .msg.hlp:
 	mkmessage $< $@
 
+all-local: $(SQSL_SOURCE_MODULE)
+
+$(SQSL_SOURCE_MODULE): $(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE)
+	cp $< $@
+
+$(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE):
+	cd $(top_builddir)/$(SQSL_SOURCE_DIR) && $(MAKE) $(AM_MAKEFLAGS) $(SQSL_SOURCE_MODULE)
+
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+
 clean-local:
 	rm -f *.frm *.hlp

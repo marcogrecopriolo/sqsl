@@ -87,5 +87,15 @@ curses_SOURCES = ccnvc.c cstrc.c ihorm.4gl imnhl.4gl ishll.4gl iun2h.4gl \
 .msg.hlp:
 	amkmessage $< $@
 
+all-local: $(SQSL_SOURCE_MODULE)
+
+$(SQSL_SOURCE_MODULE): $(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE)
+	cp $< $@
+
+$(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE):
+	cd $(top_builddir)/$(SQSL_SOURCE_DIR) && $(MAKE) $(AM_MAKEFLAGS) $(SQSL_SOURCE_MODULE)
+
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+
 clean-local:
 	rm -f *.hlp *.afr.dat

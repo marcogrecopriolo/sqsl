@@ -401,6 +401,7 @@ LD_SRC_EXTRA = @LD_SRC_EXTRA@
 LIBOBJS = @LIBOBJS@
 LIBS = @LIBS@
 LTLIBOBJS = @LTLIBOBJS@
+MAINT = @MAINT@
 MAKEINFO = @MAKEINFO@
 MKDIR_P = @MKDIR_P@
 NETSO = @NETSO@
@@ -459,6 +460,8 @@ SQSL_RUNTIME = @SQSL_RUNTIME@
 SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
 SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
 SQSL_RUNTIME_LIBS = @SQSL_RUNTIME_LIBS@
+SQSL_SOURCE_DIR = @SQSL_SOURCE_DIR@
+SQSL_SOURCE_MODULE = @SQSL_SOURCE_MODULE@
 SQ_freecurs = @SQ_freecurs@
 STRIP = @STRIP@
 VERSION = @VERSION@
@@ -547,11 +550,12 @@ TESTS = arith.sqsl format.sqsl control.sqsl simple.sqsl aggregate.sqsl \
 TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
 AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
 all: all-am
 
 .SUFFIXES:
 .SUFFIXES: .log .sqsl .sqsl$(EXEEXT) .trs
-$(srcdir)/Makefile.in:  $(srcdir)/Makefile.am  $(am__configure_deps)
+$(srcdir)/Makefile.in: @MAINTAINER_MODE_TRUE@ $(srcdir)/Makefile.am  $(am__configure_deps)
 	@for dep in $?; do \
 	  case '$(am__configure_deps)' in \
 	    *$$dep*) \
@@ -575,9 +579,9 @@ Makefile: $(srcdir)/Makefile.in $(top_builddir)/config.status
 $(top_builddir)/config.status: $(top_srcdir)/configure $(CONFIG_STATUS_DEPENDENCIES)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
 
-$(top_srcdir)/configure:  $(am__configure_deps)
+$(top_srcdir)/configure: @MAINTAINER_MODE_TRUE@ $(am__configure_deps)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
-$(ACLOCAL_M4):  $(am__aclocal_m4_deps)
+$(ACLOCAL_M4): @MAINTAINER_MODE_TRUE@ $(am__aclocal_m4_deps)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
 $(am__aclocal_m4_deps):
 tags TAGS:
@@ -803,6 +807,7 @@ mostlyclean-generic:
 	-test -z "$(TEST_SUITE_LOG)" || rm -f $(TEST_SUITE_LOG)
 
 clean-generic:
+	-test -z "$(CLEANFILES)" || rm -f $(CLEANFILES)
 
 distclean-generic:
 	-test -z "$(CONFIG_CLEAN_FILES)" || rm -f $(CONFIG_CLEAN_FILES)
@@ -894,22 +899,28 @@ uninstall-am:
 .PRECIOUS: Makefile
 
 
-test_runner.sh: cli$(EXEEXT) fgw$(SQSL_DEFAULT_SOURCE)$(DLLEXT) $(IFMX_TEST_MODULE) fgwjson$(DLLEXT)
+test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) fgwjson$(DLLEXT)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
 
-fgwifmx$(DLLEXT): ../$(IFMXSO)/fgwifmx$(DLLEXT)
-	ln -sf $< $@
+fgwifmx$(DLLEXT): $(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT)
+	cp $< $@
 
-fgwpostgres$(DLLEXT): ../postgres/fgwpostgres$(DLLEXT)
-	ln -sf $< $@
+fgwpostgres$(DLLEXT): $(top_builddir)/postgres/fgwpostgres$(DLLEXT)
+	cp $< $@
+
+$(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT):
+	cd $(top_builddir)/$(IFMXSO) && $(MAKE) $(AM_MAKEFLAGS) fgwifmx$(DLLEXT)
+
+$(top_builddir)/postgres/fgwpostgres$(DLLEXT):
+	cd $(top_builddir)/postgres && $(MAKE) $(AM_MAKEFLAGS) fgwpostgres$(DLLEXT)
 
 fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
 	ln -sf $< $@
 
 clean-local:
-	rm -f *.res cli$(EXEEXT) fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) fgwjson$(DLLEXT)
+	rm -f *.res cli$(EXEEXT) fgwjson$(DLLEXT)
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

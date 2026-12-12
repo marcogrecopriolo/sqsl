@@ -301,6 +301,7 @@ LD_SRC_EXTRA = @LD_SRC_EXTRA@
 LIBOBJS = @LIBOBJS@
 LIBS = @LIBS@
 LTLIBOBJS = @LTLIBOBJS@
+MAINT = @MAINT@
 MAKEINFO = @MAKEINFO@
 MKDIR_P = @MKDIR_P@
 NETSO = @NETSO@
@@ -359,6 +360,8 @@ SQSL_RUNTIME = @SQSL_RUNTIME@
 SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
 SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
 SQSL_RUNTIME_LIBS = @SQSL_RUNTIME_LIBS@
+SQSL_SOURCE_DIR = @SQSL_SOURCE_DIR@
+SQSL_SOURCE_MODULE = @SQSL_SOURCE_MODULE@
 SQ_freecurs = @SQ_freecurs@
 STRIP = @STRIP@
 VERSION = @VERSION@
@@ -436,11 +439,12 @@ curses_4ge_SOURCES = ccnvc.c cstrc.c ihorm.4gl imnhl.4gl ishll.4gl iun2h.4gl \
 LDADD = $(top_srcdir)/i4gl/libsqsli4gl.a $(OSLINK) $(REGEX_LIBRARY)
 tmpdir = $(top_srcdir)/tmp
 toolsdir = $(top_srcdir)/tools
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
 all: all-am
 
 .SUFFIXES:
 .SUFFIXES: .4gl .c .frm .hlp .msg .o .obj .per
-$(srcdir)/Makefile.in:  $(srcdir)/Makefile.am  $(am__configure_deps)
+$(srcdir)/Makefile.in: @MAINTAINER_MODE_TRUE@ $(srcdir)/Makefile.am  $(am__configure_deps)
 	@for dep in $?; do \
 	  case '$(am__configure_deps)' in \
 	    *$$dep*) \
@@ -464,9 +468,9 @@ Makefile: $(srcdir)/Makefile.in $(top_builddir)/config.status
 $(top_builddir)/config.status: $(top_srcdir)/configure $(CONFIG_STATUS_DEPENDENCIES)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
 
-$(top_srcdir)/configure:  $(am__configure_deps)
+$(top_srcdir)/configure: @MAINTAINER_MODE_TRUE@ $(am__configure_deps)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
-$(ACLOCAL_M4):  $(am__aclocal_m4_deps)
+$(ACLOCAL_M4): @MAINTAINER_MODE_TRUE@ $(am__aclocal_m4_deps)
 	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) am--refresh
 $(am__aclocal_m4_deps):
 install-binPROGRAMS: $(bin_PROGRAMS)
@@ -705,7 +709,7 @@ distdir: $(DISTFILES)
 	done
 check-am: all-am
 check: check-am
-all-am: Makefile $(PROGRAMS) $(SCRIPTS) $(DATA)
+all-am: Makefile $(PROGRAMS) $(SCRIPTS) $(DATA) all-local
 installdirs:
 	for dir in "$(DESTDIR)$(bindir)" "$(DESTDIR)$(sqsldir)" "$(DESTDIR)$(sqsldir)" "$(DESTDIR)$(sqsldir)"; do \
 	  test -z "$$dir" || $(MKDIR_P) "$$dir"; \
@@ -732,6 +736,7 @@ install-strip:
 mostlyclean-generic:
 
 clean-generic:
+	-test -z "$(CLEANFILES)" || rm -f $(CLEANFILES)
 
 distclean-generic:
 	-test -z "$(CONFIG_CLEAN_FILES)" || rm -f $(CONFIG_CLEAN_FILES)
@@ -813,7 +818,7 @@ uninstall-am: uninstall-binPROGRAMS uninstall-dist_sqslDATA \
 
 .MAKE: install-am install-strip
 
-.PHONY: CTAGS GTAGS TAGS all all-am check check-am clean \
+.PHONY: CTAGS GTAGS TAGS all all-am all-local check check-am clean \
 	clean-binPROGRAMS clean-generic clean-local cscopelist-am \
 	ctags ctags-am distclean distclean-compile distclean-generic \
 	distclean-tags distdir dvi dvi-am html html-am info info-am \
@@ -848,6 +853,14 @@ uninstall-am: uninstall-binPROGRAMS uninstall-dist_sqslDATA \
 
 .msg.hlp:
 	mkmessage $< $@
+
+all-local: $(SQSL_SOURCE_MODULE)
+
+$(SQSL_SOURCE_MODULE): $(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE)
+	cp $< $@
+
+$(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE):
+	cd $(top_builddir)/$(SQSL_SOURCE_DIR) && $(MAKE) $(AM_MAKEFLAGS) $(SQSL_SOURCE_MODULE)
 
 clean-local:
 	rm -f *.frm *.hlp

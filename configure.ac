@@ -24,6 +24,7 @@ AC_INIT(sqsl, 0.14)
 AC_CONFIG_AUX_DIR(./utils)
 m4_include([m4/ax_have_qt.m4])
 AM_INIT_AUTOMAKE
+AM_MAINTAINER_MODE
 dnl Accept short spellings for the runtime selection options.
 m4_divert_text([DEFAULTS], [
 for sqsl_arg
@@ -838,6 +839,7 @@ AC_ARG_ENABLE([prefer-informix],
 AC_SUBST([SQSL_RUNTIME])
 AC_SUBST([SQSL_RUNTIME_DEFS])
 AC_SUBST([SQSL_DEFAULT_SOURCE])
+AC_SUBST([SQSL_SOURCE_DIR])
 AC_SUBST([IFMX_TEST_MODULE])
 AC_SUBST([SQSL_RUNTIME_CPPFLAGS])
 AC_SUBST([SQSL_RUNTIME_LIBS])
@@ -852,6 +854,7 @@ AS_IF([test -n "$POSTGRESSO" && test -z "$I4GLUI" &&
     ])
     SQSL_RUNTIME=PostgreSQL
     SQSL_DEFAULT_SOURCE=postgres
+    SQSL_SOURCE_DIR=$POSTGRESSO
     SQSL_RUNTIME_CPPFLAGS="$POSTGRES_CPPFLAGS"
     SQSL_RUNTIME_LIBS="-L`"$PG_CONFIG" --libdir` -lpgtypes -lm"
     AS_IF([test "$OS" != Windows_NT], [
@@ -862,6 +865,7 @@ AS_IF([test -n "$POSTGRESSO" && test -z "$I4GLUI" &&
 ], [test -n "$ESQLVER$I4GLVER"], [
     SQSL_RUNTIME=Informix
     SQSL_DEFAULT_SOURCE=ifmx
+    SQSL_SOURCE_DIR=$IFMXSO
     SQSL_RUNTIME_DEFS=-DUSE_INFORMIX
     SQSL_RUNTIME_CPPFLAGS="$SQSL_RUNTIME_DEFS -I$ESQLINC -DESQLVER=$ESQLVER"
     SQSL_CCLD='INFORMIXC="$(INFORMIXC) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
@@ -870,6 +874,7 @@ AS_IF([test -n "$POSTGRESSO" && test -z "$I4GLUI" &&
     AC_MSG_ERROR([One of PostgreSQL ECPG, Informix esql, or Informix 4gl is required to build SQSL])
 ])
 AS_IF([test -n "$IFMXSO"], [IFMX_TEST_MODULE='fgwifmx$(DLLEXT)'])
+AC_SUBST([SQSL_SOURCE_MODULE], ["fgw${SQSL_DEFAULT_SOURCE}${DLLEXT}"])
 AC_MSG_NOTICE([using $SQSL_RUNTIME for the plain C runtime])
 
 # look for libcouchbase

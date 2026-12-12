@@ -33,3 +33,13 @@ cli_SOURCES = cli.c args.c csqmc.c csqmc.h
 LDADD = $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS) $(READLINE_LIBRARY) $(REGEX_LIBRARY)
 
 $(cli_OBJECTS): Makefile
+
+all-local: $(SQSL_SOURCE_MODULE)
+
+$(SQSL_SOURCE_MODULE): $(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE)
+	cp $< $@
+
+$(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE):
+	cd $(top_builddir)/$(SQSL_SOURCE_DIR) && $(MAKE) $(AM_MAKEFLAGS) $(SQSL_SOURCE_MODULE)
+
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
