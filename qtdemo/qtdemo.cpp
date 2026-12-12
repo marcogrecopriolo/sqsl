@@ -60,6 +60,15 @@
 // Not going to have a header file for one forward declaration
 extern "C" char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *width, int *is_html);
 
+template <typename Result>
+static QAction *addMenuAction(QMenu *menu, const QString &text, const QKeySequence &shortcut,
+                              mainWindow *window, Result (mainWindow::*slot)()) {
+    QAction *action = menu->addAction(text);
+    action->setShortcut(shortcut);
+    QObject::connect(action, &QAction::triggered, window, slot);
+    return action;
+}
+
 int main(int argc, char *argv[]) {
     fgw_loc_t vars;
 
@@ -132,30 +141,30 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     QMenu *fileMenu = new QMenu("File");
     QMenu *editMenu = new QMenu("Edit");
 
-    fileMenu->addAction("New File", this, SLOT(createFile()), QKeySequence(KEY_MODIFIER + Qt::Key_N));
-    fileMenu->addAction("Open File", this, SLOT(openFile()), QKeySequence(KEY_MODIFIER + Qt::Key_O));
+    addMenuAction(fileMenu, "New File", QKeySequence(KEY_MODIFIER | Qt::Key_N), this, &mainWindow::createFile);
+    addMenuAction(fileMenu, "Open File", QKeySequence(KEY_MODIFIER | Qt::Key_O), this, &mainWindow::openFile);
     fileMenu->addSeparator();
-    fileMenu->addAction("Save File", this, SLOT(saveFile()), QKeySequence(KEY_MODIFIER + Qt::Key_S));
-    fileMenu->addAction("Save As...",this, SLOT(saveFileAs()), QKeySequence(KEY_MODIFIER + Qt::SHIFT + Qt::Key_S));
+    addMenuAction(fileMenu, "Save File", QKeySequence(KEY_MODIFIER | Qt::Key_S), this, &mainWindow::saveFile);
+    addMenuAction(fileMenu, "Save As...", QKeySequence(KEY_MODIFIER | Qt::SHIFT | Qt::Key_S), this, &mainWindow::saveFileAs);
     fileMenu->addSeparator();
     fileMenu->addAction("Close File", this, SLOT(closeFile()));
     fileMenu->addSeparator();
-    runMenuAction = fileMenu->addAction("Run", this, SLOT(execute()), QKeySequence(KEY_MODIFIER + Qt::Key_R));
-    stopMenuAction = fileMenu->addAction("Stop", this, SLOT(cancel()), QKeySequence(KEY_MODIFIER + Qt::Key_Delete));
+    runMenuAction = addMenuAction(fileMenu, "Run", QKeySequence(KEY_MODIFIER | Qt::Key_R), this, &mainWindow::execute);
+    stopMenuAction = addMenuAction(fileMenu, "Stop", QKeySequence(KEY_MODIFIER | Qt::Key_Delete), this, &mainWindow::cancel);
     htmlAction = fileMenu->addAction("HTML");
     htmlAction->setCheckable(true);
     htmlAction->setChecked(htmlEnabled);
     htmlAction->setToolTip("Start scripts in HTML output mode");
     fileMenu->addSeparator();
-    fileMenu->addAction("Exit", this, SLOT(closeWindow()), QKeySequence(KEY_MODIFIER + Qt::Key_Q));
+    addMenuAction(fileMenu, "Exit", QKeySequence(KEY_MODIFIER | Qt::Key_Q), this, &mainWindow::closeWindow);
 
-    editMenu->addAction("Cut", this, SLOT(slotCut()), Qt::CTRL + Qt::Key_X);
-    editMenu->addAction("Copy", this, SLOT(slotCopy()), Qt::CTRL + Qt::Key_C);
-    editMenu->addAction("Paste", this, SLOT(slotPaste()), Qt::CTRL + Qt::Key_V);
-    editMenu->addAction("Undo", this, SLOT(slotUndo()), Qt::CTRL + Qt::Key_U);
-    editMenu->addAction("Select All", this, SLOT(slotSelectAll()), Qt::CTRL + Qt::Key_A);
+    addMenuAction(editMenu, "Cut", Qt::CTRL | Qt::Key_X, this, &mainWindow::slotCut);
+    addMenuAction(editMenu, "Copy", Qt::CTRL | Qt::Key_C, this, &mainWindow::slotCopy);
+    addMenuAction(editMenu, "Paste", Qt::CTRL | Qt::Key_V, this, &mainWindow::slotPaste);
+    addMenuAction(editMenu, "Undo", Qt::CTRL | Qt::Key_U, this, &mainWindow::slotUndo);
+    addMenuAction(editMenu, "Select All", Qt::CTRL | Qt::Key_A, this, &mainWindow::slotSelectAll);
     editMenu->addSeparator();
-    editMenu->addAction("HTML Wrapper", this, &mainWindow::editHtmlWrapper, QKeySequence(KEY_MODIFIER + Qt::Key_W));
+    addMenuAction(editMenu, "HTML Wrapper", QKeySequence(KEY_MODIFIER | Qt::Key_W), this, &mainWindow::editHtmlWrapper);
 
     ui->menuBar->addMenu(fileMenu);
     ui->menuBar->addMenu(editMenu);

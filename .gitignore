@@ -22,10 +22,16 @@ i4gldemo/*.frm
 i4gldemo/*.hlp
 i4gldemo/*.4ge
 cli/cli
+cli/*.res
+cli/*.sqsl
 db2sqc/*.bnd
 qtdemo/moc*
 qtdemo/qrc*
 qtdemo/ui*h
+qtdemo/qtdemo
+qtdemo/*.res
+qtdemo/*.sqsl
+qtdemo/*.html
 test/*.res
 test/*.err
 test/*.trs
