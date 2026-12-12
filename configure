@@ -7214,6 +7214,10 @@ $as_echo "Failed to find matching components of a complete
 
     if test "$have_qt" = yes
     then
+	if test "$OS" = Darwin && test -n "$QT_DIR"
+	then
+	    QT_LIBS="$QT_LIBS -Wl,-rpath,\"$QT_DIR\""
+	fi
 	QTDEMO=qtdemo
 
     fi

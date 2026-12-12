@@ -661,6 +661,10 @@ fi
     AX_HAVE_QT
     if test "$have_qt" = yes
     then
+	if test "$OS" = Darwin && test -n "$QT_DIR"
+	then
+	    QT_LIBS="$QT_LIBS -Wl,-rpath,\"$QT_DIR\""
+	fi
 	AC_SUBST(QTDEMO, qtdemo)
     fi
     AM_CONDITIONAL([BUILD_QTDEMO], [test "$have_qt" = yes])
