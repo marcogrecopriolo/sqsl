@@ -40,6 +40,8 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QScrollBar>
+#include <QStyle>
+#include <QStyleFactory>
 #include <QVBoxLayout>
 
 #ifdef NT
@@ -98,6 +100,10 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     env.txtvar.loc_indicator=-1;
     runningTab = NULL;
     env.width = SQSL_WIDTH;
+
+    const QString savedTheme = settings.value("theme").toString();
+    if (!savedTheme.isEmpty())
+        QApplication::setStyle(savedTheme);
 
     // set up UI elements
     ui->setupUi(this);
@@ -165,6 +171,16 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     addMenuAction(editMenu, "Select All", Qt::CTRL | Qt::Key_A, this, &mainWindow::slotSelectAll);
     editMenu->addSeparator();
     addMenuAction(editMenu, "HTML Wrapper", QKeySequence(KEY_MODIFIER | Qt::Key_W), this, &mainWindow::editHtmlWrapper);
+
+    QMenu *themeMenu = editMenu->addMenu("Theme");
+    for (const QString &theme : QStyleFactory::keys())
+        connect(themeMenu->addAction(theme), &QAction::triggered, this, [theme] {
+            QApplication::setStyle(theme);
+        });
+    connect(qApp, &QApplication::aboutToQuit, this, [this] {
+        settings.setValue("theme", QApplication::style()->objectName());
+        syncSettings();
+    });
 
     ui->menuBar->addMenu(fileMenu);
     ui->menuBar->addMenu(editMenu);
