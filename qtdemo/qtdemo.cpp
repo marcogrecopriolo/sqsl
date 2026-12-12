@@ -31,6 +31,7 @@
 #include "ui_qtdemo.h"
 #include <QApplication>
 #include <QAbstractTextDocumentLayout>
+#include <QActionGroup>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFontDatabase>
@@ -173,10 +174,21 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     addMenuAction(editMenu, "HTML Wrapper", QKeySequence(KEY_MODIFIER | Qt::Key_W), this, &mainWindow::editHtmlWrapper);
 
     QMenu *themeMenu = editMenu->addMenu("Theme");
-    for (const QString &theme : QStyleFactory::keys())
-        connect(themeMenu->addAction(theme), &QAction::triggered, this, [theme] {
-            QApplication::setStyle(theme);
-        });
+    QActionGroup *themeActions = new QActionGroup(themeMenu);
+    const QString currentTheme = QApplication::style()->objectName();
+    for (const QString &theme : QStyleFactory::keys()) {
+        QAction *action = themeMenu->addAction(theme);
+        themeActions->addAction(action);
+        action->setCheckable(true);
+        action->setChecked(theme.compare(currentTheme, Qt::CaseInsensitive) == 0);
+    }
+    connect(themeActions, &QActionGroup::triggered, this, [this](QAction *action) {
+        tabs->setTabsClosable(false);
+        QApplication::setStyle(action->text());
+        tabs->setTabsClosable(true);
+        if (runningTab)
+            setRunning(runningTab);
+    });
     connect(qApp, &QApplication::aboutToQuit, this, [this] {
         settings.setValue("theme", QApplication::style()->objectName());
         syncSettings();
@@ -470,7 +482,10 @@ void mainWindow::setRunning(codeEditor *editor) {
     const bool running = editor != nullptr;
     if (codeEditor *script = running ? editor : runningTab) {
         const int index = tabs->indexOf(script);
-        if (QWidget *button = tabs->tabBar()->tabButton(index, QTabBar::RightSide))
+        QTabBar *tabBar = tabs->tabBar();
+        const auto closeSide = static_cast<QTabBar::ButtonPosition>(
+            tabBar->style()->styleHint(QStyle::SH_TabBar_CloseButtonPosition, nullptr, tabBar));
+        if (QWidget *button = tabBar->tabButton(index, closeSide))
             button->setEnabled(!running);
         script->setReadOnly(running);
     }
