@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
-	Current release: Jan 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -65,7 +65,7 @@ static void rqf_ffheaders(fgw_stmttype *st_p, fgw_loc_t *textvar);
 static void rqf_vertical(fgw_stmttype *st_p, fgw_loc_t *textvar);
 static void rqf_oneperline(fgw_stmttype *st_p, fgw_loc_t *textvar,
                            exprstack_t *e, int o);
-static void rqf_fullformat(fgw_stmttype *st_p, fgw_loc_t *textvar, int finish);
+static void rqf_fullformat(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows);
 static void rqf_brief(fgw_stmttype *st_p, fgw_loc_t *textvar);
 static void rqf_delimited(fgw_stmttype *st_p, fgw_loc_t *textvar);
 static void rqf_format(fgw_loc_t *t, exprstack_t *e, fgw_stmttype *st_p, int ro);
@@ -518,62 +518,92 @@ static void rqf_notehtml(fgw_loc_t *textvar, int start)
 }
 
 /*
-**  executes a statement
+**  closes a FOREACH table and its last row
 */
-void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int finish)
+void rqf_closetable(fgw_stmttype *st_p, fgw_loc_t *textvar)
 {
-    int display;
+    if (!(st_p->options & SO_TABLEOPEN))
+	return;
+    if (st_p->options & SO_ROWOPEN)
+    {
+	rqf_addstring(textvar, st_p->postfield, NULL);
+	rqf_addstring(textvar, st_p->postrow, NULL);
+    }
+    rqf_addstring(textvar, st_p->posttable, NULL);
+    st_p->options&=~(SO_ROWOPEN|SO_TABLEOPEN);
+    rqf_flush(textvar, 0);
+}
+
+/*
+**  outputs all rows of a statement or the next row in a FOREACH
+*/
+void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows)
+{
+    int display, table_open;
     int start=textvar->loc_size;
 
-    display=st_p->fmt_type!=FMT_NULL;
     if (st_p==NULL)
     {
 	status=RC_INSID;
 	return;
     }
-    else if (st_p->curstate<ST_DECLARED)
+    if (st_p->curstate<ST_DECLARED)
     {
 	status=RC_INSID;
 	return;
     }
+    display=st_p->fmt_type!=FMT_NULL;
+    table_open=st_p->options & SO_TABLEOPEN;
+    if (st_p->options & SO_ROWOPEN)
+    {
+	if (display)
+	{
+	    rqf_addstring(textvar, st_p->postfield, NULL);
+	    rqf_addstring(textvar, st_p->postrow, NULL);
+	}
+	st_p->options&=~SO_ROWOPEN;
+    }
     rqx_nextrow(st_p);
     if (int_flag || (status=st_p->ca->sqlcode))
-    {
-	finish=1;
 	goto allrows_end;
+    if (display && st_p->pretable && !table_open)
+    {
+	rqf_addstring(textvar, st_p->pretable, NULL);
+	if (!status && !all_rows && st_p->fmt_type==FMT_FULL &&
+	    st_p->countfields && *st_p->pretable)
+	    st_p->options|=SO_TABLEOPEN;
     }
-    if (display  &&st_p->pretable)
-	    rqf_addstring(textvar, st_p->pretable, NULL);
-	switch(st_p->fmt_type)
-	{
-	  case FMT_BRIEF:
-	    do
-		rqf_brief(st_p, textvar);
-	    while (finish && !(status || int_flag ||
-			       (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
-	    break;
-	  case FMT_FULL:
+    switch(st_p->fmt_type)
+    {
+      case FMT_BRIEF:
+	do
+	    rqf_brief(st_p, textvar);
+	while (all_rows && !(status || int_flag ||
+			     (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
+	break;
+      case FMT_FULL:
+	if (!table_open)
 	    rqf_ffheaders(st_p, textvar);
-	    rqf_fullformat(st_p, textvar, finish);
-	    break;
-	  case FMT_VERTICAL:
-	    do
-	        rqf_vertical(st_p, textvar);
-	    while (finish && !(status || int_flag ||
-			       (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
-	    break;
-	  case FMT_DELIMITED:
-	    do
-		rqf_delimited(st_p, textvar);
-	    while (finish && !(status || int_flag ||
-			       (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
-	    break;
-	  case FMT_NULL:
-	    while (finish && !(status || int_flag ||
-			       (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
-	    break;
-	}
-    if (display && st_p->posttable)
+	rqf_fullformat(st_p, textvar, all_rows);
+	break;
+      case FMT_VERTICAL:
+	do
+	    rqf_vertical(st_p, textvar);
+	while (all_rows && !(status || int_flag ||
+			     (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
+	break;
+      case FMT_DELIMITED:
+	do
+	    rqf_delimited(st_p, textvar);
+	while (all_rows && !(status || int_flag ||
+			     (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
+	break;
+      case FMT_NULL:
+	while (all_rows && !(status || int_flag ||
+			     (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
+	break;
+    }
+    if (display && st_p->posttable && !(st_p->options & SO_TABLEOPEN))
 	rqf_addstring(textvar, st_p->posttable, NULL);
 allrows_end:
     rqf_notehtml(textvar, start);
@@ -809,7 +839,7 @@ static void rqf_oneperline(fgw_stmttype *st_p, fgw_loc_t *textvar,
 /*
 **  full format mode
 */
-static void rqf_fullformat(fgw_stmttype *st_p, fgw_loc_t *textvar, int finish)
+static void rqf_fullformat(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows)
 {
     exprstack_t *e;
     char *p, *q;
@@ -841,12 +871,17 @@ static void rqf_fullformat(fgw_stmttype *st_p, fgw_loc_t *textvar, int finish)
 */
 	if (!st_p->formats || st_p->format>=st_p->formats->entries)
 	{
-	    if (st_p->postrow)
+	    if (!all_rows && (st_p->options & SO_TABLEOPEN))
+	    {
+		rqf_addstring(textvar, st_p->prefield, NULL);
+		st_p->options|=SO_ROWOPEN;
+	    }
+	    else if (st_p->postrow)
 		rqf_addstring(textvar, st_p->postrow, NULL);
 	    else
 		rqf_addstring(textvar, "\n", NULL);
 	    rqf_flush(textvar, 0);
-	    if (finish)
+	    if (all_rows)
 		st_p->format=0;
 	    else
 		return;

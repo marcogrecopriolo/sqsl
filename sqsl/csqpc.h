@@ -119,6 +119,7 @@ typedef struct controlstack
 #define F_NONE		0
 #define F_PRE		1
 #define F_TABLE		2
+#define F_CELL		3
 
 /*
 ** control stack flags

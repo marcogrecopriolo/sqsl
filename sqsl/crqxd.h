@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
-	Current release: Jun 20
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -198,6 +198,8 @@ typedef struct fgw_stmt
 
 #define SO_LATE_DESCRIBE	0x00008000	/* describe is only available after fetching a row */
 #define SO_PRIMED		0x00010000	/* cursor opened, describe available, skip fetching row */
+#define SO_TABLEOPEN		0x00020000	/* FOREACH has emitted an opening table tag */
+#define SO_ROWOPEN		0x00040000	/* FOREACH has opened the cell for its body */
 
 #define SO_ALLOCD		0x10000000	/* placehoders allocated */
 #define SO_BOUND		0x20000000	/* placeholders bound */
