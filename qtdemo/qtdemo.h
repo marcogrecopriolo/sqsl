@@ -5,7 +5,7 @@
         Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
         Initial release: Aug 21
-        Current release: Nov 26
+        Current release: Dec 26
 
         This library is free software; you can redistribute it and/or
         modify it under the terms of the GNU Lesser General Public
@@ -72,6 +72,7 @@ public:
     void applyHtmlWrapper(const HtmlWrapper &wrapper);
 
 protected:
+    void keyPressEvent(QKeyEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void scrollContentsBy(int dx, int dy) override;
 

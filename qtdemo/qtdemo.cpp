@@ -5,7 +5,7 @@
         Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
         Initial release: Aug 2021
-        Current release: Nov 2026
+        Current release: Dec 2026
 
         This library is free software; you can redistribute it and/or
         modify it under the terms of the GNU Lesser General Public
@@ -35,6 +35,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFontDatabase>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
 #include <QPlainTextEdit>
@@ -56,6 +57,47 @@
 #define COLOUR_LINES Qt::darkGray
 #define COLOUR_FONT Qt::black
 #define SQSL_WIDTH 80
+
+constexpr const char *DEFAULT_HTML_HEADER = R"(<!DOCTYPE HTML>
+<HTML>
+<HEAD>
+<META CHARSET="utf-8">
+<META NAME="generator" CONTENT="generated with sqsl">
+<STYLE>
+body {
+    margin: 16px;
+    background-color: #ffffff;
+    color: #243041;
+    font-family: sans-serif;
+    font-size: 10pt;
+}
+table {
+    margin: 8px 0 12px;
+    border: 1px solid #b4c0cc;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 5px 9px;
+    border: 1px solid #d8e0e8;
+    white-space: nowrap;
+}
+th {
+    background-color: #eaf0f6;
+    color: #243b53;
+}
+pre {
+    margin: 6px 0;
+    font-family: monospace;
+    font-size: 10pt;
+    white-space: pre;
+}
+</STYLE>
+</HEAD>
+<BODY>
+)";
+
+
+constexpr const char *DEFAULT_HTML_FOOTER = "\n</BODY>\n</HTML>\n";
 
 #define SQSL_FLAGS K_verbose|K_dml|K_noconf|K_preserve
 #define ERRMSGSZ 256
@@ -109,12 +151,8 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     // set up UI elements
     ui->setupUi(this);
 
-    htmlWrapper.header = settings.value("html/header", QStringLiteral(
-        "<!DOCTYPE HTML>\n<HTML>\n<HEAD>\n"
-        "<META CHARSET=\"utf-8\">\n"
-        "<META NAME=\"generator\" CONTENT=\"generated with sqsl\">\n"
-        "<STYLE>\n</STYLE>\n</HEAD>\n<BODY>\n")).toString();
-    htmlWrapper.footer = settings.value("html/footer", QStringLiteral("\n</BODY>\n</HTML>\n")).toString();
+    htmlWrapper.header = settings.value("html/header", QString::fromUtf8(DEFAULT_HTML_HEADER)).toString();
+    htmlWrapper.footer = settings.value("html/footer", QString::fromUtf8(DEFAULT_HTML_FOOTER)).toString();
     const bool htmlEnabled = settings.value("html/enabled", false).toBool();
 
     setAcceptDrops(true);
@@ -665,6 +703,8 @@ const QString &codeEditor::htmlSource() const {
 void codeEditor::setOutput(const QString &output, bool html, const HtmlWrapper &wrapper) {
     htmlBody = html ? output : QString();
     htmlDocument.clear();
+    document()->setDefaultFont(isHtml() ? font()
+        : QFontDatabase::systemFont(QFontDatabase::FixedFont));
     if (isHtml()) {
         applyHtmlWrapper(wrapper);
     } else {
@@ -719,6 +759,18 @@ void codeEditor::updateLineNumberAreaWidth() {
     QRect cr = contentsRect();
     lineNumbers->setGeometry(QRect(cr.left(), cr.top(), width, cr.height()));
     lineNumbers->update();
+}
+
+void codeEditor::keyPressEvent(QKeyEvent *event) {
+    const auto modifiers = event->modifiers() & ~Qt::KeyboardModifiers(Qt::KeypadModifier);
+    if (isScript() && !isReadOnly() &&
+        (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) &&
+        (modifiers == Qt::ControlModifier || modifiers == Qt::ShiftModifier ||
+         (modifiers == Qt::MetaModifier && event->matches(QKeySequence::InsertLineSeparator)))) {
+        // Map Control, Meta and Shift Enter to Enter so that line numbers are handled correctly
+        event->setModifiers(event->modifiers() & Qt::KeypadModifier);
+    }
+    QTextEdit::keyPressEvent(event);
 }
 
 void codeEditor::resizeEvent(QResizeEvent *e) {
