@@ -108,7 +108,7 @@ function parse_options()
     let vars=null
     locate rcscript in memory
     let rcscript=null
-    let r=sql_execute2(rcscript, 0, flags, w, vars, txtvar)
+    let r=sql_execute2(rcscript, 0, flags, WIDTH_UNSET, vars, txtvar)
     call asc_free(txtvar)
     if (r)
     then
@@ -131,10 +131,17 @@ function parse_options()
 	    exit while
 	  when (opt="-w") and (w is null) and (i<num_args())
 	    let i=i+1
-	    let w=str2int(arg_val(i))
-	    if (w is null)
+	    let opt=arg_val(i)
+	    if (upshift(opt)="NULL")
 	    then
-		call print_usage()
+		let w=-WIDTH_DEFAULT
+	    else
+		let w=str2int(opt)
+		if (opt is null) or (length(opt)=0) or (w is null) or
+		   ((w!=WIDTH_NOWRAP) and (w<WIDTH_MIN)) or (w>WIDTH_MAX)
+		then
+		    call print_usage()
+		end if
 	    end if
 	  when (opt="-H") and not (bwand(flags, K_html))
 		let flags=flags+K_html
@@ -171,6 +178,11 @@ function parse_options()
 	end case
 	let i=i+1
     end while
+    if (w<0) and not (bwand(flags, K_html))
+    then
+	display "-w NULL requires -H"
+	call print_usage()
+    end if
 #
 # set command line arguments from here on
 #
@@ -184,10 +196,10 @@ function parse_options()
 	let cnt=cnt+1
 	let i=i+1
     end while
-    if (inf is null) and (w or bwand(flags, K_html))
+    if (w is null)
     then
-	let inf="-"
-    end if 
+	let w=WIDTH_DEFAULT
+    end if
 #
 # complete ARGV, ARGC initialization
 #
@@ -242,10 +254,6 @@ function parse_options()
 #
 # initialize input stream
 #
-    if (w is null)
-    then
-	let w=78
-    end if
     if (inf="-")
     then
 	let fdi=stdfd_open(0)
@@ -262,7 +270,7 @@ function parse_options()
 	end if
     end if
 #
-#  execue the script
+#  execute the script
 #
     locate query in memory
     call fd_blobread(fdi, query)
@@ -284,12 +292,12 @@ end function
 # display usage
 #
 function print_usage()
-    define usage	char(80)
+    define usage	char(100)
 
     display "Usage:"
     display ""
     let usage=arg_val(0),
-	      " [-V |[-H] [-w width] [-N] [-D var=expr...] [filename [arg...]]]"
+	      " [-V |[-H] [-w width|NULL] [-N] [-D var=expr...] [filename [arg...]]]"
     display usage
     exit program(128)
 end function

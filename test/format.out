@@ -19,3 +19,103 @@ display 0, 1.1, "a|" format full "%-4i %6.3e %-10s"
 0    1.100e+00 a|        
 display 0, 1.1, "a|" format full "[&&&&] [###.##] b%sb"
 0000   1.10 ba|b
+HTML output
+<TABLE BORDER>
+<TR>
+<TH VALIGN=baseline ALIGN=center NOWRAP>
+A</TH>
+<TH VALIGN=baseline ALIGN=center NOWRAP>
+B</TH>
+</TR>
+<TR>
+<TD VALIGN=baseline ALIGN=center>
+a</TD>
+<TD VALIGN=baseline ALIGN=center>
+1</TD>
+</TR>
+</TABLE>
+<PRE>
+12345 6789
+0
+</PRE>
+<PRE>
+12345 67890
+</PRE>
+TABLE foreach with repeat headers
+<TABLE BORDER>
+<TR>
+<TH VALIGN=baseline ALIGN=center NOWRAP>
+A</TH>
+<TH VALIGN=baseline ALIGN=center NOWRAP>
+B</TH>
+</TR>
+<TR>
+<TD VALIGN=baseline ALIGN=center>
+a</TD>
+<TD VALIGN=baseline ALIGN=center>
+ 1</TD>
+</TR>
+<TR>
+<TH VALIGN=baseline ALIGN=center NOWRAP>
+A</TH>
+<TH VALIGN=baseline ALIGN=center NOWRAP>
+B</TH>
+</TR>
+<TR>
+<TD VALIGN=baseline ALIGN=center>
+b</TD>
+<TD VALIGN=baseline ALIGN=center>
+ 2</TD>
+</TR>
+</TABLE>
+TABLE foreach with PRE body
+<TABLE BORDER>
+<TR>
+<TH VALIGN=baseline ALIGN=center NOWRAP>
+A</TH>
+<TH VALIGN=baseline ALIGN=center NOWRAP>
+B</TH>
+</TR>
+<TR>
+<TD VALIGN=baseline ALIGN=center>
+a</TD>
+<TD VALIGN=baseline ALIGN=center>
+ 1</TD>
+<TD VALIGN=baseline ALIGN=center>
+<PRE>
+x
+</PRE>
+</TD>
+</TR>
+<TR>
+<TD VALIGN=baseline ALIGN=center>
+b</TD>
+<TD VALIGN=baseline ALIGN=center>
+ 2</TD>
+<TD VALIGN=baseline ALIGN=center>
+<PRE>
+x
+</PRE>
+</TD>
+</TR>
+</TABLE>
+PRE foreach with TABLE body
+<PRE>
+A B
+a 1
+</PRE>
+<TABLE BORDER>
+<TR>
+<TD VALIGN=baseline ALIGN=center>
+x</TD>
+</TR>
+</TABLE>
+<PRE>
+b 2
+</PRE>
+<TABLE BORDER>
+<TR>
+<TD VALIGN=baseline ALIGN=center>
+x</TD>
+</TR>
+</TABLE>

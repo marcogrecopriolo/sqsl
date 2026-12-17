@@ -118,6 +118,7 @@ run "cat inputsource.res";
 { output format }
 display "html";
 output format html;
+output width 0;
 display "1", "2", "3";
 output format plain;
 display "and back to plain";

@@ -36,6 +36,7 @@
 #include "coslc.h"
 #include "ctypc.h"
 #include "crqfc.h"
+#include "csqhc.h"
 #include "csqpc.h"
 #include "csqrc.h"
 #include "crxuc.h"
@@ -139,8 +140,6 @@ void rqf_setformat(fgw_stmttype *st_p, char *f)
 {
     char *p, *q, *s, *t, *e;
     int l, et;
-    int explicit; /* true if all columns have an explicit field delimiter */
-    int html;	  /* true if there's no explicit formatting */
     int field, fieldlen;
     int fieldpos, templen;
     int nulldel, partcnt;
@@ -148,11 +147,10 @@ void rqf_setformat(fgw_stmttype *st_p, char *f)
 
 /*
 **  Overall goal is to have a UNKHLEN length for headers whose field size
-**  cannot be readily recognised. DO_MOD to avoid problems (?) with %
+**  cannot be readily recognised.
 */
 #define SET_HEADER_SIZE(arg1, arg2) \
 	arg1=(arg1==UNKHLEN||arg2==UNKHLEN)? UNKHLEN: arg1+arg2
-#define DO_MOD(arg1, arg2) (arg1==UNKHLEN)? 0: arg1 % arg2
 
     if (f==NULL ||
 	st_p==NULL)
@@ -167,14 +165,8 @@ void rqf_setformat(fgw_stmttype *st_p, char *f)
     fieldlen=0;
     fieldpos=0;
     implicit=0;
-    explicit=1;
     nulldel=0;
     partcnt=0;
-/*
-**  there's a couple of places where we should set html and we don't
-**  truth is, it either doesn't break the logic, or it isn't really necessary
-*/
-    html=1;
     haveheader=st_p->headers? st_p->headers->entries: 0;
     while (t=strpbrk(s, "|%\\\n\t["))
     {
@@ -186,7 +178,6 @@ void rqf_setformat(fgw_stmttype *st_p, char *f)
 	    {
 		strncpy(p, s, l);
 		*(p+l)=0;
-		html=html && (strspn(p, " ")==l);
 		st_p->formats->fmt[st_p->formats->entries-1].etype=FLD_STRING;
 		SET_HEADER_SIZE(fieldlen, l);
 	    }
@@ -209,14 +200,19 @@ void rqf_setformat(fgw_stmttype *st_p, char *f)
 **  a real TAB
 */
 	  case '\t':
-	    html=0;
 	    if (!rqf_fmtadd(&st_p->formats, NULL))
 	    {
 		status=RC_NOMEM;
 		return;
 	    }
 	    st_p->formats->fmt[st_p->formats->entries-1].etype=FLD_TAB;
-	    l=DO_MOD((fieldlen+fieldpos), st_p->width);
+	    l=0;
+	    if (fieldlen!=UNKHLEN)
+	    {
+		l=fieldlen+fieldpos;
+		if (st_p->width>0)
+		    l%=st_p->width;
+	    }
 	    SET_HEADER_SIZE(fieldlen, 8*(1+l/8));
 	    s=++t;
 	    break;
@@ -225,7 +221,6 @@ void rqf_setformat(fgw_stmttype *st_p, char *f)
 */
 	  case '\n':
 TOKEN_n:
-	    html=0;
 	    if (!rqf_fmtadd(&st_p->formats, NULL))
 	    {
 		status=RC_NOMEM;
@@ -235,8 +230,13 @@ TOKEN_n:
 **  for NL we just pretend the current line is filled with blanks
 */
 	    st_p->formats->fmt[st_p->formats->entries-1].etype=FLD_NL;
-	    l=DO_MOD((fieldlen+fieldpos), st_p->width);
-	    SET_HEADER_SIZE(fieldlen, st_p->width-l);
+	    if (st_p->width>0 && fieldlen!=UNKHLEN)
+	    {
+		l=(fieldlen+fieldpos) % st_p->width;
+		SET_HEADER_SIZE(fieldlen, st_p->width-l);
+	    }
+	    else
+		fieldlen=UNKHLEN;
 	    s=++t;
 	    break;
 /*
@@ -352,7 +352,6 @@ TOKEN_n:
 */
 	    if (*t=='|' || (et!=FLD_STRING && implicit>1))
 	    {
-		explicit=explicit && (*t=='|');
 /*
 ** if explicit fields, then the implicit count starts from 0
 ** otherwise, we are about to put a field, so implicit is one already
@@ -374,7 +373,7 @@ TOKEN_n:
 */
 		partcnt=0;
 		nulldel=0;
-		if (fieldlen+fieldpos>st_p->width)
+		if (st_p->width>0 && fieldlen+fieldpos>st_p->width)
 		    fieldpos=(fieldlen+fieldpos) % st_p->width;
 		else if  (fieldlen!=UNKHLEN)
 		    fieldpos=fieldlen;
@@ -439,8 +438,6 @@ TOKEN_n:
 */
     if (haveheader && fieldlen)
 	st_p->headers->fmt[field].esize=fieldlen;
-    if (explicit || html)
-	st_p->options|=SO_TABULAR;
 }
 
 /*
@@ -502,18 +499,41 @@ void rqf_setwidth(fgw_stmttype *st_p, int w)
 {
     if (st_p==NULL)
 	return;
-    if (w<MINWIDTH)
-	st_p->width=MINWIDTH;
-    else if (w>MAXWIDTH)
-	st_p->width=MAXWIDTH;
+    if (w>0 && w<WIDTH_MIN)
+	st_p->width=WIDTH_MIN;
+    else if (w>WIDTH_FORMAT_MAX)
+	st_p->width=WIDTH_FORMAT_MAX;
     else
 	st_p->width=w;
 }
 
-static void rqf_notehtml(fgw_loc_t *textvar, int start)
+/*
+**  Open the FOREACH body cell when display output starts.
+*/
+static void rqf_beginoutput(fgw_loc_t *textvar)
 {
-    if (ofd==FD_TOBLOB && textvar->loc_size>start && pstate &&
-        (pstate->flags & PF_ISHTML) && pstate->execinfo)
+    int i;
+    controlstack_t *c;
+
+    if (!pstate || textvar!=pstate->txtvar)
+	return;
+    for (i=pstate->control.count; i>0; i--)
+    {
+	c=(controlstack_t *) pstate->control.stack+i-1;
+	if (c->stmt_type==T_FOREACH && c->curr_fd==ofd && c->stmt &&
+	    (c->stmt->options & SO_ROWOPEN))
+	{
+	    if (!c->stmt->postrow)
+	    {
+		rqf_addstring(textvar, c->stmt->prefield, NULL);
+		if (status)
+		    return;
+		c->stmt->postrow=H_FULLPOSTFIELD H_FULLPOSTROW;
+	    }
+	    break;
+	}
+    }
+    if (ofd==FD_TOBLOB && (pstate->flags & PF_ISHTML) && pstate->execinfo)
 	pstate->execinfo->html=1;
 }
 
@@ -526,8 +546,8 @@ void rqf_closetable(fgw_stmttype *st_p, fgw_loc_t *textvar)
 	return;
     if (st_p->options & SO_ROWOPEN)
     {
-	rqf_addstring(textvar, st_p->postfield, NULL);
-	rqf_addstring(textvar, st_p->postrow, NULL);
+	rqf_addstring(textvar, st_p->postrow? st_p->postrow: H_FULLPOSTROW, NULL);
+	st_p->postrow=H_FULLPOSTROW;
     }
     rqf_addstring(textvar, st_p->posttable, NULL);
     st_p->options&=~(SO_ROWOPEN|SO_TABLEOPEN);
@@ -537,10 +557,9 @@ void rqf_closetable(fgw_stmttype *st_p, fgw_loc_t *textvar)
 /*
 **  outputs all rows of a statement or the next row in a FOREACH
 */
-void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows)
+void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows, int headers)
 {
     int display, table_open;
-    int start=textvar->loc_size;
 
     if (st_p==NULL)
     {
@@ -557,15 +576,19 @@ void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows)
     if (st_p->options & SO_ROWOPEN)
     {
 	if (display)
-	{
-	    rqf_addstring(textvar, st_p->postfield, NULL);
-	    rqf_addstring(textvar, st_p->postrow, NULL);
-	}
+	    rqf_addstring(textvar, st_p->postrow? st_p->postrow: H_FULLPOSTROW, NULL);
+	st_p->postrow=H_FULLPOSTROW;
 	st_p->options&=~SO_ROWOPEN;
     }
     rqx_nextrow(st_p);
     if (int_flag || (status=st_p->ca->sqlcode))
 	goto allrows_end;
+    if (display)
+    {
+	rqf_beginoutput(textvar);
+	if (status)
+	    goto allrows_end;
+    }
     if (display && st_p->pretable && !table_open)
     {
 	rqf_addstring(textvar, st_p->pretable, NULL);
@@ -582,7 +605,7 @@ void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows)
 			     (rqx_nextrow(st_p), status=st_p->ca->sqlcode)));
 	break;
       case FMT_FULL:
-	if (!table_open)
+	if (headers)
 	    rqf_ffheaders(st_p, textvar);
 	rqf_fullformat(st_p, textvar, all_rows);
 	break;
@@ -606,7 +629,6 @@ void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows)
     if (display && st_p->posttable && !(st_p->options & SO_TABLEOPEN))
 	rqf_addstring(textvar, st_p->posttable, NULL);
 allrows_end:
-    rqf_notehtml(textvar, start);
     if (st_p->field>fieldcount && st_p->countfields)
 	fieldcount=st_p->field;
 }
@@ -619,9 +641,11 @@ void rqf_display(fgw_stmttype *st_p, fgw_loc_t *textvar, exprstack_t *e,
 {
     char *f, b[MAXNUMLEN];
     int r;
-    int start=textvar->loc_size;
 
     if (st_p==NULL)
+	return;
+    rqf_beginoutput(textvar);
+    if (status)
 	return;
     if (st_p->pretable)
 	rqf_addstring(textvar, st_p->pretable, NULL);
@@ -637,7 +661,7 @@ void rqf_display(fgw_stmttype *st_p, fgw_loc_t *textvar, exprstack_t *e,
 	for (; c; e++, c--)
 	{
 	    f=rqf_tostring(e, (char *) &b, NULL);
-	    if (((st_p->field? rqf_charlen(textvar,
+	    if (st_p->width<=0 || ((st_p->field? rqf_charlen(textvar,
 					   fgw_text(textvar)->nolines)+1: 0)+
 		 fgw_strlen(f))<=st_p->width)
 	    {
@@ -689,7 +713,6 @@ void rqf_display(fgw_stmttype *st_p, fgw_loc_t *textvar, exprstack_t *e,
 	rqf_addstring(textvar, st_p->posttable, NULL);
     if (st_p->field>fieldcount && st_p->countfields)
 	fieldcount=st_p->field;
-    rqf_notehtml(textvar, start);
     rqf_flush(textvar, 0);
 }
 
@@ -852,7 +875,7 @@ static void rqf_fullformat(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows)
     do
     {
 	st_p->field=0;
-	if (!st_p->formats && st_p->prerow && !st_p->format)
+	if (st_p->prerow)
 	    rqf_addstring(textvar, st_p->prerow, NULL);
 /*
 **  format all fields
@@ -869,12 +892,12 @@ static void rqf_fullformat(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows)
 /*
 **  are we through with this format?
 */
-	if (!st_p->formats || st_p->format>=st_p->formats->entries)
+	if (st_p->prerow || !st_p->formats || st_p->format>=st_p->formats->entries)
 	{
 	    if (!all_rows && (st_p->options & SO_TABLEOPEN))
 	    {
-		rqf_addstring(textvar, st_p->prefield, NULL);
 		st_p->options|=SO_ROWOPEN;
+		st_p->postrow=NULL;
 	    }
 	    else if (st_p->postrow)
 		rqf_addstring(textvar, st_p->postrow, NULL);
@@ -905,7 +928,7 @@ static void rqf_brief(fgw_stmttype *st_p, fgw_loc_t *textvar)
     {
 	f=rqf_tostring(e, (char *) &b, NULL);
 	l=fgw_strlen(f);
-	if (ll+l>ml)
+	if (st_p->width>0 && ll+l>ml)
 	   break;
 	if (ml!=st_p->width)
 	    rqf_addstring(textvar, ",", NULL);
@@ -960,6 +983,8 @@ static void rqf_format(fgw_loc_t *t, exprstack_t *e, fgw_stmttype *st_p, int ro)
     fgw_fmtentry *fmt;
     void (*addstring)()=st_p->del[0]? rqf_addstringdel: rqf_addstring;
 
+    if (st_p->width>0 && ro>=st_p->width)
+	ro=0;
     nl=0;
     do
     {
@@ -1159,7 +1184,7 @@ static int rqf_rightmargin(fgw_loc_t *t, int r, int rl, int ro)
     int i, j, l;
     char *pd, *ps;
 
-    if (r>fgw_text(t)->nolines || !fgw_text(t)->nolines)
+    if (rl<=0 || r>fgw_text(t)->nolines || !fgw_text(t)->nolines)
 	return 0;
     if ((l=rqf_charlen(t, r))>rl)
     {
@@ -1216,7 +1241,7 @@ static int rqf_leftmargin(fgw_loc_t *t, int r, int rl, int ro)
     if (r>fgw_text(t)->nolines || !fgw_text(t)->nolines)
 	return 0;
     l=rqf_charlen(t, r);
-    if (l+ro>rl)
+    if (rl>0 && l+ro>rl)
     {
 	nl=rl;
 	i=1;

@@ -40,6 +40,7 @@
 #define H_FULLPOSTHEA "</TH>\n"
 #define H_FULLFIELD "<TD VALIGN=baseline ALIGN=center>\n"
 #define H_FULLPOSTFIELD "</TD>\n"
+#define H_FULLPOSTROW "</TR>\n"
 
 #define H_FULLTABLE "<TR><TD COLSPAN=%i><PRE>\n"
 #define H_FULLPOSTTABLE "</PRE></TD></TR>\n"

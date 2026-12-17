@@ -257,7 +257,7 @@ fgw_fdesc	*fd;		/* output statements */
 %nonassoc ERROR LOG STOP DEFAULT PLAIN HTML RETURNING
 %nonassoc IN AGGREGATE AUTOCOMMIT INTO USING FORMAT PATTERN
 %nonassoc EXTRACTOR FROM TO BY DELIMITER
-%nonassoc BRIEF VERTICAL FULL DELIMITED REGEXP HEADERS
+%nonassoc BRIEF VERTICAL FULL DELIMITED REGEXP HEADERS REPEAT
 %nonassoc TEMP SCRATCH EXTERNAL
 %nonassoc SPLIT COUNT COLUMN PICTURE CASE WHEN IS NULLVALUE
 %nonassoc BETWEEN MATCHES LIKE ESCAPE
@@ -1557,17 +1557,17 @@ using:	  _empty_
 			}
 ;
 /*
+** output width selects the HTML wrapper.
+** the format clause controls how values are displayed within it.
+**
 ** reminder: at the end of the format evaluation pstate->pcode must be untouched!
 */
 format:  _empty_	{
-			    pstate->ssp->stmt->options|=SO_TABULAR;
 			    memset(&$$, 0, sizeof(pcode_t));
 			}
 	| FORMAT ftype	{
 			    markend_sql($<tstart>1);
 			    pstate->ssp->stmt->width=pstate->width;
-			    if (!$2.pcodehead)
-				pstate->ssp->stmt->options|=SO_TABULAR;
 			    memcpy(&$$, &$2, sizeof(pcode_t));
 			}
 ;
@@ -1612,6 +1612,11 @@ headers:  _empty_	{
 			    i->func=rxo_emptylist;
 			}
 	| HEADERS t_elstc
+	| REPEAT HEADERS t_elstc {
+			    if (pstate->ssp->stmt->fmt_type!=FMT_FULL)
+				FAIL(RC_NOFMT)
+			    pstate->ssp->stmt->options|=SO_REPEATHEADERS;
+			}
 ;
 pattern:  patcl		{
 			    instruction_t *i;
@@ -3072,6 +3077,7 @@ static tokenlist_t tokenlist[]=
     "delimited", NULL, DELIMITED, 0, 0, NULL,
     "regexp", NULL, REGEXP, 0, 0, NULL,
     "headers", NULL, HEADERS, 0, 0, NULL,
+    "repeat", NULL, REPEAT, 0, 0, NULL,
     "pattern", NULL, PATTERN, 0, 0, NULL,
     "extractor", NULL, EXTRACTOR, 0, 0, NULL,
     "from", NULL, FROM, 0, 0, NULL,

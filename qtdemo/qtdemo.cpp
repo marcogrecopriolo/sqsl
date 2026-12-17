@@ -44,6 +44,7 @@
 #include <QScrollBar>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QVariant>
 #include <QVBoxLayout>
 
 #ifdef NT
@@ -56,7 +57,6 @@
 #define COLOUR_HILITE (QColor(Qt::lightGray).lighter(120))
 #define COLOUR_LINES Qt::darkGray
 #define COLOUR_FONT Qt::black
-#define SQSL_WIDTH 80
 
 constexpr const char *DEFAULT_HTML_HEADER = R"(<!DOCTYPE HTML>
 <HTML>
@@ -142,7 +142,6 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     env.txtvar.loc_loctype=LOCMEMORY;
     env.txtvar.loc_indicator=-1;
     runningTab = NULL;
-    env.width = SQSL_WIDTH;
 
     const QString savedTheme = settings.value("theme").toString();
     if (!savedTheme.isEmpty())
@@ -196,10 +195,6 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     fileMenu->addSeparator();
     runMenuAction = addMenuAction(fileMenu, "Run", QKeySequence(KEY_MODIFIER | Qt::Key_R), this, &mainWindow::execute);
     stopMenuAction = addMenuAction(fileMenu, "Stop", QKeySequence(KEY_MODIFIER | Qt::Key_Delete), this, &mainWindow::cancel);
-    htmlAction = fileMenu->addAction("HTML");
-    htmlAction->setCheckable(true);
-    htmlAction->setChecked(htmlEnabled);
-    htmlAction->setToolTip("Start scripts in HTML output mode");
     fileMenu->addSeparator();
     addMenuAction(fileMenu, "Exit", QKeySequence(KEY_MODIFIER | Qt::Key_Q), this, &mainWindow::closeWindow);
 
@@ -209,6 +204,37 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     addMenuAction(editMenu, "Undo", Qt::CTRL | Qt::Key_U, this, &mainWindow::slotUndo);
     addMenuAction(editMenu, "Select All", Qt::CTRL | Qt::Key_A, this, &mainWindow::slotSelectAll);
     editMenu->addSeparator();
+    htmlAction = editMenu->addAction("HTML");
+    htmlAction->setCheckable(true);
+    htmlAction->setChecked(htmlEnabled);
+    htmlAction->setToolTip("Start scripts in HTML output mode");
+
+    QMenu *widthMenu = editMenu->addMenu("Width");
+    QActionGroup *widthActions = new QActionGroup(widthMenu);
+    bool validWidth;
+    int savedWidth = settings.value("output/width", WIDTH_DEFAULT).toInt(&validWidth);
+    if (!validWidth)
+        savedWidth = WIDTH_DEFAULT;
+    const int widths[] = {WIDTH_DEFAULT, 132, WIDTH_NOWRAP};
+    for (int option : widths) {
+        QAction *action = widthMenu->addAction(option == WIDTH_NOWRAP
+            ? QStringLiteral("NOWRAP") : QString::number(option));
+        action->setData(option);
+        action->setCheckable(true);
+        widthActions->addAction(action);
+        const int tableWidth = option == WIDTH_NOWRAP ? WIDTH_TABULAR_ZERO : -option;
+        if (option == WIDTH_DEFAULT || savedWidth == option || savedWidth == tableWidth) {
+            nonTableWidthAction = action;
+            width = htmlEnabled && savedWidth == tableWidth ? tableWidth : option;
+        }
+    }
+    QAction *tableWidthAction = widthMenu->addAction("TABLE");
+    tableWidthAction->setCheckable(true);
+    widthActions->addAction(tableWidthAction);
+    tableWidthAction->setEnabled(htmlEnabled);
+    QAction *selectedWidthAction = width < 0 ? tableWidthAction : nonTableWidthAction;
+    selectedWidthAction->setChecked(true);
+
     addMenuAction(editMenu, "HTML Wrapper", QKeySequence(KEY_MODIFIER | Qt::Key_W), this, &mainWindow::editHtmlWrapper);
 
     QMenu *themeMenu = editMenu->addMenu("Theme");
@@ -250,8 +276,29 @@ mainWindow::mainWindow(fgw_loc_t *vars, char *inFile, QWidget *parent)
     htmlBarAction->setChecked(htmlEnabled);
     connect(htmlBarAction, &QAction::toggled, htmlAction, &QAction::setChecked);
     connect(htmlAction, &QAction::toggled, htmlBarAction, &QAction::setChecked);
-    connect(htmlAction, &QAction::toggled, this, [this](bool enabled) {
+    connect(htmlAction, &QAction::toggled, this, [this, tableWidthAction](bool enabled) {
+        if (!enabled && tableWidthAction->isChecked())
+            nonTableWidthAction->trigger();
+        tableWidthAction->setEnabled(enabled);
         settings.setValue("html/enabled", enabled);
+        syncSettings();
+    });
+    QToolButton *widthButton = new QToolButton;
+    widthButton->setText(selectedWidthAction->text());
+    widthButton->setToolTip("Output width");
+    widthButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    widthButton->setMenu(widthMenu);
+    widthButton->setPopupMode(QToolButton::InstantPopup);
+    ui->mainToolBar->addWidget(widthButton);
+    connect(widthActions, &QActionGroup::triggered, this, [this, tableWidthAction, widthButton](QAction *action) {
+        if (action != tableWidthAction) {
+            nonTableWidthAction = action;
+            width = action->data().toInt();
+        } else if (width >= 0) {
+            width = width == WIDTH_NOWRAP ? WIDTH_TABULAR_ZERO : -width;
+        }
+        widthButton->setText(action->text());
+        settings.setValue("output/width", width);
         syncSettings();
     });
     ui->mainToolBar->addSeparator();
@@ -483,8 +530,8 @@ void mainWindow::execute() {
     }
     tabs->setCurrentWidget(editor->results);
 
-    int flags = SQSL_FLAGS | (htmlAction->isChecked() ? K_html : K_plain);
-    executionThread = new runner(&env, editor->toPlainText().toUtf8(), flags);
+    int flags = SQSL_FLAGS | K_width | (htmlAction->isChecked() ? K_html : K_plain);
+    executionThread = new runner(&env, editor->toPlainText().toUtf8(), flags, width);
     connect(executionThread, &QThread::finished, this, &mainWindow::completeExecution);
     connect(executionThread, &runner::showStatus, this, [this](const QString &message) {
         ui->statusBar->showMessage(message);
@@ -626,7 +673,8 @@ void mainWindow::setTabToolTip() {
 
 // SQSL runner
 
-runner::runner(runnerenv_t *env, const QByteArray &query, int flags) : env(env), query(query), flags(flags) {
+runner::runner(runnerenv_t *env, const QByteArray &query, int flags, int width)
+    : env(env), query(query), flags(flags), width(width) {
 }
 
 bool runner::outputIsHtml() const {
@@ -635,7 +683,7 @@ bool runner::outputIsHtml() const {
 
 void runner::run() {
     emit runnerId((void *) pthread_self());
-    int r = fgw_sqlexec(query.data(), query.size(), 0, flags, env->width,
+    int r = fgw_sqlexec(query.data(), query.size(), 0, flags, width,
                         env->vars, &env->txtvar, &execinfo);
     if (r != 0) {
         char errmsg[ERRMSGSZ];
@@ -703,6 +751,7 @@ const QString &codeEditor::htmlSource() const {
 void codeEditor::setOutput(const QString &output, bool html, const HtmlWrapper &wrapper) {
     htmlBody = html ? output : QString();
     htmlDocument.clear();
+    setLineWrapMode(isHtml() ? QTextEdit::WidgetWidth : QTextEdit::NoWrap);
     document()->setDefaultFont(isHtml() ? font()
         : QFontDatabase::systemFont(QFontDatabase::FixedFont));
     if (isHtml()) {

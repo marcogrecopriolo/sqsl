@@ -247,6 +247,16 @@ typedef struct parserstate
 #define PF_INJECTION		    0x0010
 
 /*
+** output widths
+*/
+#define WIDTH_NOWRAP		    0
+#define WIDTH_TABULAR_ZERO	    (-1)	/* tabular output with a previous width of zero */
+#define WIDTH_UNSET		    (-2)
+#define WIDTH_DEFAULT		    80
+#define WIDTH_MIN		    10
+#define WIDTH_MAX		    1000
+
+/*
 ** special fds
 */
 #define FD_TOBLOB	((fgw_fdesc *) NULL)
@@ -265,6 +275,7 @@ typedef struct parserstate
 #define K_quit		 	    0x0080
 #define K_isbatch		    0x0100
 #define K_plain			    0x0200 /* start in plain text even if HTML was preserved */
+#define K_width			    0x0400 /* use the supplied width even if a width was preserved */
 
 /*
 ** query access

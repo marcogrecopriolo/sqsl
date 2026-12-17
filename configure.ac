@@ -20,7 +20,7 @@ dnl	You should have received a copy of the GNU Lesser General Public
 dnl	License along with this library; if not, write to the Free Software
 dnl	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
-AC_INIT(sqsl, 0.14)
+AC_INIT(sqsl, 0.15)
 AC_CONFIG_AUX_DIR(./utils)
 m4_include([m4/ax_have_qt.m4])
 AM_INIT_AUTOMAKE

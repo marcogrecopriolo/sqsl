@@ -103,7 +103,6 @@ private:
 };
 
 typedef struct runnerenv {
-    int width;
     fgw_loc_t *vars, txtvar;
 } runnerenv_t;
 
@@ -111,7 +110,7 @@ class runner: public QThread {
     Q_OBJECT
 
 public:
-    runner(runnerenv_t *env, const QByteArray &query, int flags);
+    runner(runnerenv_t *env, const QByteArray &query, int flags, int width);
     void run() override;
     bool outputIsHtml() const;
 
@@ -120,6 +119,7 @@ private:
     runnerenv_t *env;
     QByteArray query;
     int flags;
+    int width;
 
 signals:
     void showStatus(QString);
@@ -141,11 +141,13 @@ private:
     Ui::mainWindow *ui;
     QTabWidget* tabs;
     int untitledCount;
+    int width;
     QAction *runMenuAction;
     QAction *runBarAction;
     QAction *stopMenuAction;
     QAction *stopBarAction;
     QAction *htmlAction;
+    QAction *nonTableWidthAction;
     QSettings settings;
     HtmlWrapper htmlWrapper;
     QPointer<QDialog> htmlWrapperEditor;

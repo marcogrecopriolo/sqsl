@@ -25,6 +25,7 @@
 
 #include "coslc.h"
 #include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -444,6 +445,7 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
     int_flag=0;
     memset(&state, 0, sizeof(parserstate_t));
     memset(execinfo, 0, sizeof(execinfo_t));
+    state.width=WIDTH_UNSET;
     state.sighlr=fgw_sigint((void(*)(int)) rqx_sendbreak);
     state.execinfo=execinfo;
     state.errorinfo=&execinfo->errorinfo;
@@ -514,7 +516,7 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
 ** output width
 */
 	        e=fgw_hstget(vars, private, "width", &dummy);
-		if (e && e->type==CINTTYPE)
+		if (e && e->type==CINTTYPE && e->len>=0)
 		    state.width=*(int *) &(e->entry);
 /*
 ** and error log
@@ -549,8 +551,15 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
     if (state.touch==K_noconf || 
 	(state.touch==K_dml && state.expstate!=ES_VERBOSE))
 	state.touch=0;
-    if (state.width<MINWIDTH)
+    /* A tabular width must be safe to negate when switching to plain output. */
+    if ((state.width==WIDTH_UNSET || (flags & K_width)) && width>INT_MIN)
+    {
 	state.width=width;
+	if (state.width>0 && state.width<WIDTH_MIN)
+	    state.width=WIDTH_MIN;
+    }
+    if (!(state.flags & PF_ISHTML) && state.width<0 && state.width!=WIDTH_UNSET)
+	state.width=(state.width==WIDTH_TABULAR_ZERO)? WIDTH_NOWRAP: -state.width;
     state.def_fd=fgw_findfd(def_fd, 0);
     if (!state.curr_fd)
 	state.curr_fd=state.def_fd;
@@ -586,7 +595,8 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
 	    fgw_hstadd(vars, private, "stream", CINTTYPE, 0, (char *) &fd_id);
 	}
 	fgw_hstadd(vars, private, "html", CINTTYPE, 0, (char *) &dummy);
-	fgw_hstadd(vars, private, "width", CINTTYPE, 0, (char *) &state.width);
+	fgw_hstadd(vars, private, "width", CINTTYPE,
+		   (state.width==WIDTH_UNSET)? -1: 0, (char *) &state.width);
 	if (rqx_getconnection())
 	    fgw_hstadd(vars, private, "connection", CSTRINGTYPE, 0,
 		       (char *) rqx_getconnection());

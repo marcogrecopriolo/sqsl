@@ -46,8 +46,6 @@ extern void add_history(char *command);
 extern char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *w, int *is_html);
 
 #define ERRMSGSZ 256
-#define MIN_WIDTH 10
-#define DEF_WIDTH 80
 
 /*
  * the actual beast
@@ -81,8 +79,6 @@ int main(int argc, char **argv)
 	fprintf(stderr, "cannot register stdout: probable lack of memory\n");
 	exit(1);
     }
-    if (width < MIN_WIDTH)
-	width=DEF_WIDTH;
 /*
  * ignoring SIGINT should work on NT too
  */
@@ -148,7 +144,7 @@ int main(int argc, char **argv)
  */
 		else
 		{
-		    if ((r=fgw_sqlexec(bp, strlen(bp), ofd, flags, width,
+		    if ((r=fgw_sqlexec(bp, strlen(bp), ofd, flags, WIDTH_DEFAULT,
 					&vars, &txtvar, &execinfo))==RC_QUIT) {
 			fgw_sqlrelease(&vars);
 			exit(0);

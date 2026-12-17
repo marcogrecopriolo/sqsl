@@ -28,9 +28,6 @@
 #include "csqpc.h"
 
 #define ERRMSGSZ 256
-#define MIN_WIDTH 10
-#define MAX_WIDTH 1000
-#define DEF_WIDTH 80
 
 /*
  * usage output
@@ -38,7 +35,7 @@
 static void usage(char *argv)
 {
     printf("Usage:\n\n");
-    printf("%s [-V|[-H][-N] [-w width] [-D var=expr...] [file arg...]]]\n", argv);
+    printf("%s [-V|[-H][-N] [-w width|NULL] [-D var=expr...] [file arg...]]]\n", argv);
     exit(0);
 }
 
@@ -77,7 +74,7 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *w, int *is_html)
     int cnt=1;
     int dorc=1;
     int flags=K_isbatch|K_verbose|K_dml|K_noconf|K_preserve;
-    int width=0;
+    int width=WIDTH_DEFAULT;
     int r;
 
     memset(vars, 0, sizeof(fgw_loc_t));
@@ -89,7 +86,7 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *w, int *is_html)
     memset(&q, 0, sizeof(q));
     q.loc_loctype=LOCMEMORY;
     q.loc_indicator=-1;
-    r=fgw_sqlexec(" ", 1, 0, flags, width, vars, &txtvar, &execinfo);
+    r=fgw_sqlexec(" ", 1, 0, flags, WIDTH_UNSET, vars, &txtvar, &execinfo);
     fgw_freetext(&txtvar);
     if (r)
     {
@@ -133,11 +130,16 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *w, int *is_html)
 		flags|=K_html;
 		break;
 	      case 'w':
+		if (!fgw_strcasecmp(optarg, "NULL"))
+		{
+		    width=-WIDTH_DEFAULT;
+		    break;
+		}
 		errno = 0;
 		long value = strtol(optarg, &end, 10);
 
-		if (errno == ERANGE || end == optarg || (*end != '\0'  && *end != ' ') ||
-		    value < MIN_WIDTH || value > MAX_WIDTH)
+		if (errno == ERANGE || end == optarg || end[strspn(end, " \t")] ||
+		    (value != WIDTH_NOWRAP && value < WIDTH_MIN) || value > WIDTH_MAX)
 		{
 		    usage(argv[0]);
 		    exit(1);
@@ -147,11 +149,11 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *w, int *is_html)
 	      default:
 		usage(argv[0]);
 	    }
-/*
- * make sure that we have a good default width
- */
-	if (width < MIN_WIDTH)
-	    width = DEF_WIDTH;
+	if (width<0 && !(flags & K_html))
+	{
+	    fprintf(stderr, "-w NULL requires -H\n");
+	    exit(1);
+	}
 /*
  * from here on pupulate ARGV
  */

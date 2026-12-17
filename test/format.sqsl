@@ -31,3 +31,59 @@ display 0, 1.1, "a|" format full "%-4i %6.3e %-10s";
 display 'display 0, 1.1, "a|" format full "[&&&&] [###.##] b%sb"';
 display 0, 1.1, "a|" format full "[&&&&] [###.##] b%sb";
 
+{ HTML table, wrapped PRE and unwrapped PRE }
+
+display "HTML output";
+output format html;
+output width null;
+display "a", "1" format full "%1s|%1s" headers "A", "B";
+output width 10;
+display "12345", "67890" format full;
+output width 0;
+display "12345", "67890" format full;
+output format plain;
+
+{ input for FOREACH }
+
+output to "format-rows.res";
+display "a", "1" format delimited by "|";
+display "b", "2" format delimited by "|";
+output to "format-body.res";
+display "x" format delimited by "|";
+append to default;
+
+{ TABLE with repeated headers and an empty body }
+
+display "TABLE foreach with repeat headers";
+output format html;
+output width null;
+foreach input from "format-rows.res" pattern delimited by "|"
+    format full repeat headers "A", "B";
+done;
+output format plain;
+
+{ TABLE containing PRE }
+
+display "TABLE foreach with PRE body";
+output format html;
+output width null;
+foreach input from "format-rows.res" pattern delimited by "|"
+    format full headers "A", "B";
+    output width 80;
+    foreach input from "format-body.res" pattern delimited by "|" format full;
+    done;
+done;
+output format plain;
+
+{ PRE followed by TABLE }
+
+display "PRE foreach with TABLE body";
+output format html;
+output width 80;
+foreach input from "format-rows.res" pattern delimited by "|"
+    format full "%1s %1s" headers "A", "B";
+    output width null;
+    foreach input from "format-body.res" pattern delimited by "|" format full;
+    done;
+done;
+

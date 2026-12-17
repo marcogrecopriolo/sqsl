@@ -194,12 +194,12 @@ typedef struct fgw_stmt
 
 #define SO_DONEFMT		0x00001000	/* format states */
 #define SO_NOFMT		0x00002000
-#define SO_TABULAR		0x00004000
+#define SO_REPEATHEADERS	0x00004000
 
 #define SO_LATE_DESCRIBE	0x00008000	/* describe is only available after fetching a row */
 #define SO_PRIMED		0x00010000	/* cursor opened, describe available, skip fetching row */
 #define SO_TABLEOPEN		0x00020000	/* FOREACH has emitted an opening table tag */
-#define SO_ROWOPEN		0x00040000	/* FOREACH has opened the cell for its body */
+#define SO_ROWOPEN		0x00040000	/* FOREACH has opened a row */
 
 #define SO_ALLOCD		0x10000000	/* placehoders allocated */
 #define SO_BOUND		0x20000000	/* placeholders bound */

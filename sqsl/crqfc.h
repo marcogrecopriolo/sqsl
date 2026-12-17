@@ -27,8 +27,7 @@
 #include "crxuc.h"
 #include "crqxd.h"
 
-#define MINWIDTH 10
-#define MAXWIDTH 256
+#define WIDTH_FORMAT_MAX 256
 #define MAXNUMLEN 256
 
 #define FMT_NULL -1
@@ -50,7 +49,7 @@ extern int rqf_fieldcount();
 
 extern void rqf_setwidth(fgw_stmttype *st_p, int w);
 
-extern void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows);
+extern void rqf_dorows(fgw_stmttype *st_p, fgw_loc_t *textvar, int all_rows, int headers);
 extern void rqf_closetable(fgw_stmttype *st_p, fgw_loc_t *textvar);
 extern void rqf_display(fgw_stmttype *st_p, fgw_loc_t *textvar, exprstack_t *e,
 			int c);

@@ -186,7 +186,7 @@ int rsx_foreach(pcode_t *fmt)
                     pstate->curr_fd!=FD_IGNORE)
                     pstate->curr_fd->fd_refcount++;
             }
-            rqf_dorows(pstate->ssp->stmt, pstate->txtvar, 0);
+            rqf_dorows(pstate->ssp->stmt, pstate->txtvar, 0, 1);
 	    if (pstate->ssp->stmt->options & SO_ROWOPEN)
 		pstate->style=F_CELL;
 	    else if (pstate->style==F_PRE)
@@ -541,7 +541,7 @@ void rsx_endforeach(controlstack_t *c)
 	}
 	c->state=S_ACTIVE;
 	rqx_registerstatement(pstate, c->stmt);
-	rqf_dorows(c->stmt, pstate->txtvar, 0);
+	rqf_dorows(c->stmt, pstate->txtvar, 0, c->stmt->options & SO_REPEATHEADERS);
 	if (c->stmt->options & SO_ROWOPEN)
 	    pstate->style=F_CELL;
 	switch (status)
@@ -779,10 +779,28 @@ void rsx_width()
     if (status)
 	return;
     s=(exprstack_t *) fgw_stackpop(&pstate->exprlist);
-    r=rxu_toint(s, &n);
+    if (rxu_isnull(s))
+    {
+	if (!(pstate->flags & PF_ISHTML))
+	    status=RC_NOFMT;
+	else if (pstate->width>0)
+	    pstate->width=-pstate->width;
+	else if (pstate->width==WIDTH_NOWRAP || pstate->width==WIDTH_UNSET)
+	    pstate->width=WIDTH_TABULAR_ZERO;
+    }
+    else
+    {
+	r=rxu_toint(s, &n);
+	if (!status && !n && r>=0)
+	{
+	    if (r && r<WIDTH_MIN)
+		r=WIDTH_MIN;
+	    else if (r>WIDTH_FORMAT_MAX)
+		r=WIDTH_FORMAT_MAX;
+	    pstate->width=r;
+	}
+    }
     rxu_freetssstack(s);
-    if (r>=MINWIDTH && r<=MAXWIDTH)
-        pstate->width=r;
 }
 
 /*
@@ -866,6 +884,8 @@ void rsx_flagset(int f)
 
 void rsx_flagreset(int f)
 {
+    if ((f & PF_ISHTML) && pstate->width<0 && pstate->width!=WIDTH_UNSET)
+	pstate->width=(pstate->width==WIDTH_TABULAR_ZERO)? WIDTH_NOWRAP: -pstate->width;
     pstate->flags&=~f;
 }
 
@@ -1260,7 +1280,10 @@ int rsx_executeout(fgw_stacktype *s)
 	    goto bad;
 
 	if (dummyst->fmt_type)
-		st->fmt_type=dummyst->fmt_type;
+	{
+	    st->fmt_type=dummyst->fmt_type;
+	    st->options|=dummyst->options & SO_REPEATHEADERS;
+	}
 	/* move code from placeholder statement to prepared
 	   swappcode is necessary so that freestatement doesn't actually zap the pcode */
 	if (dummyst->usingvars.pcodehead)
@@ -1400,7 +1423,7 @@ int rsx_nonredirected(pcode_t *fmt)
     {
         if (!(r=rsx_primeformat(pstate->ssp->stmt)) && !(r=rsx_setformat(pstate->ssp->stmt, fmt)))
         {
-            rqf_dorows(pstate->ssp->stmt, pstate->txtvar, 1);
+            rqf_dorows(pstate->ssp->stmt, pstate->txtvar, 1, 1);
             status=pstate->ssp->stmt->ca->sqlcode;
         }
     }
@@ -1733,14 +1756,17 @@ static int rsx_doformat()
 		((pstate->flags & PF_ISHTML)?
 			FMT_FULL: FMT_BRIEF));
     }
-    else if (pstate->flags & PF_ISHTML)
-	switch (pstate->ssp->stmt->fmt_type)
-	{
-	  case FMT_BRIEF:
-	    pstate->ssp->stmt->fmt_type==FMT_FULL;
-	    break;
-	}
-    pstate->ssp->stmt->width=pstate->width;
+    pstate->ssp->stmt->width=(pstate->width==WIDTH_UNSET)? WIDTH_NOWRAP: pstate->width;
+    pstate->ssp->stmt->pretable=NULL;
+    pstate->ssp->stmt->posttable=NULL;
+    pstate->ssp->stmt->prerow=NULL;
+    pstate->ssp->stmt->postrow=NULL;
+    pstate->ssp->stmt->preheader=NULL;
+    pstate->ssp->stmt->postheader=NULL;
+    pstate->ssp->stmt->prefield=NULL;
+    pstate->ssp->stmt->postfield=NULL;
+    pstate->ssp->stmt->countfields=0;
+    pstate->newstyle=pstate->style;
     if (pstate->ssp->stmt->fmt_type!=FMT_NULL)
     {
 	pstate->states|=PS_DONEDISPLAY;
@@ -1760,9 +1786,9 @@ static int rsx_doformat()
 	    if (pstate->style!=F_PRE)
 	    {
 /*
-** vertical format
+** vertical tabular format
 */
-		if (pstate->ssp->stmt->fmt_type==FMT_VERTICAL)
+		if (pstate->ssp->stmt->width<0 && pstate->ssp->stmt->fmt_type==FMT_VERTICAL)
 		{
 		    pstate->ssp->stmt->pretable="";
 		    pstate->ssp->stmt->posttable="";
@@ -1777,15 +1803,14 @@ static int rsx_doformat()
 			strlen(post_table));
 		}
 /*
-** full format and explicit fields
+** full tabular format
 */
-		else if (pstate->ssp->stmt->fmt_type==FMT_FULL &&
-		         (pstate->ssp->stmt->options & SO_TABULAR))
+		else if (pstate->ssp->stmt->width<0 && pstate->ssp->stmt->fmt_type==FMT_FULL)
 		{
 		    pstate->ssp->stmt->pretable=pre_table;
 		    pstate->ssp->stmt->posttable=post_table;
 		    pstate->ssp->stmt->prerow="<TR>\n";
-		    pstate->ssp->stmt->postrow="</TR>\n";
+		    pstate->ssp->stmt->postrow=H_FULLPOSTROW;
 		    pstate->ssp->stmt->preheader=H_FULLHEADER;
 		    pstate->ssp->stmt->postheader=H_FULLPOSTHEA;
 		    pstate->ssp->stmt->prefield=H_FULLFIELD;
@@ -1795,43 +1820,33 @@ static int rsx_doformat()
 		    pstate->newstyle=F_TABLE;
 		}
 /*
-** full or delimited format and inside a table already
+** preformatted output inside a table
 */
 		else if (pstate->style==F_TABLE)
 		{
 		    char *s;
 
-		    fgw_tssmalloc(&pstate->ssp->stmt->htmlhead, 32);
+		    if (!(s=fgw_tssmalloc(&pstate->ssp->stmt->htmlhead, 32)))
+			return RC_NOMEM;
 		    sprintf(s, H_FULLTABLE, rqf_fieldcount());
 		    pstate->ssp->stmt->pretable=s;
 		    pstate->ssp->stmt->posttable=H_FULLPOSTTABLE;
-		    pstate->ssp->stmt->prerow="";
-		    pstate->ssp->stmt->postrow=NULL;
-		    pstate->ssp->stmt->preheader=NULL;
-		    pstate->ssp->stmt->postheader="";
-		    pstate->ssp->stmt->prefield="";
-		    pstate->ssp->stmt->postfield="";
 		    pstate->newstyle=F_PRE;
 		}
 /*
-** full format and no explicit fields, delimited
+** preformatted output outside a table
 */
 		else
 		{
 		    pstate->ssp->stmt->pretable="<PRE>\n";
 		    pstate->ssp->stmt->posttable="</PRE>\n";
-		    pstate->ssp->stmt->prerow="";
-		    pstate->ssp->stmt->postrow=NULL;
-		    pstate->ssp->stmt->preheader=NULL;
-		    pstate->ssp->stmt->postheader="";
-		    pstate->ssp->stmt->prefield="";
-		    pstate->ssp->stmt->postfield="";
 		    rqf_countfields(pstate->ssp->stmt, 0, 1);
 		    pstate->newstyle=F_PRE;
 		}
 	    }
 	}
     }
+    return 0;
 }
 
 /*
@@ -1855,7 +1870,7 @@ static int rsx_primeformat(fgw_stmttype *st_p)
 
 static int rsx_setformat(fgw_stmttype *st_p, pcode_t *fmt)
 {
-    int i, c, rc, html_full;
+    int i, c, rc;
     exprstack_t *t, *f;
     char cbuf[STRINGCONVSIZE], *format;
 
@@ -1863,11 +1878,9 @@ static int rsx_setformat(fgw_stmttype *st_p, pcode_t *fmt)
     if (st_p->options & SO_DONEFMT)
 	return 0;
 
-    /* HTML FULL needs the format string before choosing tags */
-    html_full=(pstate->flags & PF_ISHTML) && st_p->fmt_type==FMT_FULL &&
-	      fmt && fmt->pcodehead;
-    if (!html_full)
-	rsx_doformat();
+    /* set defaults */
+    if ((rc=rsx_doformat()))
+	return rc;
 
     /* no formats */
     if (!fmt || !fmt->pcodehead)
@@ -1906,14 +1919,7 @@ static int rsx_setformat(fgw_stmttype *st_p, pcode_t *fmt)
 	fgw_stackdrop(&st_p->stack, c);
     }
     format=rxu_tostring(t, (char *) &cbuf, NULL);
-    if (html_full)
-    {
-	if (!*format)
-	    st_p->options|=SO_TABULAR;
-	rsx_doformat();
-    }
-    if (!html_full || *format)
-	rqf_setformat(st_p, format);
+    rqf_setformat(st_p, format);
     fgw_tssdrop(&st_p->usinghead);
     fgw_stackdrop(&st_p->stack, 1);
     rxx_droppcode(fmt);

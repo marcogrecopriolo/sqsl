@@ -32,3 +32,12 @@
 #define K_preserve	32
 #define K_connection	64
 #define K_isbatch	256
+
+#
+#  output widths
+#
+#define WIDTH_NOWRAP	0
+#define WIDTH_UNSET	(-2)
+#define WIDTH_DEFAULT	78
+#define WIDTH_MIN	10
+#define WIDTH_MAX	1000

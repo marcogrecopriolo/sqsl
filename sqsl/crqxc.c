@@ -597,7 +597,7 @@ fgw_stmttype *rqx_newstatement(parserstate_t *pstate)
     if ((st_n=(struct fgw_stmt *) malloc(sizeof(struct fgw_stmt)))!=NULL)
     {
 	memset(st_n, 0, sizeof(struct fgw_stmt));
-	st_n->width=MINWIDTH;
+	st_n->width=WIDTH_MIN;
 	if (pstate)
 	    st_n->st_entry.signature=pstate->signature;
 	else
@@ -701,7 +701,7 @@ void rqx_closestatement(fgw_stmttype *st_p)
 		rqf_fmtclear(st_p->headers);
 	    st_p->formats=NULL;
 	    st_p->headers=NULL;
-	    st_p->options&=~(SO_NOFMT|SO_DONEFMT);
+	    st_p->options&=~(SO_NOFMT|SO_DONEFMT|SO_REPEATHEADERS);
 	    st_p->fmt_type=0;
 	}
 	if (st_p->options & SO_CLRDST)

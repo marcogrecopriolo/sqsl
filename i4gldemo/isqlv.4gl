@@ -166,7 +166,7 @@ function query_execute(vars, touch)
     then
 	call usr_status("wa")
 	let r=sql_execute2(query, 0, touch+K_verbose+K_preserve,
-			78, vars, textvar)
+			WIDTH_DEFAULT, vars, textvar)
 	call usr_status("")
 	if (r!=0)
 	then
