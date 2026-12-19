@@ -1,0 +1,74 @@
+SQSL PostgreSQL data source release notes
+
+Building hints
+
+The postgres source uses PostgreSQL embedded SQL (ECPG). Configure needs
+pg_config, ecpg, the client headers and the libecpg, libpgtypes and libpq
+libraries. If several PostgreSQL installations are present, set PG_CONFIG and
+ECPG to the tools from the same installation. Use --with-postgres to make
+configure fail if it cannot build the source.
+
+The module is called fgwpostgres. The PostgreSQL and Informix builds use
+different SQSL value layouts, even though the module has the same name in
+both. Use the module built for the runtime your SQSL client uses.
+
+Connection options
+
+Use SOURCE postgres to select the driver. It is the initial source when SQSL
+is built with the PostgreSQL runtime, but there is no default connection.
+This connects to a local database called mydb.
+
+    CONNECT TO "mydb" SOURCE postgres;
+
+The database name can include a host and port in ECPG's dbname@host:port
+form. AS gives the connection a separate name, and USER and USING supply
+login credentials. Options such as EXCLUSIVE after the connection clauses
+are not implemented. Use ECPG's URI form to pass client connection options.
+See https://www.postgresql.org/docs/current/ecpg-connect.html for the target
+syntax.
+
+SQL and transactions
+
+The driver passes SQL to PostgreSQL. Use question marks for SQSL placeholders
+and pass their values with USING. Add a PostgreSQL cast, such as ?::integer,
+if the server cannot infer a parameter's type.
+
+Autocommit is on. Use BEGIN WORK and COMMIT or ROLLBACK to group statements.
+The source executes each INSERT separately, including inserts made by a
+redirection clause. Use an explicit transaction when those inserts need to
+succeed or fail together.
+
+Further features
+
+With PostgreSQL 15 ECPG, boolean results come back as t or f. Cast them to
+integer in SQL if you need 0 or 1. Bytea values map to SQSL BYTE. Dates,
+numeric values, timestamps and intervals are converted to the corresponding
+SQSL types. An infinite timestamp is returned as text. Error messages include
+the ECPG SQLCODE and SQLSTATE when available.
+
+Limitations
+
+The source opens a WITH HOLD cursor for queries run outside a transaction.
+PostgreSQL may materialize the result in memory or in a temporary file.
+PostgreSQL does not allow FOR UPDATE or FOR SHARE on a holdable cursor.
+For locking queries, start a transaction and leave WITH HOLD off.
+See https://www.postgresql.org/docs/current/sql-declare.html for the cursor
+rules.
+
+INSERT, UPDATE and DELETE with RETURNING execute the change, but the driver
+reports only the affected row count. SQSL cannot fetch the RETURNING rows.
+
+Bigint results are returned as decimal strings, since SQSL integers
+cannot hold the full bigint range. An unquoted integer literal as large as
+9223372036854775807 can hang SQSL before the statement reaches PostgreSQL.
+Quote the literal and cast it to bigint in SQL, or bind it as a string to a
+?::bigint placeholder.
+
+SQSL decimals also have a fixed precision. For values that exceed it, do
+the arithmetic in PostgreSQL or fetch the value as text to preserve all its
+digits.
+
+When SQSL uses the Informix runtime, timestamp conversion is limited to
+five fractional digits. Intervals that mix months with days or time cannot
+be converted on that runtime. Select the value as text if you need to keep
+the PostgreSQL representation.

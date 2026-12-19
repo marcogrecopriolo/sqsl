@@ -1,39 +1,31 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
-<HTML>
-<HEAD>
-   <TITLE>Structured Query Scripting Language demo scripts</TITLE>
-   <META NAME="author" CONTENT="Marco Greco">
-   <META NAME="generator" CONTENT="Hand assembled in Catania by expert WebMakers from automatically generated parts">
-</HEAD>
-<BODY BGCOLOR=#FFFFFF>
-<H1><HR><CENTER><B>Structured Query Scripting Language demo scripts</CENTER></B><HR></H1>
+# Structured Query Scripting Language demo scripts
 
-<P>Several scripts are provided in the doc directory that demonstrate some of
-the structured query scripting language capabilities.</P>
+Several scripts are provided in the doc directory that demonstrate some of the
+structured query scripting language capabilities.
 
-<P><A HREF="#database">database.sqsl</A>, <A HREF="#tables">tables.sqsl</A>,
-<A HREF="#columns">columns.sqsl</A>, <A HREF="#index">index.sqsl</A> and
-<A HREF="#users">users.sqsl</A> provide dbaccess or onmonitor like reports
-listing, unsurprisingly, all the databases in an instance, all the tables in
-a database (choosen through a drop down list), all the columns or indexes
-in a table (selected through two drop down lists...) and all the users and
-related rights in a database.</P>
+[database.sqsl](#database), [tables.sqsl](#tables), [columns.sqsl](#columns),
+[index.sqsl](#index) and [users.sqsl](#users) provide dbaccess or onmonitor like reports
+listing, unsurprisingly, all the databases in an instance, all the tables in a database
+(choosen through a drop down list), all the columns or indexes in a table (selected
+through two drop down lists...) and all the users and related rights in a database.
 
-<P><A HREF="#workload1">workload1.sqsl</A> and
-<A HREF="#workload2">workload2.sqsl</A> demonstrate ways to quickly set up
-multiple processes all connecting to a single database and generating sql
-load. The first script uses a hash of prepared statements, while the second
-uses the expansion facility.</P>
+[workload1.sqsl](#workload1) and [workload2.sqsl](#workload2) demonstrate ways to
+quickly set up multiple processes all connecting to a single database and generating sql
+load. The first script uses a hash of prepared statements, while the second uses the
+expansion facility.
 
-<P><A HREF="#migrate">migrate.sqsl</A> demontrates parallel data transfer
-across two engines using output redirection.</P>
+[migrate.sqsl](#migrate) demontrates parallel data transfer across two engines using
+output redirection.
 
-<P>All scripts are fully functional, with the exception of migrate.sqsl which
-requires specifying a few items like source and target instance, database and
-tables before it can be used.</P>
+All scripts are fully functional, with the exception of migrate.sqsl which requires
+specifying a few items like source and target instance, database and tables before it
+can be used.
 
-<P><A NAME="database"><H3>database.sqsl</A><HR></H3>
-<PRE>
+<a name="database"></a>
+
+## database.sqsl
+
+```sql
 database sysmaster;
 select name, owner, created, partnum, case
   when (is_buff_log=1) then 'B'
@@ -45,12 +37,15 @@ select name, owner, created, partnum, case
   headers "Database", "Owner", "Date created", "Systables", "Status
 ";
 close database
-</PRE>
+```
 
-<P><A NAME="tables"><H3>tables.sqsl</A><HR></H3>
-<PRE>
+<a name="tables"></a>
+
+## tables.sqsl
+
+```sql
 database sysmaster;
-database &lt;+lone select name from sysdatabases+&gt;;
+database <+lone select name from sysdatabases+>;
 select tabname, tabid, partnum, owner, created, nrows, case
   when (tabtype="V") then 'View'
   when (tabtype=" " or tabtype is null) then 'GLS/ver'
@@ -63,12 +58,15 @@ order by tabid
     headers "Name", "Tabid", "Partnum", "Owner", "Created", "Rows", "Type
      ";
 close database
-</PRE>
+```
 
-<P><A NAME="columns"><H3>columns.sqsl</A><HR></H3>
-<PRE>
+<a name="columns"></a>
+
+## columns.sqsl
+
+```sql
 database sysmaster;
-database &lt;+lone select name from sysdatabases+&gt;;
+database <+lone select name from sysdatabases+>;
 select colname, colno, decode(mod(coltype, 256),
   0, 'Char', 1, 'Smallint', 2, 'Integer', 3, 'Float', 4, 'Smallfloat',
   5, 'Decimal', 6, 'Serial', 7, 'Date', 8, 'Money', 10, 'Datetime',
@@ -80,25 +78,28 @@ select colname, colno, decode(mod(coltype, 256),
   when (coltype>255) then 'No'
   else 'Yes' end
   from syscolumns
-  where tabid=&lt;+coded select tabid, tabname from systables order by tabid+&gt;
+  where tabid=<+coded select tabid, tabname from systables order by tabid+>
   order by colno
   format full "%-18s| |%-16s %-7s %-6s"
     headers "Name", "", "Type", "Length", "Nulls
      ";
 close database
-</PRE>
+```
 
-<P><A NAME="index"><H3>index.sqsl</A><HR></H3>
-<PRE>
+<a name="index"></a>
+
+## index.sqsl
+
+```sql
 database sysmaster;
-database &lt;+lone select name from sysdatabases+&gt;;
+database <+lone select name from sysdatabases+>;
 display  "Name", "Owner", "Type", "Cluster", "Column"
   format full "%-18s %-8s %-7s %-7s %-18s";
 foreach select idxname, owner, idxtype, clustered, colname, part2, part3,
                part4, part5, part6, part7, part8
   from sysindexes i, syscolumns c
-  where i.tabid=&lt;+coded put tbl select tabid, tabname
-   from systables order by tabid+&gt;
+  where i.tabid=<+coded put tbl select tabid, tabname
+   from systables order by tabid+>
     and c.tabid=i.tabid
     and i.part1=c.colno
   order by idxname
@@ -119,12 +120,15 @@ foreach select idxname, owner, idxtype, clustered, colname, part2, part3,
     display "";
 done;
 close database
-</PRE>
+```
 
-<P><A NAME="users"><H3>users.sqsl</A><HR></H3>
-<PRE>
+<a name="users"></a>
+
+## users.sqsl
+
+```sql
 database sysmaster;
-database &lt;+lone select name from sysdatabases+&gt;;
+database <+lone select name from sysdatabases+>;
 select username,  case
   when (usertype="D") then 'DBA'
   when (usertype="R") then 'Resource'
@@ -135,15 +139,18 @@ select username,  case
     headers "Name", "Type
      ";
 close database
-</PRE>
+```
 
-<P><A NAME="workload1"><H3>workload1.sqsl</A><HR></H3>
-<PRE>
+<a name="workload1"></a>
+
+## workload1.sqsl
+
+```sql
 { initialize some vars - alter as you see fit }
 let maxproc=10;
 let db="sysmaster";
 let u="";
-let pwd="&lt;*passwd "enter the password, here"*&gt;";
+let pwd="<*passwd "enter the password, here"*>";
 
 { control file to flag that children can bash the engine }
 output to "/tmp/childend";
@@ -156,19 +163,19 @@ clone maxproc into i, p(i);
     { connect, discard errors and output }
     whenever error continue;
     output to "/dev/null";
-    connect to db &lt;+get case when (length(u)&gt;0) then "user u using pwd" end+&gt;;
+    connect to db <+get case when (length(u)>0) then "user u using pwd" end+>;
 
     { prepare some statements, I really ought to refine this }
     for s in 0 to 9;
-	create temp table t&lt;+get s+&gt;(col1 int);
-	prepare st(s) from insert into t&lt;+get s+&gt; values(?) using random(1000);
-	prepare st(s+10) from update t&lt;+get s+&gt; set col1=col1-1
+	create temp table t<+get s+>(col1 int);
+	prepare st(s) from insert into t<+get s+> values(?) using random(1000);
+	prepare st(s+10) from update t<+get s+> set col1=col1-1
 	  where col1=?
 	  using random(1000);
-	prepare st(s+20) from delete from t&lt;+get s+&gt;
+	prepare st(s+20) from delete from t<+get s+>
 	  where col1=?
 	  using random(1000);
-	prepare st(s+30) from select * from t&lt;+get s+&gt;;
+	prepare st(s+30) from select * from t<+get s+>;
     done;
 
     { continually execute statements checking if we have to quit }
@@ -182,7 +189,7 @@ clone maxproc into i, p(i);
 
   { the parent just amorously keeps track of the children }
   parent;
-    if (p(i)&lt;0);
+    if (p(i)<0);
 	append to "/tmp/childstatus";
 	display "child ", i, " error ", dbinfo("errno");
 	break;
@@ -190,7 +197,7 @@ clone maxproc into i, p(i);
 done;
 
 { wait for user to have had enough }
---&lt;+prompt "just say when to stop"+&gt;
+--<+prompt "just say when to stop"+>
 
 { change the control file and wait for the offsprings to go away }
 output to "/tmp/childend";
@@ -198,15 +205,18 @@ display "1" format delimited;
 let i=0;
 wait for p.* into r, d;
 done;
-</PRE>
+```
 
-<P><A NAME="workload2"><H3>workload2.sqsl</A><HR></H3>
-<PRE>
+<a name="workload2"></a>
+
+## workload2.sqsl
+
+```sql
 { initialize some vars - alter as you see fit }
 let maxproc=10;
 let db="sysmaster";
 let u="";
-let pwd="&lt;*passwd "enter the password, here"*&gt;";
+let pwd="<*passwd "enter the password, here"*>";
 
 { control file to flag that children can bash the engine }
 output to "/tmp/childend";
@@ -215,22 +225,22 @@ append to default;
 
 { define some statements }
 for s in 0 to 9;
-    let st(s)="create temp table t&lt;+get s+&gt;(col1 int)";
-    let st(s+10)="insert into t&lt;+get s+&gt; values(?) using random(1000)";
-    let st(s+20)="update t&lt;+get s+&gt; set col1=col1-1 where col1=? using random(1000)";
-    let st(s+30)="delete from t&lt;+get s+&gt; where col1=? using random(1000)";
-    let st(s+40)="select * from t&lt;+get s+&gt;";
-    let st(s+50)="drop table t&lt;+get s+&gt;";
+    let st(s)="create temp table t<+get s+>(col1 int)";
+    let st(s+10)="insert into t<+get s+> values(?) using random(1000)";
+    let st(s+20)="update t<+get s+> set col1=col1-1 where col1=? using random(1000)";
+    let st(s+30)="delete from t<+get s+> where col1=? using random(1000)";
+    let st(s+40)="select * from t<+get s+>";
+    let st(s+50)="drop table t<+get s+>";
 done;
 
-&lt;* this is functionally equivalent to the above, although sligthly more
+<* this is functionally equivalent to the above, although sligthly more
    advanced
-let st(0)="create temp table t\&lt;+get random(9)\+&gt;(col1 int)";
-let st(1)="insert into t\&lt;+get random(9)+\> values(?) using random(1000)";
-let st(2)="update t\&lt;+get random(9)+\> set col1=col1-1 where col1=? using random(1000)";
-let st(3)="delete from t\&lt;+get random(9)\+&gt; where col1=? using random(1000)";
-let st(4)="select * from t\&lt;+get random(9)\+&gt;";
-let st(5)="drop table t\&lt;+get random(9)\+&gt;"; *&gt;
+let st(0)="create temp table t\<+get random(9)\+>(col1 int)";
+let st(1)="insert into t\<+get random(9)+\> values(?) using random(1000)";
+let st(2)="update t\<+get random(9)+\> set col1=col1-1 where col1=? using random(1000)";
+let st(3)="delete from t\<+get random(9)\+> where col1=? using random(1000)";
+let st(4)="select * from t\<+get random(9)\+>";
+let st(5)="drop table t\<+get random(9)\+>"; *>
 
 { fork the children }
 clone maxproc into i, p(i);
@@ -238,7 +248,7 @@ clone maxproc into i, p(i);
     { connect, discard errors and output }
     whenever error continue;
     output to "/dev/null";
-    connect to db &lt;+get case when (length(u)&gt;0) then "user u using pwd" end+&gt;;
+    connect to db <+get case when (length(u)>0) then "user u using pwd" end+>;
 
     { continually execute statements checking if we have to quit }
     while (1);
@@ -246,13 +256,13 @@ clone maxproc into i, p(i);
 	if (childend);
 	    exit 1;
 	fi;
-	&lt;*get st(random(6))*&gt;
-        &lt;+get st(random(60))+&gt;;
+	<*get st(random(6))*>
+        <+get st(random(60))+>;
     done;
 
   { the parent just amorously keeps track of the children }
   parent;
-    if (p(i)&lt;0);
+    if (p(i)<0);
 	append to "/tmp/childstatus";
 	display "child ", i, " error ", dbinfo("errno");
 	break;
@@ -260,25 +270,28 @@ clone maxproc into i, p(i);
 done;
 
 { wait for user to have had enough }
---&lt;+prompt "just say when to stop"+&gt;
+--<+prompt "just say when to stop"+>
 
 { change the control file and wait for the offsprings to go away }
 output to "/tmp/childend";
 display "1" format delimited;
 wait for p.* into r, d;
 done;
-</PRE>
+```
 
-<P><A NAME="migrate"><H3>migrate.sqsl</A><HR></H3>
-<PRE>
+<a name="migrate"></a>
+
+## migrate.sqsl
+
+```sql
 { initialize some vars }
 let maxproc=10;
 let dstdb="informix@rules";
 let srcdb="db2maybe";
 let srcu="";
-let srcpwd="&lt;*passwd "enter the source db password, here"*&gt;";
+let srcpwd="<*passwd "enter the source db password, here"*>";
 let dstu="";
-let dstpwd="&lt;*passwd "enter the dest db password, here"*&gt;";
+let dstpwd="<*passwd "enter the dest db password, here"*>";
 let maxtab=0;
 
 { load source and dest table names }
@@ -294,28 +307,28 @@ fi;
   assign a child to a table }
 let i=0;
 let t=0;
-while (t&lt;maxtab);
-    while (i&lt;maxproc);
+while (t<maxtab);
+    while (i<maxproc);
 	let p=fork;
 
 	{ the child connects and moves data }
 	if (p=0);
 	    whenever error continue;
 	    output to "/dev/null";
-	    connect to srcdb &lt;+get case when (length(srcu)&gt;0)
-					then "user srcu using srcpwd" end+&gt;
+	    connect to srcdb <+get case when (length(srcu)>0)
+					then "user srcu using srcpwd" end+>
 		source db2sqc;
-	    connect to dstdb &lt;+get case when (length(dstu)&gt;0)
-					then "user dstu using dstpwd" end+&gt;
+	    connect to dstdb <+get case when (length(dstu)>0)
+					then "user dstu using dstpwd" end+>
 		source ifmx;
 	    let c=1;
 	    let collist="?";
-	    while (c&lt;cols(t));
+	    while (c<cols(t));
 		let collist=collist||", ?";
 		let c=c+1;
 	    done;
-	    select * from &lt;+get src(t)+&gt; connection srcdb
-		insert into &lt;+get dst(t)+&gt; values (&lt;+get collist+&gt;)
+	    select * from <+get src(t)+> connection srcdb
+		insert into <+get dst(t)+> values (<+get collist+>)
 		    connection dstdb;
 	    if (dbinfo("sqlca.sqlerrd2"));
 		exit 1;
@@ -325,7 +338,7 @@ while (t&lt;maxtab);
 
 	{ the parent just adds the child and table to the child list,
 	  and skips to next  }
-	elif (p&lt;0);
+	elif (p<0);
 	    display "child ", i, " error ", dbinfo("errno");
 
 	    { ought to exit here, but we'll carry on }
@@ -354,7 +367,4 @@ while (i);
     fi;
     let i=i-1;
 done
-</PRE>
-
-</BODY>
-</HTML>
+```

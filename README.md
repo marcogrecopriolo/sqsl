@@ -57,11 +57,11 @@ In addition to the above, and aside from standard control and simple statements,
 
 The language is implemented in the form a of a library (two API flavours available: c or x4gl) which can be used to plug the interpreter in your application of choice, and three sample clients, of which one has a readline library based interface, the second curses (in two implementations: Informix 4gl and Aubit4gl), and the last a QT based GUI. There are skeletal NPAPI and Node.js wrappers with demo shells implemented as ACE based web pages and NWJS apps. These are not yet ready for public consumption.
 
-Connectivity is currently provided, in the form of shared objects, for the Informix, DB2, SolidDB and Couchbase engines.
+Connectivity is currently provided, in the form of shared objects, for the Informix, DB2, Postgres, SolidDB and Couchbase engines.
 
 Further reading
 ---------------
 
-- The [language reference](http://www.sqsl.org/sqslref.htm)
-- A collection of [sample scripts](http://www.sqsl.org/sqsldemo.htm)
-- The [demo clients reference](http://www.sqsl.org/sqslcli.htm)
+- The [language reference](doc/sqslref.md)
+- A collection of [sample scripts](doc/demo.md)
+- The [demo clients reference](doc/clients.md)
