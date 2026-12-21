@@ -3076,7 +3076,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-21 16:52:02 +0000"
+PACKAGE_DATE="2026-12-21 16:56:00 +0000"
 
 
 
@@ -7373,7 +7373,10 @@ win32 {
     CONFIG -= debug_and_release
     CONFIG += release
 }
-mingw: QMAKE_DIR_SEP = /
+mingw {
+    CONFIG += no_fixpath
+    QMAKE_DIR_SEP = /
+}
 QT += widgets
 win32-msvc* {
     CONFIG += no_fixpath

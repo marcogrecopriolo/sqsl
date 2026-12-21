@@ -133,7 +133,10 @@ win32 {
     CONFIG -= debug_and_release
     CONFIG += release
 }
-mingw: QMAKE_DIR_SEP = /
+mingw {
+    CONFIG += no_fixpath
+    QMAKE_DIR_SEP = /
+}
 QT += widgets
 win32-msvc* {
     CONFIG += no_fixpath
