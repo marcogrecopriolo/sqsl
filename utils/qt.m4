@@ -133,17 +133,17 @@ win32 {
     CONFIG -= debug_and_release
     CONFIG += release
 }
+mingw: QMAKE_DIR_SEP = /
 QT += widgets
 win32-msvc* {
     CONFIG += no_fixpath
     sqsl_cxxflags.commands = @echo $(CXXFLAGS) $(INCPATH)
     sqsl_libs.commands = @echo $(LIBS)
-    QMAKE_EXTRA_TARGETS += sqsl_cxxflags sqsl_libs
 } else {
-    percent.target = %
-    percent.commands = @echo -n "$($(@))\ "
-    QMAKE_EXTRA_TARGETS += percent
+    sqsl_cxxflags.commands = @$(info $(CXXFLAGS) $(INCPATH)) :
+    sqsl_libs.commands = @$(info $(LIBS)) :
 }
+QMAKE_EXTRA_TARGETS += sqsl_cxxflags sqsl_libs
 EOF
           if (cd "$am_have_qt_dir" && "$QMAKE" test.pro -o Makefile) >&AS_MESSAGE_LOG_FD 2>&1; then
             if test "$msvc" = yes; then
@@ -163,8 +163,8 @@ EOF
                 QT_LIBS=$(printf '%s\n' "$QT_LIBS" | sed -E "s@$qt_libpath_pattern@@g")
                 test -n "$QT_CXXFLAGS" && test -n "$QT_LIBS" && have_qt=yes
               fi
-            elif QT_CXXFLAGS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" CXXFLAGS INCPATH) &&
-                 QT_LIBS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" LIBS) &&
+            elif QT_CXXFLAGS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" sqsl_cxxflags) &&
+                 QT_LIBS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" sqsl_libs) &&
                  test -n "$QT_CXXFLAGS" && test -n "$QT_LIBS"; then
               have_qt=yes
             fi
@@ -220,28 +220,28 @@ int main( int argc, char **argv )
 }
 EOF
       ax_cv_qt_test_result="failure"
-      ax_try_1="\"$QT_MOC\" ax_qt_test.h -o moc_ax_qt_test.$ac_ext >/dev/null 2>/dev/null"
+      ax_try_1="\"$QT_MOC\" ax_qt_test.h -o moc_ax_qt_test.$ac_ext >/dev/null"
       AC_TRY_EVAL(ax_try_1)
       if test x"$ac_status" != x0; then
         echo "$ax_err_1" >&AS_MESSAGE_LOG_FD
         echo "configure: could not run $QT_MOC on:" >&AS_MESSAGE_LOG_FD
         cat ax_qt_test.h >&AS_MESSAGE_LOG_FD
       else
-        ax_try_2="$CXX $QT_CXXFLAGS -c $CXXFLAGS -o moc_ax_qt_test.o moc_ax_qt_test.$ac_ext >/dev/null 2>/dev/null"
+        ax_try_2="$CXX $QT_CXXFLAGS -c $CXXFLAGS -o moc_ax_qt_test.o moc_ax_qt_test.$ac_ext >&AS_MESSAGE_LOG_FD"
         AC_TRY_EVAL(ax_try_2)
         if test x"$ac_status" != x0; then
           echo "$ax_err_2" >&AS_MESSAGE_LOG_FD
           echo "configure: could not compile:" >&AS_MESSAGE_LOG_FD
           cat moc_ax_qt_test.$ac_ext >&AS_MESSAGE_LOG_FD
         else
-          ax_try_3="$CXX $QT_CXXFLAGS -c $CXXFLAGS -o ax_qt_main.o ax_qt_main.$ac_ext >/dev/null 2>/dev/null"
+          ax_try_3="$CXX $QT_CXXFLAGS -c $CXXFLAGS -o ax_qt_main.o ax_qt_main.$ac_ext >&AS_MESSAGE_LOG_FD"
           AC_TRY_EVAL(ax_try_3)
           if test x"$ac_status" != x0; then
             echo "$ax_err_3" >&AS_MESSAGE_LOG_FD
             echo "configure: could not compile:" >&AS_MESSAGE_LOG_FD
             cat ax_qt_main.$ac_ext >&AS_MESSAGE_LOG_FD
           else
-            ax_try_4="$CXX -o ax_qt_main ax_qt_main.o moc_ax_qt_test.o $QT_LIBS $LIBS >/dev/null 2>/dev/null"
+            ax_try_4="$CXX -o ax_qt_main ax_qt_main.o moc_ax_qt_test.o $QT_LIBS $LIBS >/dev/null"
             if test -n "$QT_LIB_PATH"; then
               ax_try_4="LIB=\"$QT_LIB_PATH\$LIB\" $ax_try_4"
             fi
