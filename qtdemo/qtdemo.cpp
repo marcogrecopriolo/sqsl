@@ -50,6 +50,8 @@
 #ifdef NT
 #include <QDir>
 #include <QStandardPaths>
+
+extern "C" void rqx_sendbreak();
 #endif
 
 // TODO preferences
@@ -556,7 +558,7 @@ void mainWindow::completeExecution() {
 
 void mainWindow::cancel() {
 #ifdef NT
-    kill(_getpid(), SIGINT);
+    rqx_sendbreak();
 #else
     if (hasRunnerThreadId)
         pthread_kill(runnerThreadId, SIGINT);
