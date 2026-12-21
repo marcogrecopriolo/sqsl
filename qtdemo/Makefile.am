@@ -29,7 +29,7 @@ RCC         = @QT_RCC@
 COMP_NAME = $(basename $(bin_PROGRAMS))
 
 # FIXME c4gl and esql can't handle -D defines with embedded spaces
-COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
+COMPILE = $(CC) $(CC_EXTRA) $(getopt_flags) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    -I$(top_srcdir)/oslib \
             $(DNT) -DVERSION="\"$(VERSION)\"" \
             -DPACKAGE_NAME="\"$(PACKAGE_NAME)\"" \
@@ -39,8 +39,9 @@ CXXCOMPILE = $(CXX) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    $(QT_CXXFLAGS) \
 	    -I$(top_srcdir)/oslib $(DNT) -DCOMP_NAME=\"$(COMP_NAME)\"
 
-CXXLD = $(SQSL_CXXLD)
-LDADD = $(QT_LIBS) qrc_resources.o moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS)
+CXXLD = $(qt_link_env) $(SQSL_CXXLD)
+LDADD = $(SQSL_LINK_FLAGS) $(QT_LIBS) qrc_resources.$(OBJEXT) moc_qtdemo.$(OBJEXT) \
+	 $(top_builddir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS)
 
 if BUILD_QTDEMO
 bin_PROGRAMS = qtdemo
@@ -55,18 +56,28 @@ endif
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
 qtdemo_SOURCES = qtdemo.cpp qtdemo.h args.c csqmc.c csqmc.h qtdemo.ui resources.qrc
-EXTRA_qtdemo_DEPENDENCIES = qrc_resources.o
+EXTRA_qtdemo_DEPENDENCIES = qrc_resources.$(OBJEXT)
 
-qtdemo.o: ui_qtdemo.h
+if MSVC
+qt_link_env = LIB="@QT_LIB_PATH@$$LIB"
+LDADD += getopt.$(OBJEXT)
+args.$(OBJEXT): getopt_flags = -I"$(top_srcdir)/share" -FIgetopt.h
+args.$(OBJEXT): $(top_srcdir)/share/getopt.h
+getopt.$(OBJEXT): $(top_srcdir)/share/getopt.c $(top_srcdir)/share/getopt.h
+	$(CC) -c -o $@ $<
+CLEANFILES += getopt.$(OBJEXT)
+endif
+
+qtdemo.$(OBJEXT): ui_qtdemo.h
 
 ui_qtdemo.h: qtdemo.ui Makefile
-	$(UIC) -o $@ $<
+	"$(UIC)" -o $@ $<
 
 qrc_resources.cpp: resources.qrc Makefile
-	$(RCC) -o $@ $<
+	"$(RCC)" -o $@ $<
 
 moc_qtdemo.cpp: qtdemo.h Makefile
-	$(MOC) -o $@ $<
+	"$(MOC)" -o $@ $<
 
 clean-local:
 	rm -f ui_qtdemo.h moc_qtdemo.cpp moc_predefs.h qrc_resources.cpp

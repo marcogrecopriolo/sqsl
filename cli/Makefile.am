@@ -21,7 +21,7 @@
 #	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
 # FIXME c4gl and esql can't handle -D defines with embedded spaces
-COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
+COMPILE = $(CC) $(CC_EXTRA) $(getopt_flags) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    -I$(top_srcdir)/oslib \
 	    $(READLINE_DEFINE) $(DNT) -DVERSION="\"$(VERSION)\"" \
 	    -DPACKAGE_NAME="\"$(PACKAGE_NAME)\"" \
@@ -30,7 +30,7 @@ COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 CCLD = $(SQSL_CCLD)
 bin_PROGRAMS = cli
 cli_SOURCES = cli.c args.c csqmc.c csqmc.h
-LDADD = $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS) $(READLINE_LIBRARY) $(REGEX_LIBRARY)
+LDADD = $(SQSL_LINK_FLAGS) $(top_builddir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS) $(READLINE_LIBRARY) $(REGEX_LIBRARY)
 
 $(cli_OBJECTS): Makefile
 
@@ -43,3 +43,12 @@ $(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE):
 	cd $(top_builddir)/$(SQSL_SOURCE_DIR) && $(MAKE) $(AM_MAKEFLAGS) $(SQSL_SOURCE_MODULE)
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+
+if MSVC
+LDADD += getopt.$(OBJEXT)
+args.$(OBJEXT): getopt_flags = -I"$(top_srcdir)/share" -FIgetopt.h
+args.$(OBJEXT): $(top_srcdir)/share/getopt.h
+getopt.$(OBJEXT): $(top_srcdir)/share/getopt.c $(top_srcdir)/share/getopt.h
+	$(CC) -c -o $@ $<
+CLEANFILES += getopt.$(OBJEXT)
+endif

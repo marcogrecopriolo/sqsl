@@ -25,7 +25,7 @@ nodist_sqsl_SCRIPTS = fgwpostgres$(DLLEXT)
 dist_noinst_DATA = csqdc.pgc
 
 csqdc.c: $(srcdir)/csqdc.pgc
-	$(ECPG) -C INFORMIX -r questionmarks -t $(POSTGRES_CPPFLAGS) -o $@ $(srcdir)/csqdc.pgc
+	"$(ECPG)" -C INFORMIX -r questionmarks -t $(POSTGRES_CPPFLAGS) -o $@ $(srcdir)/csqdc.pgc
 
 csqdc.o: csqdc.c Makefile
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNT) \

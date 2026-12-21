@@ -41,6 +41,11 @@ sqsldir = $(bindir)
 nodist_sqsl_SCRIPTS = fgwifmx$(DLLEXT)
 dist_noinst_DATA = csqdc.ec
 
+if MSVC
+fgwifmx$(DLLEXT): $(srcdir)/csqdc.ec Makefile
+	MSYS2_ARG_CONV_EXCL=/MT $(ESQL) /MT -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
+	  $(SQSL_RUNTIME_DEFS) $(DNEED_XSL) $(DNT) -target:dll $< -o $@
+else
 .ec.o:
 	$(COMPILE) -n -nowarn -c -o $@ $<
 	rm $*.c
@@ -48,6 +53,7 @@ dist_noinst_DATA = csqdc.ec
 # rats! only gmake supports $^
 fgwifmx$(DLLEXT): csqdc.o
 	$(LINK) -o $@ csqdc.o
+endif
 
 clean-local:
 	rm -f *$(DLLEXT) *.o

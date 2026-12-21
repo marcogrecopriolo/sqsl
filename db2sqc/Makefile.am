@@ -29,7 +29,11 @@
 # With bin_PROGRAMS, EXEEXT gets in the way. LIBRARIES can't go in bin and
 # and get built statically anyway. This is the least dirty option.
 #
-COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNEED_XSL) $(DNT) $(SQC_CC_EXTRA) \
+if MSVC
+DB2_CC_EXTRA = -DWIN32
+endif
+
+COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DB2_CC_EXTRA) $(DNEED_XSL) $(DNT) $(SQC_CC_EXTRA) \
 	  -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
 	  -I"$(SQLLIBDIR)/include" -DFGWSOURCE $(SQSL_RUNTIME_DEFS)
 sqsldir = $(bindir)

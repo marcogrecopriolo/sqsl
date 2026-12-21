@@ -37,6 +37,9 @@
 #include <dlfcn.h>
 #else
 #include <process.h>
+#include <io.h>
+#include <stdio.h>
+#include <string.h>
 #endif
 #if defined(NT) && !defined(CYGSTATIC)
 #include <windows.h>
@@ -503,7 +506,7 @@ DLLDECL int fgw_fork(void *s, int (*e)())
 ** well, the parser has no knowledge of them, hence it won't use them: we'll
 ** live dangerously, but it's unlikely to harm us in any way.
 */
-    STARTUPINFO si;
+    STARTUPINFOA si;
     PROCESS_INFORMATION pi;
     SECURITY_ATTRIBUTES sa;
     char *cmd;
@@ -514,12 +517,17 @@ DLLDECL int fgw_fork(void *s, int (*e)())
 	errno=EAGAIN;
 	return -1;
     }
+    if (!argv0)
+    {
+	errno=ENOSYS;
+	return -1;
+    }
     if (!(cmd=malloc(5+strlen(argv0)+strlen(FORK_MAGIC)+10)))
     {
 	errno=ENOMEM;
 	return -1;
     }
-    sprintf(cmd, "\"%s\" %s %d", argv0, FORK_MAGIC, GetCurrentProcessId());
+    sprintf(cmd, "\"%s\" %s %lu", argv0, FORK_MAGIC, GetCurrentProcessId());
     forkinfo.data=s;
     forkinfo.entry=e;
     memset(&sa, 0, sizeof(sa));
@@ -534,16 +542,18 @@ DLLDECL int fgw_fork(void *s, int (*e)())
     memset(&si, 0, sizeof(si));
     memset(&pi, 0, sizeof(pi));
     si.cb=sizeof(si);
-    if (!CreateProcess(NULL, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi))
+    if (!CreateProcessA(NULL, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi))
     {
 	free(cmd);
 	errno=GetLastError();
 	CloseHandle(forkinfo.forker_event);
 	return -1;
     }
+    CloseHandle(pi.hThread);
     switch (WaitForSingleObject(forkinfo.forker_event, FORK_TIMEOUT))
     {
       case WAIT_OBJECT_0:
+	CloseHandle(forkinfo.forker_event);
 	insertchild(pi.hProcess, pi.dwProcessId);
 	free(cmd);
 	return pi.dwProcessId;
@@ -572,35 +582,68 @@ DLLDECL int fgw_fork(void *s, int (*e)())
 /*
 ** test for being a forked child before entering main program
 */
+#ifdef _MSC_VER
+/* This initializer is for SQSL statically linked into the executable. */
+static void __cdecl fgw_forkstartup(void)
+{
+    /* The shared Windows launcher requires argv[0] in the ANSI code page. */
+    int argc=__argc;
+    char **argv=__argv;
+#else
 DLLDECL void __wrap_main(int argc, char **argv)
 {
+#endif
+    char *end;
+    DWORD pid;
+    SIZE_T re=0;
+
+#ifdef _MSC_VER
+    if (!argc || !argv)
+	return;
+#endif
     argv0=argv[0];
     if (argc!=3 || strcmp(argv[1], FORK_MAGIC))
-	__real_main(argc, argv);
-    else
     {
-	int pid=-1;
-	long re=0;
-
-	pid=atol(argv[2]);
-	forker=OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
+#ifndef _MSC_VER
+	__real_main(argc, argv);
+#endif
+	return;
+    }
+    errno=0;
+    pid=strtoul(argv[2], &end, 10);
+    if (!pid || errno || argv[2][0]<'0' || argv[2][0]>'9' || *end)
+	_exit(FORK_EXITCODE);
+    forker=OpenProcess(PROCESS_VM_READ | PROCESS_DUP_HANDLE, FALSE, pid);
 
 /* it's ok to exit half way - the parent will do the cleanup */
-	if (!forker)
-	    _exit(FORK_EXITCODE);
-	(void) ReadProcessMemory(forker, &forkinfo, &forkinfo,
-				 sizeof(forkinfo_t), (long *) &re);
-	if (re!=sizeof(forkinfo_t))
-	    _exit(FORK_EXITCODE);
-	if (!DuplicateHandle(forker, forkinfo.forker_event,
-				GetCurrentProcess(),
-				&forker_event, 0, FALSE,
-				DUPLICATE_CLOSE_SOURCE|DUPLICATE_SAME_ACCESS))
-	    _exit(FORK_EXITCODE);
-	if ((forkinfo.entry)(forkinfo.data))
-	    _exit(FORK_EXITCODE);
-    }
+    if (!forker)
+	_exit(FORK_EXITCODE);
+    /* Only use the fork record after a successful, complete read. */
+    if (!ReadProcessMemory(forker, &forkinfo, &forkinfo, sizeof(forkinfo), &re) ||
+	re!=sizeof(forkinfo))
+	_exit(FORK_EXITCODE);
+    if (!DuplicateHandle(forker, forkinfo.forker_event, GetCurrentProcess(),
+			 &forker_event, 0, FALSE, DUPLICATE_SAME_ACCESS))
+	_exit(FORK_EXITCODE);
+    if ((forkinfo.entry)(forkinfo.data))
+	_exit(FORK_EXITCODE);
+#ifdef _MSC_VER
+    _exit(0);
+#endif
 }
+
+#ifdef _MSC_VER
+/* Keep the initializer in the same library object as fgw_fork. */
+#pragma section(".CRT$XCV", read)
+__declspec(allocate(".CRT$XCV"))
+void (__cdecl *fgw_fork_initializer)(void)=fgw_forkstartup;
+/* Retain the CRT initializer when /OPT:REF discards unreferenced data. */
+#ifdef _M_IX86
+#pragma comment(linker, "/include:_fgw_fork_initializer")
+#else
+#pragma comment(linker, "/include:fgw_fork_initializer")
+#endif
+#endif
 
 /*
 ** returns memory block from parent process
@@ -608,13 +651,13 @@ DLLDECL void __wrap_main(int argc, char **argv)
 DLLDECL char *fgw_forkcopy(char *a, int s)
 {
     char *d;
-    long re=0;
+    SIZE_T re=0;
 
     if (!a)
 	return NULL;
     if (!(d=malloc(s)))
 	return NULL;
-    (void) ReadProcessMemory(forker, a, d, s, (long *) &re);
+    (void) ReadProcessMemory(forker, a, d, s, &re);
     if (re==s)
 	return d;
     free(d);
@@ -626,11 +669,11 @@ DLLDECL char *fgw_forkcopy(char *a, int s)
 */
 DLLDECL char *fgw_forkcopy2(char *a, char *t, int s)
 {
-    long re=0;
+    SIZE_T re=0;
 
     if (!a || !t)
 	return NULL;
-    (void) ReadProcessMemory(forker, a, t, s, (long *) &re);
+    (void) ReadProcessMemory(forker, a, t, s, &re);
     if (re==s)
 	return t;
     return NULL;

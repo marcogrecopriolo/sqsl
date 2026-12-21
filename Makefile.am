@@ -28,5 +28,5 @@ DIST_SUBDIRS = sqsl oslib cli i4gl i4gldemo aubit4gl aubitdemo \
 	       doc demo test tools tools/mvs
 topdir = $(exec_prefix)
 
-dist_noinst_DATA = linkslist configure configure.ac INSTALL README.md
+dist_noinst_DATA = linkslist configure configure.ac INSTALL README.md share/getopt.c share/getopt.h
 dist_top_DATA = COPYING README

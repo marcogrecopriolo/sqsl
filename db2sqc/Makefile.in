@@ -111,8 +111,8 @@ PRE_UNINSTALL = :
 POST_UNINSTALL = :
 subdir = db2sqc
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps = $(top_srcdir)/m4/ax_have_qt.m4 \
-	$(top_srcdir)/linkslist $(top_srcdir)/configure.ac
+am__aclocal_m4_deps = $(top_srcdir)/linkslist \
+	$(top_srcdir)/configure.ac
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 DIST_COMMON = $(srcdir)/Makefile.am $(dist_noinst_DATA) \
@@ -184,6 +184,7 @@ A4GL_SQLTYPE = @A4GL_SQLTYPE@
 ACLOCAL = @ACLOCAL@
 AMTAR = @AMTAR@
 AM_DEFAULT_VERBOSITY = @AM_DEFAULT_VERBOSITY@
+AR = @AR@
 AUBEXT = @AUBEXT@
 AUBITINCLDIR = @AUBITINCLDIR@
 AUTOCONF = @AUTOCONF@
@@ -278,6 +279,7 @@ QTDEMO = @QTDEMO@
 QT_CXXFLAGS = @QT_CXXFLAGS@
 QT_DIR = @QT_DIR@
 QT_LIBS = @QT_LIBS@
+QT_LIB_PATH = @QT_LIB_PATH@
 QT_LRELEASE = @QT_LRELEASE@
 QT_LUPDATE = @QT_LUPDATE@
 QT_MOC = @QT_MOC@
@@ -306,6 +308,7 @@ SQLLIBDIR = @SQLLIBDIR@
 SQSL_CCLD = @SQSL_CCLD@
 SQSL_CXXLD = @SQSL_CXXLD@
 SQSL_DEFAULT_SOURCE = @SQSL_DEFAULT_SOURCE@
+SQSL_LINK_FLAGS = @SQSL_LINK_FLAGS@
 SQSL_RUNTIME = @SQSL_RUNTIME@
 SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
 SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
@@ -326,6 +329,7 @@ abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
 abs_top_builddir = @abs_top_builddir@
 abs_top_srcdir = @abs_top_srcdir@
+ac_ct_AR = @ac_ct_AR@
 ac_ct_CC = @ac_ct_CC@
 ac_ct_CXX = @ac_ct_CXX@
 am__include = @am__include@
@@ -359,6 +363,7 @@ program_transform_name = @program_transform_name@
 psdir = @psdir@
 sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
+sqsl_cc = @sqsl_cc@
 srcdir = @srcdir@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
@@ -375,7 +380,8 @@ top_srcdir = @top_srcdir@
 # With bin_PROGRAMS, EXEEXT gets in the way. LIBRARIES can't go in bin and
 # and get built statically anyway. This is the least dirty option.
 #
-COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNEED_XSL) $(DNT) $(SQC_CC_EXTRA) \
+@MSVC_TRUE@DB2_CC_EXTRA = -DWIN32
+COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DB2_CC_EXTRA) $(DNEED_XSL) $(DNT) $(SQC_CC_EXTRA) \
 	  -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
 	  -I"$(SQLLIBDIR)/include" -DFGWSOURCE $(SQSL_RUNTIME_DEFS)
 

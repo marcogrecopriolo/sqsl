@@ -109,10 +109,12 @@ NORMAL_UNINSTALL = :
 PRE_UNINSTALL = :
 POST_UNINSTALL = :
 @BUILD_QTDEMO_TRUE@bin_PROGRAMS = qtdemo$(EXEEXT)
+@MSVC_TRUE@am__append_1 = getopt.$(OBJEXT)
+@MSVC_TRUE@am__append_2 = getopt.$(OBJEXT)
 subdir = qtdemo
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps = $(top_srcdir)/m4/ax_have_qt.m4 \
-	$(top_srcdir)/linkslist $(top_srcdir)/configure.ac
+am__aclocal_m4_deps = $(top_srcdir)/linkslist \
+	$(top_srcdir)/configure.ac
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 DIST_COMMON = $(srcdir)/Makefile.am $(am__DIST_COMMON)
@@ -125,9 +127,10 @@ am_qtdemo_OBJECTS = qtdemo.$(OBJEXT) args.$(OBJEXT) csqmc.$(OBJEXT)
 qtdemo_OBJECTS = $(am_qtdemo_OBJECTS)
 qtdemo_LDADD = $(LDADD)
 am__DEPENDENCIES_1 =
-qtdemo_DEPENDENCIES = $(am__DEPENDENCIES_1) qrc_resources.o \
-	moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a \
-	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
+qtdemo_DEPENDENCIES = $(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1) \
+	qrc_resources.$(OBJEXT) moc_qtdemo.$(OBJEXT) \
+	$(top_builddir)/sqsl/libsqsl.a $(am__DEPENDENCIES_1) \
+	$(am__DEPENDENCIES_1) $(am__append_1)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
 am__v_P_0 = false
@@ -204,6 +207,7 @@ A4GL_SQLTYPE = @A4GL_SQLTYPE@
 ACLOCAL = @ACLOCAL@
 AMTAR = @AMTAR@
 AM_DEFAULT_VERBOSITY = @AM_DEFAULT_VERBOSITY@
+AR = @AR@
 AUBEXT = @AUBEXT@
 AUBITINCLDIR = @AUBITINCLDIR@
 AUTOCONF = @AUTOCONF@
@@ -298,6 +302,7 @@ QTDEMO = @QTDEMO@
 QT_CXXFLAGS = @QT_CXXFLAGS@
 QT_DIR = @QT_DIR@
 QT_LIBS = @QT_LIBS@
+QT_LIB_PATH = @QT_LIB_PATH@
 QT_LRELEASE = @QT_LRELEASE@
 QT_LUPDATE = @QT_LUPDATE@
 QT_MOC = @QT_MOC@
@@ -326,6 +331,7 @@ SQLLIBDIR = @SQLLIBDIR@
 SQSL_CCLD = @SQSL_CCLD@
 SQSL_CXXLD = @SQSL_CXXLD@
 SQSL_DEFAULT_SOURCE = @SQSL_DEFAULT_SOURCE@
+SQSL_LINK_FLAGS = @SQSL_LINK_FLAGS@
 SQSL_RUNTIME = @SQSL_RUNTIME@
 SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
 SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
@@ -346,6 +352,7 @@ abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
 abs_top_builddir = @abs_top_builddir@
 abs_top_srcdir = @abs_top_srcdir@
+ac_ct_AR = @ac_ct_AR@
 ac_ct_CC = @ac_ct_CC@
 ac_ct_CXX = @ac_ct_CXX@
 am__include = @am__include@
@@ -379,6 +386,7 @@ program_transform_name = @program_transform_name@
 psdir = @psdir@
 sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
+sqsl_cc = @sqsl_cc@
 srcdir = @srcdir@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
@@ -391,7 +399,7 @@ RCC = @QT_RCC@
 COMP_NAME = $(basename $(bin_PROGRAMS))
 
 # FIXME c4gl and esql can't handle -D defines with embedded spaces
-COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
+COMPILE = $(CC) $(CC_EXTRA) $(getopt_flags) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    -I$(top_srcdir)/oslib \
             $(DNT) -DVERSION="\"$(VERSION)\"" \
             -DPACKAGE_NAME="\"$(PACKAGE_NAME)\"" \
@@ -401,11 +409,14 @@ CXXCOMPILE = $(CXX) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    $(QT_CXXFLAGS) \
 	    -I$(top_srcdir)/oslib $(DNT) -DCOMP_NAME=\"$(COMP_NAME)\"
 
-CXXLD = $(SQSL_CXXLD)
-LDADD = $(QT_LIBS) qrc_resources.o moc_qtdemo.o $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS)
-CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+CXXLD = $(qt_link_env) $(SQSL_CXXLD)
+LDADD = $(SQSL_LINK_FLAGS) $(QT_LIBS) qrc_resources.$(OBJEXT) \
+	moc_qtdemo.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a $(OSLINK) \
+	$(SQSL_RUNTIME_LIBS) $(am__append_1)
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) $(am__append_2)
 qtdemo_SOURCES = qtdemo.cpp qtdemo.h args.c csqmc.c csqmc.h qtdemo.ui resources.qrc
-EXTRA_qtdemo_DEPENDENCIES = qrc_resources.o
+EXTRA_qtdemo_DEPENDENCIES = qrc_resources.$(OBJEXT)
+@MSVC_TRUE@qt_link_env = LIB="@QT_LIB_PATH@$$LIB"
 all: all-am
 
 .SUFFIXES:
@@ -739,17 +750,21 @@ uninstall-am: uninstall-binPROGRAMS
 
 @BUILD_QTDEMO_TRUE@$(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE):
 @BUILD_QTDEMO_TRUE@	cd $(top_builddir)/$(SQSL_SOURCE_DIR) && $(MAKE) $(AM_MAKEFLAGS) $(SQSL_SOURCE_MODULE)
+@MSVC_TRUE@args.$(OBJEXT): getopt_flags = -I"$(top_srcdir)/share" -FIgetopt.h
+@MSVC_TRUE@args.$(OBJEXT): $(top_srcdir)/share/getopt.h
+@MSVC_TRUE@getopt.$(OBJEXT): $(top_srcdir)/share/getopt.c $(top_srcdir)/share/getopt.h
+@MSVC_TRUE@	$(CC) -c -o $@ $<
 
-qtdemo.o: ui_qtdemo.h
+qtdemo.$(OBJEXT): ui_qtdemo.h
 
 ui_qtdemo.h: qtdemo.ui Makefile
-	$(UIC) -o $@ $<
+	"$(UIC)" -o $@ $<
 
 qrc_resources.cpp: resources.qrc Makefile
-	$(RCC) -o $@ $<
+	"$(RCC)" -o $@ $<
 
 moc_qtdemo.cpp: qtdemo.h Makefile
-	$(MOC) -o $@ $<
+	"$(MOC)" -o $@ $<
 
 clean-local:
 	rm -f ui_qtdemo.h moc_qtdemo.cpp moc_predefs.h qrc_resources.cpp

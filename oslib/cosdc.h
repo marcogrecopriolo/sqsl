@@ -48,7 +48,8 @@
 ** for old time's sake
 */
 #undef IGNORE			/* some MinGW have it, I should move to FGW_IGNORE */
-#ifdef __STDC__
+/* MSVC supports ANSI C even when __STDC__ is undefined. */
+#if defined(__STDC__) || defined(_MSC_VER)
 #define IGNORE (void)
 #else
 #define IGNORE

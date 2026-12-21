@@ -1,10 +1,10 @@
 #	MAKEFILE.am - Documentation
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Mar 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -22,8 +22,8 @@
 
 docdir = $(exec_prefix)/doc
 
-dist_doc_DATA = sqsl.txt sqslref.txt sqsl.htm sqslref.htm \
+dist_doc_DATA = sqslref.md \
 		db2sqc.txt db2cli.txt solid.txt \
-		clients.txt demo.txt clients.htm demo.htm \
+		clients.md demo.md postgres.txt \
 		cb.txt json.txt net.txt
 dist_noinst_DATA = fglpp.txt

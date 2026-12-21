@@ -34,6 +34,9 @@ libsqsl_a_SOURCES = cascc.c cexpc.c chstc.c csqpc.c ccmnc.c cfioc.c \
 		    crxfc.h crxcc.h crxxd.h crxxp.h crxvc.h ctypc.h \
 		    cxslc.h
 libsqsl_a_LIBADD = $(OSLIBADD)
+if MSVC
+libsqsl_a_DEPENDENCIES = $(OSLIBADD)
+endif
 
 .y.c:
 	$(YACCCMP)

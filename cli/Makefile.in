@@ -109,10 +109,12 @@ NORMAL_UNINSTALL = :
 PRE_UNINSTALL = :
 POST_UNINSTALL = :
 bin_PROGRAMS = cli$(EXEEXT)
+@MSVC_TRUE@am__append_1 = getopt.$(OBJEXT)
+@MSVC_TRUE@am__append_2 = getopt.$(OBJEXT)
 subdir = cli
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps = $(top_srcdir)/m4/ax_have_qt.m4 \
-	$(top_srcdir)/linkslist $(top_srcdir)/configure.ac
+am__aclocal_m4_deps = $(top_srcdir)/linkslist \
+	$(top_srcdir)/configure.ac
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 DIST_COMMON = $(srcdir)/Makefile.am $(am__DIST_COMMON)
@@ -125,9 +127,10 @@ am_cli_OBJECTS = cli.$(OBJEXT) args.$(OBJEXT) csqmc.$(OBJEXT)
 cli_OBJECTS = $(am_cli_OBJECTS)
 cli_LDADD = $(LDADD)
 am__DEPENDENCIES_1 =
-cli_DEPENDENCIES = $(top_srcdir)/sqsl/libsqsl.a $(am__DEPENDENCIES_1) \
+cli_DEPENDENCIES = $(am__DEPENDENCIES_1) \
+	$(top_builddir)/sqsl/libsqsl.a $(am__DEPENDENCIES_1) \
 	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1)
+	$(am__DEPENDENCIES_1) $(am__append_1)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
 am__v_P_0 = false
@@ -193,6 +196,7 @@ A4GL_SQLTYPE = @A4GL_SQLTYPE@
 ACLOCAL = @ACLOCAL@
 AMTAR = @AMTAR@
 AM_DEFAULT_VERBOSITY = @AM_DEFAULT_VERBOSITY@
+AR = @AR@
 AUBEXT = @AUBEXT@
 AUBITINCLDIR = @AUBITINCLDIR@
 AUTOCONF = @AUTOCONF@
@@ -287,6 +291,7 @@ QTDEMO = @QTDEMO@
 QT_CXXFLAGS = @QT_CXXFLAGS@
 QT_DIR = @QT_DIR@
 QT_LIBS = @QT_LIBS@
+QT_LIB_PATH = @QT_LIB_PATH@
 QT_LRELEASE = @QT_LRELEASE@
 QT_LUPDATE = @QT_LUPDATE@
 QT_MOC = @QT_MOC@
@@ -315,6 +320,7 @@ SQLLIBDIR = @SQLLIBDIR@
 SQSL_CCLD = @SQSL_CCLD@
 SQSL_CXXLD = @SQSL_CXXLD@
 SQSL_DEFAULT_SOURCE = @SQSL_DEFAULT_SOURCE@
+SQSL_LINK_FLAGS = @SQSL_LINK_FLAGS@
 SQSL_RUNTIME = @SQSL_RUNTIME@
 SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
 SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
@@ -335,6 +341,7 @@ abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
 abs_top_builddir = @abs_top_builddir@
 abs_top_srcdir = @abs_top_srcdir@
+ac_ct_AR = @ac_ct_AR@
 ac_ct_CC = @ac_ct_CC@
 ac_ct_CXX = @ac_ct_CXX@
 am__include = @am__include@
@@ -368,6 +375,7 @@ program_transform_name = @program_transform_name@
 psdir = @psdir@
 sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
+sqsl_cc = @sqsl_cc@
 srcdir = @srcdir@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
@@ -376,7 +384,7 @@ top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
 
 # FIXME c4gl and esql can't handle -D defines with embedded spaces
-COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
+COMPILE = $(CC) $(CC_EXTRA) $(getopt_flags) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    -I$(top_srcdir)/oslib \
 	    $(READLINE_DEFINE) $(DNT) -DVERSION="\"$(VERSION)\"" \
 	    -DPACKAGE_NAME="\"$(PACKAGE_NAME)\"" \
@@ -384,8 +392,10 @@ COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 
 CCLD = $(SQSL_CCLD)
 cli_SOURCES = cli.c args.c csqmc.c csqmc.h
-LDADD = $(top_srcdir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS) $(READLINE_LIBRARY) $(REGEX_LIBRARY)
-CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+LDADD = $(SQSL_LINK_FLAGS) $(top_builddir)/sqsl/libsqsl.a $(OSLINK) \
+	$(SQSL_RUNTIME_LIBS) $(READLINE_LIBRARY) $(REGEX_LIBRARY) \
+	$(am__append_1)
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) $(am__append_2)
 all: all-am
 
 .SUFFIXES:
@@ -707,6 +717,10 @@ $(SQSL_SOURCE_MODULE): $(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE)
 
 $(top_builddir)/$(SQSL_SOURCE_DIR)/$(SQSL_SOURCE_MODULE):
 	cd $(top_builddir)/$(SQSL_SOURCE_DIR) && $(MAKE) $(AM_MAKEFLAGS) $(SQSL_SOURCE_MODULE)
+@MSVC_TRUE@args.$(OBJEXT): getopt_flags = -I"$(top_srcdir)/share" -FIgetopt.h
+@MSVC_TRUE@args.$(OBJEXT): $(top_srcdir)/share/getopt.h
+@MSVC_TRUE@getopt.$(OBJEXT): $(top_srcdir)/share/getopt.c $(top_srcdir)/share/getopt.h
+@MSVC_TRUE@	$(CC) -c -o $@ $<
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

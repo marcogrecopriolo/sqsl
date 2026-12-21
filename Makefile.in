@@ -110,8 +110,8 @@ PRE_UNINSTALL = :
 POST_UNINSTALL = :
 subdir = .
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps = $(top_srcdir)/m4/ax_have_qt.m4 \
-	$(top_srcdir)/linkslist $(top_srcdir)/configure.ac
+am__aclocal_m4_deps = $(top_srcdir)/linkslist \
+	$(top_srcdir)/configure.ac
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 DIST_COMMON = $(srcdir)/Makefile.am $(top_srcdir)/configure \
@@ -206,10 +206,11 @@ am__define_uniq_tagged_files = \
 ETAGS = etags
 CTAGS = ctags
 CSCOPE = cscope
-am__DIST_COMMON = $(srcdir)/Makefile.in $(top_srcdir)/./utils/compile \
-	$(top_srcdir)/./utils/install-sh $(top_srcdir)/./utils/missing \
-	./utils/compile ./utils/depcomp ./utils/install-sh \
-	./utils/missing ./utils/ylwrap COPYING INSTALL README
+am__DIST_COMMON = $(srcdir)/Makefile.in $(top_srcdir)/./utils/ar-lib \
+	$(top_srcdir)/./utils/compile $(top_srcdir)/./utils/install-sh \
+	$(top_srcdir)/./utils/missing ./utils/ar-lib ./utils/compile \
+	./utils/depcomp ./utils/install-sh ./utils/missing \
+	./utils/ylwrap COPYING INSTALL README
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
 distdir = $(PACKAGE)-$(VERSION)
 top_distdir = $(distdir)
@@ -264,6 +265,7 @@ A4GL_SQLTYPE = @A4GL_SQLTYPE@
 ACLOCAL = @ACLOCAL@
 AMTAR = @AMTAR@
 AM_DEFAULT_VERBOSITY = @AM_DEFAULT_VERBOSITY@
+AR = @AR@
 AUBEXT = @AUBEXT@
 AUBITINCLDIR = @AUBITINCLDIR@
 AUTOCONF = @AUTOCONF@
@@ -358,6 +360,7 @@ QTDEMO = @QTDEMO@
 QT_CXXFLAGS = @QT_CXXFLAGS@
 QT_DIR = @QT_DIR@
 QT_LIBS = @QT_LIBS@
+QT_LIB_PATH = @QT_LIB_PATH@
 QT_LRELEASE = @QT_LRELEASE@
 QT_LUPDATE = @QT_LUPDATE@
 QT_MOC = @QT_MOC@
@@ -386,6 +389,7 @@ SQLLIBDIR = @SQLLIBDIR@
 SQSL_CCLD = @SQSL_CCLD@
 SQSL_CXXLD = @SQSL_CXXLD@
 SQSL_DEFAULT_SOURCE = @SQSL_DEFAULT_SOURCE@
+SQSL_LINK_FLAGS = @SQSL_LINK_FLAGS@
 SQSL_RUNTIME = @SQSL_RUNTIME@
 SQSL_RUNTIME_CPPFLAGS = @SQSL_RUNTIME_CPPFLAGS@
 SQSL_RUNTIME_DEFS = @SQSL_RUNTIME_DEFS@
@@ -406,6 +410,7 @@ abs_builddir = @abs_builddir@
 abs_srcdir = @abs_srcdir@
 abs_top_builddir = @abs_top_builddir@
 abs_top_srcdir = @abs_top_srcdir@
+ac_ct_AR = @ac_ct_AR@
 ac_ct_CC = @ac_ct_CC@
 ac_ct_CXX = @ac_ct_CXX@
 am__include = @am__include@
@@ -439,6 +444,7 @@ program_transform_name = @program_transform_name@
 psdir = @psdir@
 sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
+sqsl_cc = @sqsl_cc@
 srcdir = @srcdir@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
@@ -454,7 +460,7 @@ DIST_SUBDIRS = sqsl oslib cli i4gl i4gldemo aubit4gl aubitdemo \
 	       doc demo test tools tools/mvs
 
 topdir = $(exec_prefix)
-dist_noinst_DATA = linkslist configure configure.ac INSTALL README.md
+dist_noinst_DATA = linkslist configure configure.ac INSTALL README.md share/getopt.c share/getopt.h
 dist_top_DATA = COPYING README
 all: all-recursive
 

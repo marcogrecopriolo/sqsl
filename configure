@@ -640,6 +640,7 @@ CBSO
 SQSL_SOURCE_MODULE
 SQSL_CXXLD
 SQSL_CCLD
+SQSL_LINK_FLAGS
 SQSL_RUNTIME_LIBS
 SQSL_RUNTIME_CPPFLAGS
 IFMX_TEST_MODULE
@@ -676,6 +677,7 @@ QT_LRELEASE
 QT_RCC
 QT_MOC
 QT_UIC
+QT_LIB_PATH
 QT_LIBS
 QT_DIR
 QT_CXXFLAGS
@@ -715,6 +717,8 @@ ESQLVER
 YACC
 YACCCMP
 RANLIB
+ac_ct_AR
+AR
 REGEX_LIBRARY
 REGEX_DEFINE
 REGEXTEST
@@ -733,13 +737,13 @@ CC_OSL_EXTRA
 OSLINK
 OSLIBD
 LD_EXTRA
-CC_EXTRA
 LD_SRC_EXTRA
-CC_SRC_EXTRA
 OSLIBADD
 OSLIBS
 DLLEXT
 DNT
+CC_SRC_EXTRA
+CC_EXTRA
 CC_SO_FLAG
 EGREP
 GREP
@@ -761,6 +765,9 @@ CPPFLAGS
 LDFLAGS
 CFLAGS
 CC
+MSVC_FALSE
+MSVC_TRUE
+sqsl_cc
 AWKDEL
 PACKAGE_DATE
 MAINT
@@ -2464,85 +2471,6 @@ ac_config_sub="$SHELL $ac_aux_dir/config.sub"  # Please don't use this var.
 ac_configure="$SHELL $ac_aux_dir/configure"  # Please don't use this var.
 
 
-# ===========================================================================
-#        https://www.gnu.org/software/autoconf-archive/ax_have_qt.html
-# ===========================================================================
-#
-# SYNOPSIS
-#
-#   AX_HAVE_QT
-#
-# DESCRIPTION
-#
-#   Searches $PATH and queries qmake for Qt include files, libraries and Qt
-#   binary utilities. The macro only supports Qt5 or later.
-#
-#   The following shell variable is set to either "yes" or "no":
-#
-#     have_qt
-#
-#   Additionally, the following variables are exported:
-#
-#     QT_CXXFLAGS
-#     QT_LIBS
-#     QT_MOC
-#     QT_UIC
-#     QT_RCC
-#     QT_LRELEASE
-#     QT_LUPDATE
-#     QT_DIR
-#
-#   which respectively contain an "-I" flag pointing to the Qt include
-#   directory, link flags necessary to link with Qt and X, the full path to
-#   the meta object compiler and the user interface compiler both, and
-#   finally the variable QTDIR as Qt likes to see it defined.
-#
-#   Example lines for Makefile.in:
-#
-#     CXXFLAGS = @QT_CXXFLAGS@
-#     MOC      = @QT_MOC@
-#
-#   After the variables have been set, a trial compile and link is performed
-#   to check the correct functioning of the meta object compiler. This test
-#   may fail when the different detected elements stem from different
-#   releases of the Qt framework. In that case, an error message is emitted
-#   and configure stops.
-#
-#   No common variables such as $LIBS or $CFLAGS are polluted.
-#
-# LICENSE
-#
-#   Copyright (c) 2008 Bastiaan Veelo <Bastiaan@Veelo.net>
-#   Copyright (c) 2014 Alex Henrie <alexhenrie24@gmail.com>
-#
-#   Copying and distribution of this file, with or without modification, are
-#   permitted in any medium without royalty provided the copyright notice
-#   and this notice are preserved. This file is offered as-is, without any
-#   warranty.
-
-#serial 17
-
-# This is what autoupdate's m4 run will expand.  It fires
-# the warning (with _au_warn_XXX), outputs it into the
-# updated configure.ac (with AC_DIAGNOSE), and then outputs
-# the replacement expansion.
-
-
-# This is an auxiliary macro that is also run when
-# autoupdate runs m4.  It simply calls m4_warning, but
-# we need a wrapper so that each warning is emitted only
-# once.  We break the quoting in m4_warning's argument in
-# order to expand this macro's arguments, not AU_DEFUN's.
-
-
-# Finally, this is the expansion that is picked up by
-# autoconf.  It tells the user to run autoupdate, and
-# then outputs the replacement expansion.  We do not care
-# about autoupdate's warning because that contains
-# information on what to do *after* running autoupdate.
-
-
-
 am__api_version='1.15'
 
 # Find a good install program.  We prefer a C program (faster),
@@ -3146,7 +3074,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-17 15:59:11 +0000"
+PACKAGE_DATE="2026-12-21 11:29:59 +0000"
 
 
 
@@ -3180,17 +3108,21 @@ $as_echo "$OS" >&6; }
 #
 # and the c compiler (AC_PROG_CC doesn't cut it I'm afraid)
 #
-for ac_prog in ${INFORMIXC:+"$INFORMIXC"} ${CC:+"$CC"} cc gcc
+case "$OS" in
+  MINGW*|MSYS*|Windows_NT) windows_cc=cl ;;
+esac
+sqsl_cc=$CC
+for ac_prog in ${INFORMIXC:+"$INFORMIXC"} $windows_cc cc gcc
 do
   # Extract the first word of "$ac_prog", so it can be a program name with args.
 set dummy $ac_prog; ac_word=$2
 { $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
 $as_echo_n "checking for $ac_word... " >&6; }
-if ${ac_cv_prog_CC+:} false; then :
+if ${ac_cv_prog_sqsl_cc+:} false; then :
   $as_echo_n "(cached) " >&6
 else
-  if test -n "$CC"; then
-  ac_cv_prog_CC="$CC" # Let the user override the test.
+  if test -n "$sqsl_cc"; then
+  ac_cv_prog_sqsl_cc="$sqsl_cc" # Let the user override the test.
 else
 as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
 for as_dir in $PATH
@@ -3199,7 +3131,7 @@ do
   test -z "$as_dir" && as_dir=.
     for ac_exec_ext in '' $ac_executable_extensions; do
   if as_fn_executable_p "$as_dir/$ac_word$ac_exec_ext"; then
-    ac_cv_prog_CC="$ac_prog"
+    ac_cv_prog_sqsl_cc="$ac_prog"
     $as_echo "$as_me:${as_lineno-$LINENO}: found $as_dir/$ac_word$ac_exec_ext" >&5
     break 2
   fi
@@ -3209,39 +3141,70 @@ IFS=$as_save_IFS
 
 fi
 fi
-CC=$ac_cv_prog_CC
-if test -n "$CC"; then
-  { $as_echo "$as_me:${as_lineno-$LINENO}: result: $CC" >&5
-$as_echo "$CC" >&6; }
+sqsl_cc=$ac_cv_prog_sqsl_cc
+if test -n "$sqsl_cc"; then
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: $sqsl_cc" >&5
+$as_echo "$sqsl_cc" >&6; }
 else
   { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
 $as_echo "no" >&6; }
 fi
 
 
-  test -n "$CC" && break
+  test -n "$sqsl_cc" && break
 done
-test -n "$CC" || CC="no"
+test -n "$sqsl_cc" || sqsl_cc="no"
 
+CC=$sqsl_cc
 if test "$CC" = "no"
 then
     as_fn_error $? "\"a c compiler is required\"" "$LINENO" 5
 fi
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking whether the C compiler is MSVC" >&5
+$as_echo_n "checking whether the C compiler is MSVC... " >&6; }
+cat > conftest.c <<'EOF'
+#ifdef _MSC_VER
+sqsl_compiler_msvc
+#endif
+EOF
+msvc=no
+if $CC -E conftest.c 2>&5 | grep '^sqsl_compiler_msvc' >/dev/null
+then
+    msvc=yes
+    OS=Windows_NT
+    CC="$am_aux_dir/compile $CC -nologo"
+    CXX="$am_aux_dir/compile ${CXX:-cl} -nologo"
+    AR=${AR:-lib.exe}
+fi
+rm -f conftest.c
+{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $msvc" >&5
+$as_echo "$msvc" >&6; }
+ if test "$msvc" = yes; then
+  MSVC_TRUE=
+  MSVC_FALSE='#'
+else
+  MSVC_TRUE='#'
+  MSVC_FALSE=
+fi
+
 #
 # we need to make sure we have an ANSI compiler (AC_PROG_CC_STDC()
 # does way more thab that
 #
-{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for an ANSI C compiler" >&5
-$as_echo_n "checking for an ANSI C compiler... " >&6; }
-echo 'int main(int argc, char **argv){}' > /tmp/ansi$$.c
-if test -n "`$CC /tmp/ansi$$.c -o /tmp/ansi$$ 2>&1`"
+if test "$msvc" = no
 then
-    as_fn_error $? "\"an ANSI C compiler is required\"" "$LINENO" 5
-else
-    { $as_echo "$as_me:${as_lineno-$LINENO}: result: done" >&5
+    { $as_echo "$as_me:${as_lineno-$LINENO}: checking for an ANSI C compiler" >&5
+$as_echo_n "checking for an ANSI C compiler... " >&6; }
+    echo 'int main(int argc, char **argv){}' > /tmp/ansi$$.c
+    if test -n "`$CC /tmp/ansi$$.c -o /tmp/ansi$$ 2>&1`"
+    then
+	as_fn_error $? "\"an ANSI C compiler is required\"" "$LINENO" 5
+    else
+	{ $as_echo "$as_me:${as_lineno-$LINENO}: result: done" >&5
 $as_echo "done" >&6; }
+    fi
+    rm /tmp/ansi$$*
 fi
-rm /tmp/ansi$$*
 
 DEPDIR="${am__leading_dot}deps"
 
@@ -4720,17 +4683,23 @@ _ACEOF
 #
 case "$OS" in
   Windows_NT)
-    CC_SO_FLAG="-W/dll"
+    if test "$msvc" = no; then :
+  as_fn_error $? "\"MKS currently not supported\"" "$LINENO" 5
+fi
+    CC_SO_FLAG="-Wl,-DLL"
 
-    DNT="-DNT -DMVS"
+    CC_EXTRA="-FIio.h -FIsys/types.h"
+
+    CC_SRC_EXTRA="-FIio.h"
+
+    DNT="-DNT -DMVS -DWIN32_LEAN_AND_MEAN"
 
     DLLEXT=".dll"
 
     OSLIBS='libsqslos.a'
 
-    OSLIBADD='$(top_srcdir)/oslib/coslc.obj'
+    OSLIBADD='$(top_builddir)/oslib/coslc.$(OBJEXT)'
 
-    as_fn_error $? "\"MKS currently not supported\"" "$LINENO" 5
     ;;
   CYGWIN*)
     CC_SO_FLAG="-shared"
@@ -5064,8 +5033,13 @@ fi
     NETSO=net
 
 else
-    SOCKETLIBS='-lwsock32'
+    if test "$msvc" = yes; then :
+  SOCKETLIBS='ws2_32.lib'
 
+else
+  SOCKETLIBS='-lwsock32'
+
+fi
     NETSO=net
 
 fi
@@ -5465,6 +5439,177 @@ CC=$INFORMIXC
 
 
 if test -n "$ac_tool_prefix"; then
+  for ac_prog in ar lib "link -lib"
+  do
+    # Extract the first word of "$ac_tool_prefix$ac_prog", so it can be a program name with args.
+set dummy $ac_tool_prefix$ac_prog; ac_word=$2
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+$as_echo_n "checking for $ac_word... " >&6; }
+if ${ac_cv_prog_AR+:} false; then :
+  $as_echo_n "(cached) " >&6
+else
+  if test -n "$AR"; then
+  ac_cv_prog_AR="$AR" # Let the user override the test.
+else
+as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+for as_dir in $PATH
+do
+  IFS=$as_save_IFS
+  test -z "$as_dir" && as_dir=.
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir/$ac_word$ac_exec_ext"; then
+    ac_cv_prog_AR="$ac_tool_prefix$ac_prog"
+    $as_echo "$as_me:${as_lineno-$LINENO}: found $as_dir/$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+fi
+fi
+AR=$ac_cv_prog_AR
+if test -n "$AR"; then
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: $AR" >&5
+$as_echo "$AR" >&6; }
+else
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+fi
+
+
+    test -n "$AR" && break
+  done
+fi
+if test -z "$AR"; then
+  ac_ct_AR=$AR
+  for ac_prog in ar lib "link -lib"
+do
+  # Extract the first word of "$ac_prog", so it can be a program name with args.
+set dummy $ac_prog; ac_word=$2
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+$as_echo_n "checking for $ac_word... " >&6; }
+if ${ac_cv_prog_ac_ct_AR+:} false; then :
+  $as_echo_n "(cached) " >&6
+else
+  if test -n "$ac_ct_AR"; then
+  ac_cv_prog_ac_ct_AR="$ac_ct_AR" # Let the user override the test.
+else
+as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+for as_dir in $PATH
+do
+  IFS=$as_save_IFS
+  test -z "$as_dir" && as_dir=.
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir/$ac_word$ac_exec_ext"; then
+    ac_cv_prog_ac_ct_AR="$ac_prog"
+    $as_echo "$as_me:${as_lineno-$LINENO}: found $as_dir/$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+fi
+fi
+ac_ct_AR=$ac_cv_prog_ac_ct_AR
+if test -n "$ac_ct_AR"; then
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_ct_AR" >&5
+$as_echo "$ac_ct_AR" >&6; }
+else
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+fi
+
+
+  test -n "$ac_ct_AR" && break
+done
+
+  if test "x$ac_ct_AR" = x; then
+    AR="false"
+  else
+    case $cross_compiling:$ac_tool_warned in
+yes:)
+{ $as_echo "$as_me:${as_lineno-$LINENO}: WARNING: using cross tools not prefixed with host triplet" >&5
+$as_echo "$as_me: WARNING: using cross tools not prefixed with host triplet" >&2;}
+ac_tool_warned=yes ;;
+esac
+    AR=$ac_ct_AR
+  fi
+fi
+
+: ${AR=ar}
+
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking the archiver ($AR) interface" >&5
+$as_echo_n "checking the archiver ($AR) interface... " >&6; }
+if ${am_cv_ar_interface+:} false; then :
+  $as_echo_n "(cached) " >&6
+else
+  ac_ext=c
+ac_cpp='$CPP $CPPFLAGS'
+ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
+ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
+ac_compiler_gnu=$ac_cv_c_compiler_gnu
+
+   am_cv_ar_interface=ar
+   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+int some_variable = 0;
+_ACEOF
+if ac_fn_c_try_compile "$LINENO"; then :
+  am_ar_try='$AR cru libconftest.a conftest.$ac_objext >&5'
+      { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$am_ar_try\""; } >&5
+  (eval $am_ar_try) 2>&5
+  ac_status=$?
+  $as_echo "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }
+      if test "$ac_status" -eq 0; then
+        am_cv_ar_interface=ar
+      else
+        am_ar_try='$AR -NOLOGO -OUT:conftest.lib conftest.$ac_objext >&5'
+        { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$am_ar_try\""; } >&5
+  (eval $am_ar_try) 2>&5
+  ac_status=$?
+  $as_echo "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }
+        if test "$ac_status" -eq 0; then
+          am_cv_ar_interface=lib
+        else
+          am_cv_ar_interface=unknown
+        fi
+      fi
+      rm -f conftest.lib libconftest.a
+
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.$ac_ext
+   ac_ext=c
+ac_cpp='$CPP $CPPFLAGS'
+ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
+ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
+ac_compiler_gnu=$ac_cv_c_compiler_gnu
+
+fi
+{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $am_cv_ar_interface" >&5
+$as_echo "$am_cv_ar_interface" >&6; }
+
+case $am_cv_ar_interface in
+ar)
+  ;;
+lib)
+  # Microsoft lib, so override with the ar-lib wrapper script.
+  # FIXME: It is wrong to rewrite AR.
+  # But if we don't then we get into trouble of one sort or another.
+  # A longer-term fix would be to have automake use am__AR in this case,
+  # and then we could set am__AR="$am_aux_dir/ar-lib \$(AR)" or something
+  # similar.
+  AR="$am_aux_dir/ar-lib $AR"
+  ;;
+unknown)
+  as_fn_error $? "could not determine $AR interface" "$LINENO" 5
+  ;;
+esac
+
+if test -n "$ac_tool_prefix"; then
   # Extract the first word of "${ac_tool_prefix}ranlib", so it can be a program name with args.
 set dummy ${ac_tool_prefix}ranlib; ac_word=$2
 { $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
@@ -5556,6 +5701,9 @@ else
   RANLIB="$ac_cv_prog_RANLIB"
 fi
 
+if test "$msvc" = yes; then :
+  RANLIB=:
+fi
 #
 # check for bison, fallback on yacc (AC_PROG_YACC just doesn't cut it)
 #
@@ -5830,6 +5978,13 @@ then
     ESQLDEFS="-DESQLVER=$ESQLVER"
 
     case "$OS" in
+      Windows_NT)
+	esqlinc=`cygpath -m "$INFORMIXDIR/incl/esql"`
+	ESQL="esql -DESQLVER=$ESQLVER"
+
+	ESQLINC="\"$esqlinc\""
+
+	;;
       CYGWIN*)
 	ESQL='${top_srcdir}/tools/esqlcyg -DESQLVER='"$ESQLVER"
 
@@ -5872,7 +6027,9 @@ fi
 #
 # look for Aubit 4gl
 #
-# Extract the first word of "4glpc", so it can be a program name with args.
+if test "$msvc" = no; then :
+
+    # Extract the first word of "4glpc", so it can be a program name with args.
 set dummy 4glpc; ac_word=$2
 { $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
 $as_echo_n "checking for $ac_word... " >&6; }
@@ -5909,6 +6066,10 @@ $as_echo "no" >&6; }
 fi
 
 
+
+else
+  A4GLVER=
+fi
 if test -n "$A4GLVER" && test -z "$ESQLVER"
 then
     { $as_echo "$as_me:${as_lineno-$LINENO}: WARNING: Skipping the Aubit 4gl client because it requires Informix esql" >&5
@@ -5984,6 +6145,64 @@ fi
 #
 # check for qt
 #
+# ===========================================================================
+#        https://www.gnu.org/software/autoconf-archive/ax_have_qt.html
+# ===========================================================================
+#
+# SYNOPSIS
+#
+#   AX_HAVE_QT
+#
+# DESCRIPTION
+#
+#   Searches $PATH and queries qmake for Qt include files, libraries and Qt
+#   binary utilities. The macro only supports Qt5 or later.
+#
+#   The following shell variable is set to either "yes" or "no":
+#
+#     have_qt
+#
+#   Additionally, the following variables are exported:
+#
+#     QT_CXXFLAGS
+#     QT_LIBS
+#     QT_MOC
+#     QT_UIC
+#     QT_RCC
+#     QT_LRELEASE
+#     QT_LUPDATE
+#     QT_DIR
+#
+#   which respectively contain an "-I" flag pointing to the Qt include
+#   directory, link flags necessary to link with Qt and X, the full path to
+#   the meta object compiler and the user interface compiler both, and
+#   finally the variable QTDIR as Qt likes to see it defined.
+#
+#   Example lines for Makefile.in:
+#
+#     CXXFLAGS = @QT_CXXFLAGS@
+#     MOC      = @QT_MOC@
+#
+#   After the variables have been set, a trial compile and link is performed
+#   to check the correct functioning of the meta object compiler. This test
+#   may fail when the different detected elements stem from different
+#   releases of the Qt framework. In that case, an error message is emitted
+#   and configure stops.
+#
+#   No common variables such as $LIBS or $CFLAGS are polluted.
+#
+# LICENSE
+#
+#   Copyright (c) 2008 Bastiaan Veelo <Bastiaan@Veelo.net>
+#   Copyright (c) 2014 Alex Henrie <alexhenrie24@gmail.com>
+#
+#   Copying and distribution of this file, with or without modification, are
+#   permitted in any medium without royalty provided the copyright notice
+#   and this notice are preserved. This file is offered as-is, without any
+#   warranty.
+
+
+
     ac_ext=cpp
 ac_cpp='$CXXCPP $CPPFLAGS'
 ac_compile='$CXX -c $CXXFLAGS $CPPFLAGS conftest.$ac_ext >&5'
@@ -7063,6 +7282,7 @@ $as_echo_n "checking for Qt... " >&6; }
   QT_CXXFLAGS=
   QT_DIR=
   QT_LIBS=
+  QT_LIB_PATH=
   QT_UIC=
   QT_MOC=
   QT_RCC=
@@ -7073,6 +7293,12 @@ $as_echo_n "checking for Qt... " >&6; }
     qt_qmake6=
     for qt_candidate in qmake qmake-qt5 qmake5 qmake-qt6 qmake6; do
       qt_candidate_path=$(command -v "$qt_candidate" 2>/dev/null) || continue
+      if test "$msvc" = yes; then
+        case $("$qt_candidate_path" -query QMAKE_XSPEC 2>/dev/null) in
+          win32-msvc*) ;;
+          *) continue ;;
+        esac
+      fi
       qt_candidate_version=$("$qt_candidate_path" -query QT_VERSION 2>/dev/null) || continue
       case "$qt_candidate_version" in
         5.*) QMAKE=$qt_candidate_path; break ;;
@@ -7082,11 +7308,15 @@ $as_echo_n "checking for Qt... " >&6; }
     test -n "$QMAKE" || QMAKE=$qt_qmake6
   fi
 
+  qt_tool_ext=
+  if test "$msvc" = yes; then
+    qt_tool_ext=.exe
+  fi
   qt_find_tool ()
   {
     for qt_tooldir in "$qt_host_libexecs" "$qt_host_bins"; do
-      if test -n "$qt_tooldir" && test -x "$qt_tooldir/$1"; then
-        printf '%s\n' "$qt_tooldir/$1"
+      if test -n "$qt_tooldir" && test -x "$qt_tooldir/$1$qt_tool_ext"; then
+        printf '%s\n' "$qt_tooldir/$1$qt_tool_ext"
         return 0
       fi
     done
@@ -7094,36 +7324,67 @@ $as_echo_n "checking for Qt... " >&6; }
   }
 
   if test -n "$QMAKE"; then
-    qt_version=$("$QMAKE" -query QT_VERSION 2>/dev/null)
+    qt_version=$("$QMAKE" -query QT_VERSION 2>/dev/null | tr -d '\r')
+    if test "$msvc" = yes; then
+      case $("$QMAKE" -query QMAKE_XSPEC 2>/dev/null) in
+        win32-msvc*) ;;
+        *) qt_version= ;;
+      esac
+    fi
     case "$qt_version" in
       5.*|6.*)
-        qt_host_libexecs=$("$QMAKE" -query QT_HOST_LIBEXECS 2>/dev/null)
-        qt_host_bins=$("$QMAKE" -query QT_HOST_BINS 2>/dev/null)
+        qt_host_libexecs=$("$QMAKE" -query QT_HOST_LIBEXECS 2>/dev/null | tr -d '\r')
+        qt_host_bins=$("$QMAKE" -query QT_HOST_BINS 2>/dev/null | tr -d '\r')
         QT_MOC=$(qt_find_tool moc)
         QT_UIC=$(qt_find_tool uic)
         QT_RCC=$(qt_find_tool rcc)
         QT_LRELEASE=$(qt_find_tool lrelease)
         QT_LUPDATE=$(qt_find_tool lupdate)
-        QT_DIR=$("$QMAKE" -query QT_INSTALL_LIBS 2>/dev/null)
+        QT_DIR=$("$QMAKE" -query QT_INSTALL_LIBS 2>/dev/null | tr -d '\r')
         if test -n "$QT_MOC" && test -n "$QT_UIC" && test -n "$QT_RCC" &&
            am_have_qt_dir=$(mktemp -d); then
           am_have_qt_pro="$am_have_qt_dir/test.pro"
           am_have_qt_makefile="$am_have_qt_dir/Makefile"
-          cat > "$am_have_qt_pro" << EOF
+          cat > "$am_have_qt_pro" <<'EOF'
 win32 {
     CONFIG -= debug_and_release
     CONFIG += release
 }
 QT += widgets
-percent.target = %
-percent.commands = @echo -n "\$(\$(@))\ "
-QMAKE_EXTRA_TARGETS += percent
+win32-msvc* {
+    CONFIG += no_fixpath
+    sqsl_cxxflags.commands = @echo $(CXXFLAGS) $(INCPATH)
+    sqsl_libs.commands = @echo $(LIBS)
+    QMAKE_EXTRA_TARGETS += sqsl_cxxflags sqsl_libs
+} else {
+    percent.target = %
+    percent.commands = @echo -n "$($(@))\ "
+    QMAKE_EXTRA_TARGETS += percent
+}
 EOF
-          if "$QMAKE" "$am_have_qt_pro" -o "$am_have_qt_makefile" >&5 2>&1 &&
-             QT_CXXFLAGS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" CXXFLAGS INCPATH) &&
-             QT_LIBS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" LIBS) &&
-             test -n "$QT_CXXFLAGS" && test -n "$QT_LIBS"; then
-            have_qt=yes
+          if (cd "$am_have_qt_dir" && "$QMAKE" test.pro -o Makefile) >&5 2>&1; then
+            if test "$msvc" = yes; then
+              if QT_CXXFLAGS=$(cd "$am_have_qt_dir" && MAKEFLAGS= nmake -nologo sqsl_cxxflags 2>&5) &&
+                 QT_LIBS=$(cd "$am_have_qt_dir" && MAKEFLAGS= nmake -nologo sqsl_libs 2>&5); then
+                QT_CXXFLAGS=$(printf '%s' "$QT_CXXFLAGS" | tr -d '\r' | tr '\\' /)
+                QT_LIBS=$(printf '%s' "$QT_LIBS" | tr -d '\r' | tr '\\' /)
+                # Pass library directories through LIB so paths with spaces reach the linker intact.
+                qt_libpath_pattern='/LIBPATH:("[^"]*"|[^ ]+)'
+                QT_LIB_PATH=$(printf '%s\n' "$QT_LIBS" | $AWK -v pattern="$qt_libpath_pattern" '
+                  { while (match($0, pattern)) {
+                      dir = substr($0, RSTART + 9, RLENGTH - 9)
+                      gsub(/"/, "", dir)
+                      printf "%s;", dir
+                      $0 = substr($0, RSTART + RLENGTH)
+                  } }')
+                QT_LIBS=$(printf '%s\n' "$QT_LIBS" | sed -E "s@$qt_libpath_pattern@@g")
+                test -n "$QT_CXXFLAGS" && test -n "$QT_LIBS" && have_qt=yes
+              fi
+            elif QT_CXXFLAGS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" CXXFLAGS INCPATH) &&
+                 QT_LIBS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" LIBS) &&
+                 test -n "$QT_CXXFLAGS" && test -n "$QT_LIBS"; then
+              have_qt=yes
+            fi
           fi
           rm -f "$am_have_qt_pro" "$am_have_qt_makefile" "$am_have_qt_dir/.qmake.stash"
           rmdir "$am_have_qt_dir"
@@ -7139,6 +7400,7 @@ $as_echo "yes ($QMAKE, Qt $qt_version)" >&6; }
     { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
 $as_echo "no" >&6; }
   fi
+
 
 
 
@@ -7180,7 +7442,7 @@ int main( int argc, char **argv )
 }
 EOF
       ax_cv_qt_test_result="failure"
-      ax_try_1="$QT_MOC ax_qt_test.h -o moc_ax_qt_test.$ac_ext >/dev/null 2>/dev/null"
+      ax_try_1="\"$QT_MOC\" ax_qt_test.h -o moc_ax_qt_test.$ac_ext >/dev/null 2>/dev/null"
       { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$ax_try_1\""; } >&5
   (eval $ax_try_1) 2>&5
   ac_status=$?
@@ -7214,6 +7476,9 @@ EOF
             cat ax_qt_main.$ac_ext >&5
           else
             ax_try_4="$CXX -o ax_qt_main ax_qt_main.o moc_ax_qt_test.o $QT_LIBS $LIBS >/dev/null 2>/dev/null"
+            if test -n "$QT_LIB_PATH"; then
+              ax_try_4="LIB=\"$QT_LIB_PATH\$LIB\" $ax_try_4"
+            fi
             { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$ax_try_4\""; } >&5
   (eval $ax_try_4) 2>&5
   ac_status=$?
@@ -7241,7 +7506,7 @@ $as_echo "Failed to find matching components of a complete
       have_qt=no
     fi
     rm -f ax_qt_test.h moc_ax_qt_test.$ac_ext moc_ax_qt_test.o \
-          ax_qt_main.$ac_ext ax_qt_main.o ax_qt_main
+          ax_qt_main.$ac_ext ax_qt_main.o ax_qt_main$EXEEXT
   fi
 
     if test "$have_qt" = yes
@@ -7364,6 +7629,12 @@ then
 
 
 	case "$OS" in
+	  Windows_NT)
+	    SQLLIBDIR=`cygpath -m "$ac_sql_lib_dir"`
+
+	    DB2LINK='$(CC) $(CC_SO_FLAG) "$(SQLLIBDIR)/lib/db2api.lib"'
+
+	    ;;
 	  CYGWIN*)
 	    SQLLIBDIR=`cygpath -u "$ac_sql_lib_dir"`
 
@@ -7447,6 +7718,11 @@ then
 	cat tools/mvs/solid.bat.in >> tools/mvs/solid.bat
 	;;
       Windows_NT)
+	soliddir=`dirname "$(dirname "$(command -v solsql)")"`
+	SOLIDDIR=`cygpath -m "$soliddir"`
+
+	SOLIDLINK='$(CC) $(CC_SO_FLAG) "$(SOLIDDIR)/lib/solidimpodbcu.lib"'
+
 	SOLIDDEFS="-DSS_NT"
 
 	;;
@@ -7532,6 +7808,9 @@ fi
 
     if test -n "$PG_CONFIG"; then
 	postgres_bindir=`"$PG_CONFIG" --bindir`
+	if test "$msvc" = yes; then :
+  postgres_bindir=`cygpath -u "$postgres_bindir"`
+fi
 	# Extract the first word of "ecpg", so it can be a program name with args.
 set dummy ecpg; ac_word=$2
 { $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
@@ -7574,12 +7853,28 @@ fi
 
 
 	if test -n "$ECPG"; then
-	    POSTGRES_CPPFLAGS="-I`"$PG_CONFIG" --includedir`"
-	    POSTGRES_LIBS="-L`"$PG_CONFIG" --libdir` -lecpg -lpgtypes -lpq"
+	    postgres_includedir=`"$PG_CONFIG" --includedir`
+	    postgres_libdir=`"$PG_CONFIG" --libdir`
+	    if test "$msvc" = yes; then
+		POSTGRES_CPPFLAGS="-I\"$postgres_includedir\""
+		POSTGRES_LIBS="\"$postgres_libdir/libecpg.lib\" \"$postgres_libdir/libpgtypes.lib\" \"$postgres_libdir/libpq.lib\""
+	    else
+		POSTGRES_CPPFLAGS="-I$postgres_includedir"
+		POSTGRES_LIBS="-L$postgres_libdir -lecpg -lpgtypes -lpq"
+	    fi
 	    postgres_save_CPPFLAGS=$CPPFLAGS
 	    postgres_save_LIBS=$LIBS
-	    CPPFLAGS="$CPPFLAGS $POSTGRES_CPPFLAGS"
-	    LIBS="$POSTGRES_LIBS $LIBS"
+	    if test "$msvc" = yes; then
+		# Use the compiler's search paths so SDK directories can contain spaces.
+		postgres_save_INCLUDE=$INCLUDE
+		postgres_save_LIB=$LIB
+		export INCLUDE="$postgres_includedir;$INCLUDE"
+		export LIB="$postgres_libdir;$LIB"
+		LIBS="libecpg.lib libpgtypes.lib libpq.lib $LIBS"
+	    else
+		CPPFLAGS="$CPPFLAGS $POSTGRES_CPPFLAGS"
+		LIBS="$POSTGRES_LIBS $LIBS"
+	    fi
 	    { $as_echo "$as_me:${as_lineno-$LINENO}: checking for PostgreSQL ECPG headers and libraries" >&5
 $as_echo_n "checking for PostgreSQL ECPG headers and libraries... " >&6; }
 	    cat confdefs.h - <<_ACEOF >conftest.$ac_ext
@@ -7606,6 +7901,10 @@ rm -f core conftest.err conftest.$ac_objext \
     conftest$ac_exeext conftest.$ac_ext
 	    CPPFLAGS=$postgres_save_CPPFLAGS
 	    LIBS=$postgres_save_LIBS
+	    if test "$msvc" = yes; then
+		INCLUDE=$postgres_save_INCLUDE
+		LIB=$postgres_save_LIB
+	    fi
 	fi
     fi
     if test -z "$POSTGRESSO" && test "$with_postgres" = yes; then
@@ -7620,6 +7919,7 @@ if test "${enable_prefer_informix+set}" = set; then :
 else
   enable_prefer_informix=no
 fi
+
 
 
 
@@ -7645,9 +7945,13 @@ fi
     SQSL_DEFAULT_SOURCE=postgres
     SQSL_SOURCE_DIR=$POSTGRESSO
     SQSL_RUNTIME_CPPFLAGS="$POSTGRES_CPPFLAGS"
-    SQSL_RUNTIME_LIBS="-L`"$PG_CONFIG" --libdir` -lpgtypes -lm"
-    if test "$OS" != Windows_NT; then :
+    if test "$msvc" = yes; then :
 
+        SQSL_RUNTIME_LIBS="\"$postgres_libdir/libpgtypes.lib\" advapi32.lib"
+
+else
+
+        SQSL_RUNTIME_LIBS="-L$postgres_libdir -lpgtypes -lm"
         { $as_echo "$as_me:${as_lineno-$LINENO}: checking for library containing dlopen" >&5
 $as_echo_n "checking for library containing dlopen... " >&6; }
 if ${ac_cv_search_dlopen+:} false; then :
@@ -7716,8 +8020,19 @@ elif test -n "$ESQLVER$I4GLVER"; then :
     SQSL_SOURCE_DIR=$IFMXSO
     SQSL_RUNTIME_DEFS=-DUSE_INFORMIX
     SQSL_RUNTIME_CPPFLAGS="$SQSL_RUNTIME_DEFS -I$ESQLINC -DESQLVER=$ESQLVER"
-    SQSL_CCLD='INFORMIXC="$(INFORMIXC) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
-    SQSL_CXXLD='INFORMIXC="$(CXX) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
+    if test "$msvc" = yes; then :
+
+        SQSL_CCLD='$(ESQL) -subsystem:console'
+        SQSL_CXXLD=$SQSL_CCLD
+        SQSL_LINK_FLAGS=-l
+        SQSL_RUNTIME_LIBS=advapi32.lib
+
+else
+
+        SQSL_CCLD='INFORMIXC="$(INFORMIXC) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
+        SQSL_CXXLD='INFORMIXC="$(CXX) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)"; export INFORMIXC; $(ESQL) $(ESQL_STATIC)'
+
+fi
 
 else
 
@@ -8122,6 +8437,10 @@ fi
 
 if test -z "${MAINTAINER_MODE_TRUE}" && test -z "${MAINTAINER_MODE_FALSE}"; then
   as_fn_error $? "conditional \"MAINTAINER_MODE\" was never defined.
+Usually this means the macro was only invoked conditionally." "$LINENO" 5
+fi
+if test -z "${MSVC_TRUE}" && test -z "${MSVC_FALSE}"; then
+  as_fn_error $? "conditional \"MSVC\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${AMDEP_TRUE}" && test -z "${AMDEP_FALSE}"; then
