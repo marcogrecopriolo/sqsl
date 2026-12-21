@@ -59,7 +59,7 @@ $(top_srcdir)/libdb2.a:
 
 # rats! only gmake supports $^
 fgwdb2cli$(DLLEXT): db2api.o db2cli.o $(DB2EXTRA)
-	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.o db2cli.o $(DB2EXTRA)
+	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.o db2cli.o $(DB2EXTRA) $(DB2LIBS)
 
 clean-local:
 	rm -f *$(DLLEXT) *.o

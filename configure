@@ -655,6 +655,7 @@ PG_CONFIG
 ECPG
 SOLIDSO
 SOLIDDEFS
+SOLIDLIBS
 SOLIDDLL
 SOLIDEXTRA
 SOLIDLINK
@@ -663,6 +664,7 @@ SOLIDVER
 DB2BUILDDB
 DB2IFMXINCL
 DB2EXTRA
+DB2LIBS
 DB2LINK
 SQLLIBDIR
 DB2SO
@@ -3074,7 +3076,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-21 15:59:17 +0000"
+PACKAGE_DATE="2026-12-21 16:21:43 +0000"
 
 
 
@@ -3175,14 +3177,14 @@ msvc=no
 case "$sqsl_compiler" in
   sqsl_compiler_msvc*)
     msvc=yes
-    TARGET=Windows_NT
+    TARGET=MSVC
     CC="$am_aux_dir/compile $CC -nologo"
     CXX="$am_aux_dir/compile ${CXX:-cl} -nologo"
     AR=${AR:-lib.exe}
     ;;
   sqsl_compiler_mingw*)
     case "$OS" in
-      MSYS*|MINGW*) TARGET=MinGW ;;
+      MSYS*|MINGW*|Windows_NT) TARGET=MinGW ;;
     esac
     ;;
 esac
@@ -4692,7 +4694,7 @@ _ACEOF
 # of things
 #
 case "$TARGET" in
-  Windows_NT)
+  MSVC)
     CC_SO_FLAG="-Wl,-DLL"
 
     CC_EXTRA="-FIio.h -FIsys/types.h"
@@ -5999,7 +6001,7 @@ then
     ESQLDEFS="-DESQLVER=$ESQLVER"
 
     case "$TARGET" in
-      Windows_NT)
+      MSVC)
 	esqlinc=`cygpath -m "$INFORMIXDIR/incl/esql"`
 	ESQL="esql -DESQLVER=$ESQLVER"
 
@@ -7650,10 +7652,12 @@ then
 
 
 	case "$TARGET" in
-	  Windows_NT)
+	  MSVC|MinGW)
 	    SQLLIBDIR=`cygpath -m "$ac_sql_lib_dir"`
 
-	    DB2LINK='$(CC) $(CC_SO_FLAG) "$(SQLLIBDIR)/lib/db2api.lib"'
+	    DB2LINK='$(CC) $(CC_SO_FLAG)'
+
+	    DB2LIBS='"$(SQLLIBDIR)/lib/db2api.lib"'
 
 	    ;;
 	  CYGWIN*)
@@ -7738,11 +7742,13 @@ then
 	echo "set SOLDIR=$soldir" > tools/mvs/solid.bat
 	cat tools/mvs/solid.bat.in >> tools/mvs/solid.bat
 	;;
-      Windows_NT)
+      MSVC|MinGW)
 	soliddir=`dirname "$(dirname "$(command -v solsql)")"`
 	SOLIDDIR=`cygpath -m "$soliddir"`
 
-	SOLIDLINK='$(CC) $(CC_SO_FLAG) "$(SOLIDDIR)/lib/solidimpodbcu.lib"'
+	SOLIDLINK='$(CC) $(CC_SO_FLAG)'
+
+	SOLIDLIBS='"$(SOLIDDIR)/lib/solidimpodbcu.lib"'
 
 	SOLIDDEFS="-DSS_NT"
 
@@ -7895,6 +7901,9 @@ fi
 	    else
 		CPPFLAGS="$CPPFLAGS $POSTGRES_CPPFLAGS"
 		LIBS="$POSTGRES_LIBS $LIBS"
+		if test -n "$DNT"; then :
+  LIBS="-L$postgres_bindir $LIBS"
+fi
 	    fi
 	    { $as_echo "$as_me:${as_lineno-$LINENO}: checking for PostgreSQL ECPG headers and libraries" >&5
 $as_echo_n "checking for PostgreSQL ECPG headers and libraries... " >&6; }
@@ -8125,7 +8134,7 @@ rm /tmp/cb$$*
 case "$TARGET" in
   CYGWIN*)
     ;;
-  Windows_NT)
+  Windows_NT|MSVC|MinGW)
     ;;
   *)
     { $as_echo "$as_me:${as_lineno-$LINENO}: checking needed symlinks" >&5
@@ -8133,19 +8142,20 @@ $as_echo_n "checking needed symlinks... " >&6; }
     result="done"
     while read d s <&3
     do
-	if test ! -h $s
+	if test ! -h "$s"
 	then
-	    mv $s $s.old
-	    success=`ln -s $d $s`
-
-	    # if it didn't work out, reinstate and give up
-	    if test -n "$success"
+	    # Create the new link before replacing the original file.
+	    link="$s.link.$$"
+	    if ! ln -s "$d" "$link"
 	    then
-		mv $s.old $s
 		result="linking error"
 		break
-	    else
-		rm $s.old
+	    fi
+	    if ! mv -f "$link" "$s"
+	    then
+		rm -f "$link"
+		result="linking error"
+		break
 	    fi
 	fi
     done 3<<!

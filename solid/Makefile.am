@@ -52,7 +52,7 @@ $(top_srcdir)/solidimpodbcu.a:
 #rats! only gmake supports $^
 #order is important!
 fgwsolid$(DLLEXT): solid.o $(SOLIDEXTRA)
-	$(SOLIDLINK) $(LD_SRC_EXTRA) -o $@ solid.o $(SOLIDEXTRA)
+	$(SOLIDLINK) $(LD_SRC_EXTRA) -o $@ solid.o $(SOLIDEXTRA) $(SOLIDLIBS)
 
 clean-local:
 	rm -f *$(DLLEXT) *.o

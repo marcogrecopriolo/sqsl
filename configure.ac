@@ -89,14 +89,14 @@ msvc=no
 case "$sqsl_compiler" in
   sqsl_compiler_msvc*)
     msvc=yes
-    TARGET=Windows_NT
+    TARGET=MSVC
     CC="$am_aux_dir/compile $CC -nologo"
     CXX="$am_aux_dir/compile ${CXX:-cl} -nologo"
     AR=${AR:-lib.exe}
     ;;
   sqsl_compiler_mingw*)
     case "$OS" in
-      MSYS*|MINGW*) TARGET=MinGW ;;
+      MSYS*|MINGW*|Windows_NT) TARGET=MinGW ;;
     esac
     ;;
 esac
@@ -127,7 +127,7 @@ AC_CHECK_SIZEOF(long)
 # of things
 #
 case "$TARGET" in
-  Windows_NT)
+  MSVC)
     AC_SUBST(CC_SO_FLAG, "-Wl[,]-DLL")
     AC_SUBST(CC_EXTRA, "-FIio.h -FIsys/types.h")
     AC_SUBST(CC_SRC_EXTRA, "-FIio.h")
@@ -613,7 +613,7 @@ elif test -n "$ESQLVER"
 then
     AC_SUBST(ESQLDEFS, "-DESQLVER=$ESQLVER")
     case "$TARGET" in
-      Windows_NT)
+      MSVC)
 	esqlinc=`cygpath -m "$INFORMIXDIR/incl/esql"`
 	AC_SUBST(ESQL, "esql -DESQLVER=$ESQLVER")
 	AC_SUBST(ESQLINC, "\"$esqlinc\"")
@@ -792,9 +792,10 @@ then
 dnl FIXME, need to check if can prep
 dnl FIXME, need to check for (BINDADD and IMPLICIT_SCHEMA) or DBADM authority
 	case "$TARGET" in
-	  Windows_NT)
+	  MSVC|MinGW)
 	    AC_SUBST(SQLLIBDIR, `cygpath -m "$ac_sql_lib_dir"`)
-	    AC_SUBST(DB2LINK, '$(CC) $(CC_SO_FLAG) "$(SQLLIBDIR)/lib/db2api.lib"')
+	    AC_SUBST(DB2LINK, '$(CC) $(CC_SO_FLAG)')
+	    AC_SUBST(DB2LIBS, '"$(SQLLIBDIR)/lib/db2api.lib"')
 	    ;;
 	  CYGWIN*)
 	    AC_SUBST(SQLLIBDIR, `cygpath -u "$ac_sql_lib_dir"`)
@@ -832,10 +833,11 @@ dnl that's right, twice!
 	echo "set SOLDIR=$soldir" > tools/mvs/solid.bat
 	cat tools/mvs/solid.bat.in >> tools/mvs/solid.bat
 	;;
-      Windows_NT)
+      MSVC|MinGW)
 	soliddir=`dirname "$(dirname "$(command -v solsql)")"`
 	AC_SUBST(SOLIDDIR, `cygpath -m "$soliddir"`)
-	AC_SUBST(SOLIDLINK, '$(CC) $(CC_SO_FLAG) "$(SOLIDDIR)/lib/solidimpodbcu.lib"')
+	AC_SUBST(SOLIDLINK, '$(CC) $(CC_SO_FLAG)')
+	AC_SUBST(SOLIDLIBS, '"$(SOLIDDIR)/lib/solidimpodbcu.lib"')
 	AC_SUBST(SOLIDDEFS, "-DSS_NT")
 	;;
       *)
@@ -894,6 +896,7 @@ if test "$with_postgres" != no; then
 	    else
 		CPPFLAGS="$CPPFLAGS $POSTGRES_CPPFLAGS"
 		LIBS="$POSTGRES_LIBS $LIBS"
+		AS_IF([test -n "$DNT"], [LIBS="-L$postgres_bindir $LIBS"])
 	    fi
 	    AC_MSG_CHECKING([for PostgreSQL ECPG headers and libraries])
 	    AC_LINK_IFELSE(
@@ -1022,26 +1025,27 @@ rm /tmp/cb$$*
 case "$TARGET" in
   CYGWIN*)
     ;;
-  Windows_NT)
+  Windows_NT|MSVC|MinGW)
     ;;
   *)
     AC_MSG_CHECKING(needed symlinks)
     result="done"
     while read d s <&3
     do
-	if test ! -h $s
+	if test ! -h "$s"
 	then
-	    mv $s $s.old
-	    success=`ln -s $d $s`
-
-	    # if it didn't work out, reinstate and give up
-	    if test -n "$success"
+	    # Create the new link before replacing the original file.
+	    link="$s.link.$$"
+	    if ! ln -s "$d" "$link"
 	    then
-		mv $s.old $s
 		result="linking error"
 		break
-	    else
-		rm $s.old
+	    fi
+	    if ! mv -f "$link" "$s"
+	    then
+		rm -f "$link"
+		result="linking error"
+		break
 	    fi
 	fi
     done 3<<!

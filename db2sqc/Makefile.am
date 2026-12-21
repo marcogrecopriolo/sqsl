@@ -88,7 +88,7 @@ $(top_srcdir)/libdb2.a:
 # rats! only gmake supports $^
 fgwdb2sqc$(DLLEXT): db2api.o db2src.o $(DB2EXTRA) $(OSLINK) $(OSLIBADD)
 	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.o db2src.o $(DB2EXTRA) \
-		$(SQC_LD_EXTRA)
+			$(SQC_LD_EXTRA) $(DB2LIBS)
 
 clean-local:
 	rm -f *$(DLLEXT) *.o *.bnd

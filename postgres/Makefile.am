@@ -34,6 +34,6 @@ csqdc.o: csqdc.c Makefile
 	rm csqdc.c
 
 fgwpostgres$(DLLEXT): csqdc.o
-	$(CC) $(CC_SO_FLAG) $(LDFLAGS) $(LD_SRC_EXTRA) -o $@ csqdc.o $(POSTGRES_LIBS)
+	$(CC) $(CC_SO_FLAG) $(LDFLAGS) $(LD_SRC_EXTRA) -o $@ csqdc.o $(POSTGRES_LIBS) $(SOCKETLIBS)
 
 CLEANFILES = csqdc.c csqdc.o fgwpostgres$(DLLEXT)

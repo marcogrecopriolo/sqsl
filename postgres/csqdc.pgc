@@ -30,6 +30,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(MVS) || defined(_WIN32)
+#include <winsock2.h>
+#endif
 #include <libpq-fe.h>
 #include <pgtypes_date.h>
 #include <pgtypes_interval.h>

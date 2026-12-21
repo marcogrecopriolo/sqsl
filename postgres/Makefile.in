@@ -215,6 +215,7 @@ CYGPATH_W = @CYGPATH_W@
 DB2BUILDDB = @DB2BUILDDB@
 DB2EXTRA = @DB2EXTRA@
 DB2IFMXINCL = @DB2IFMXINCL@
+DB2LIBS = @DB2LIBS@
 DB2LINK = @DB2LINK@
 DB2SO = @DB2SO@
 DB2VER = @DB2VER@
@@ -299,6 +300,7 @@ SOLIDDEFS = @SOLIDDEFS@
 SOLIDDIR = @SOLIDDIR@
 SOLIDDLL = @SOLIDDLL@
 SOLIDEXTRA = @SOLIDEXTRA@
+SOLIDLIBS = @SOLIDLIBS@
 SOLIDLINK = @SOLIDLINK@
 SOLIDSO = @SOLIDSO@
 SOLIDVER = @SOLIDVER@
@@ -609,7 +611,7 @@ csqdc.o: csqdc.c Makefile
 	rm csqdc.c
 
 fgwpostgres$(DLLEXT): csqdc.o
-	$(CC) $(CC_SO_FLAG) $(LDFLAGS) $(LD_SRC_EXTRA) -o $@ csqdc.o $(POSTGRES_LIBS)
+	$(CC) $(CC_SO_FLAG) $(LDFLAGS) $(LD_SRC_EXTRA) -o $@ csqdc.o $(POSTGRES_LIBS) $(SOCKETLIBS)
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.
