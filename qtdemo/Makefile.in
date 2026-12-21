@@ -113,8 +113,8 @@ POST_UNINSTALL = :
 @MSVC_TRUE@am__append_2 = getopt.$(OBJEXT)
 subdir = qtdemo
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps = $(top_srcdir)/linkslist \
-	$(top_srcdir)/configure.ac
+am__aclocal_m4_deps = $(top_srcdir)/utils/qt.m4 \
+	$(top_srcdir)/linkslist $(top_srcdir)/configure.ac
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 DIST_COMMON = $(srcdir)/Makefile.am $(am__DIST_COMMON)
