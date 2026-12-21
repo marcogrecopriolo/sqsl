@@ -169,6 +169,27 @@ EOF
             elif QT_CXXFLAGS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" sqsl_cxxflags) &&
                  QT_LIBS=$(cd "$am_have_qt_dir" && make -s -f "$am_have_qt_makefile" sqsl_libs) &&
                  test -n "$QT_CXXFLAGS" && test -n "$QT_LIBS"; then
+              if test "$TARGET" = MinGW; then
+                qt_bin_dir=$("$QMAKE" -query QT_INSTALL_BINS 2>/dev/null | tr -d '\r' | tr '\\' /)
+                # Prefer the DLLs from this Qt kit and keep archives such as qtmain.
+                QT_LIBS=$(
+                  eval "set -- $QT_LIBS"
+                  for qt_lib; do
+                    qt_module=${qt_lib##*/}
+                    qt_module=${qt_module#lib}
+                    case "$qt_module" in
+                      Qt"${qt_version%%.*}"*.a)
+                        qt_module=${qt_module%.a}
+                        qt_dll="$qt_bin_dir/${qt_module%.dll}.dll"
+                        if test -n "$qt_bin_dir" && test -f "$qt_dll"; then
+                          qt_lib=$qt_dll
+                        fi
+                        ;;
+                    esac
+                    printf "'%s' " "$(printf '%s' "$qt_lib" | sed "s/'/'\"'\"'/g")"
+                  done
+                )
+              fi
               have_qt=yes
             fi
           fi
