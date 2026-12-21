@@ -3076,7 +3076,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-21 16:21:43 +0000"
+PACKAGE_DATE="2026-12-21 16:32:28 +0000"
 
 
 
@@ -7890,6 +7890,7 @@ fi
 		POSTGRES_LIBS="-L$postgres_libdir -lecpg -lpgtypes -lpq"
 	    fi
 	    postgres_save_CPPFLAGS=$CPPFLAGS
+	    postgres_save_LDFLAGS=$LDFLAGS
 	    postgres_save_LIBS=$LIBS
 	    if test "$msvc" = yes; then
 		# Use the compiler's search paths so SDK directories can contain spaces.
@@ -7900,10 +7901,10 @@ fi
 		LIBS="libecpg.lib libpgtypes.lib libpq.lib $LIBS"
 	    else
 		CPPFLAGS="$CPPFLAGS $POSTGRES_CPPFLAGS"
-		LIBS="$POSTGRES_LIBS $LIBS"
 		if test -n "$DNT"; then :
-  LIBS="-L$postgres_bindir $LIBS"
+  LDFLAGS="-L$postgres_bindir $LDFLAGS"
 fi
+		LIBS="$POSTGRES_LIBS $LIBS"
 	    fi
 	    { $as_echo "$as_me:${as_lineno-$LINENO}: checking for PostgreSQL ECPG headers and libraries" >&5
 $as_echo_n "checking for PostgreSQL ECPG headers and libraries... " >&6; }
@@ -7930,6 +7931,7 @@ fi
 rm -f core conftest.err conftest.$ac_objext \
     conftest$ac_exeext conftest.$ac_ext
 	    CPPFLAGS=$postgres_save_CPPFLAGS
+	    LDFLAGS=$postgres_save_LDFLAGS
 	    LIBS=$postgres_save_LIBS
 	    if test "$msvc" = yes; then
 		INCLUDE=$postgres_save_INCLUDE
