@@ -61,6 +61,7 @@ fi
 AC_MSG_CHECKING(operating system)
 OS=`uname -s`
 AC_MSG_RESULT($OS)
+TARGET=$OS
 
 #
 # and the c compiler (AC_PROG_CC doesn't cut it I'm afraid)
@@ -79,17 +80,26 @@ AC_MSG_CHECKING([whether the C compiler is MSVC])
 cat > conftest.c <<'EOF'
 #ifdef _MSC_VER
 sqsl_compiler_msvc
+#elif defined(__MINGW32__)
+sqsl_compiler_mingw
 #endif
 EOF
+sqsl_compiler=`$CC -E conftest.c 2>&AS_MESSAGE_LOG_FD | grep '^sqsl_compiler_'`
 msvc=no
-if $CC -E conftest.c 2>&AS_MESSAGE_LOG_FD | grep '^sqsl_compiler_msvc' >/dev/null
-then
+case "$sqsl_compiler" in
+  sqsl_compiler_msvc*)
     msvc=yes
-    OS=Windows_NT
+    TARGET=Windows_NT
     CC="$am_aux_dir/compile $CC -nologo"
     CXX="$am_aux_dir/compile ${CXX:-cl} -nologo"
     AR=${AR:-lib.exe}
-fi
+    ;;
+  sqsl_compiler_mingw*)
+    case "$OS" in
+      MSYS*|MINGW*) TARGET=MinGW ;;
+    esac
+    ;;
+esac
 rm -f conftest.c
 AC_MSG_RESULT([$msvc])
 AM_CONDITIONAL([MSVC], [test "$msvc" = yes])
@@ -116,14 +126,21 @@ AC_CHECK_SIZEOF(long)
 # now based on the operating system and c compiler in use, set a whole bunch
 # of things
 #
-case "$OS" in
+case "$TARGET" in
   Windows_NT)
-    AS_IF([test "$msvc" = no], [AC_ERROR("MKS currently not supported")])
     AC_SUBST(CC_SO_FLAG, "-Wl[,]-DLL")
     AC_SUBST(CC_EXTRA, "-FIio.h -FIsys/types.h")
     AC_SUBST(CC_SRC_EXTRA, "-FIio.h")
     AC_SUBST(DNT, "-DNT -DMVS -DWIN32_LEAN_AND_MEAN")
     AC_SUBST(DLLEXT, ".dll")
+    AC_SUBST(OSLIBS, 'libsqslos.a')
+    AC_SUBST(OSLIBADD, '$(top_builddir)/oslib/coslc.$(OBJEXT)')
+    ;;
+  MinGW)
+    AC_SUBST(DNT, "-DNT")
+    AC_SUBST(CC_SO_FLAG, "-shared")
+    AC_SUBST(DLLEXT, ".dll")
+    AC_SUBST(LD_EXTRA, "-Wl[,]--wrap=main")
     AC_SUBST(OSLIBS, 'libsqslos.a')
     AC_SUBST(OSLIBADD, '$(top_builddir)/oslib/coslc.$(OBJEXT)')
     ;;
@@ -273,7 +290,7 @@ AC_ARG_ENABLE(static-link,
   --disable-static-link		(default) build dynamically linked binaries ],
   [ if test "$enableval" = "full"
     then
-	AS_IF([test "$OS" = Darwin],
+	AS_IF([test "$TARGET" = Darwin],
 	    [AC_MSG_ERROR([macOS does not support fully static executables])])
 	AC_SUBST(CC_LD_STATIC, "$cc_static")
     fi
@@ -595,7 +612,7 @@ then
 elif test -n "$ESQLVER"
 then
     AC_SUBST(ESQLDEFS, "-DESQLVER=$ESQLVER")
-    case "$OS" in
+    case "$TARGET" in
       Windows_NT)
 	esqlinc=`cygpath -m "$INFORMIXDIR/incl/esql"`
 	AC_SUBST(ESQL, "esql -DESQLVER=$ESQLVER")
@@ -642,7 +659,7 @@ then
     AC_MSG_WARN([Skipping the Aubit 4gl client because it requires Informix esql])
 elif test -n "$A4GLVER"
 then
-    case "$OS" in
+    case "$TARGET" in
       CYGWIN*)
 	AC_SUBST(AUBITINCLDIR, `cygpath -u $AUBITDIR`/incl)
 	AC_SUBST(A4GL_EC_COMP, 'sh ${top_srcdir}/tools/esqlcyg')
@@ -701,7 +718,7 @@ m4_include([utils/qt.m4])
     AX_HAVE_QT
     if test "$have_qt" = yes
     then
-	if test "$OS" = Darwin && test -n "$QT_DIR"
+	if test "$TARGET" = Darwin && test -n "$QT_DIR"
 	then
 	    QT_LIBS="$QT_LIBS -Wl,-rpath,\"$QT_DIR\""
 	fi
@@ -774,7 +791,7 @@ then
 
 dnl FIXME, need to check if can prep
 dnl FIXME, need to check for (BINDADD and IMPLICIT_SCHEMA) or DBADM authority
-	case "$OS" in
+	case "$TARGET" in
 	  Windows_NT)
 	    AC_SUBST(SQLLIBDIR, `cygpath -m "$ac_sql_lib_dir"`)
 	    AC_SUBST(DB2LINK, '$(CC) $(CC_SO_FLAG) "$(SQLLIBDIR)/lib/db2api.lib"')
@@ -801,7 +818,7 @@ fi
 AC_CHECK_PROG(SOLIDVER, solsql, `solsql -x | $AWK '{ print $NF; exit }'`)
 if test -n "$SOLIDVER"
 then
-    case "$OS" in
+    case "$TARGET" in
       CYGWIN*)
 	soliddir=`cygpath -u "$(which solsql)"`
 	soliddir=`dirname "$soliddir"`
@@ -1002,7 +1019,7 @@ rm /tmp/cb$$*
 # older Aubit stuff (messages and forms) seems unhappy to deal with links
 # on windows, so linking is not enabled on windows.
 # Tough!
-case "$OS" in
+case "$TARGET" in
   CYGWIN*)
     ;;
   Windows_NT)

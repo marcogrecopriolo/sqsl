@@ -736,8 +736,8 @@ CC_LD_FLAG
 CC_OSL_EXTRA
 OSLINK
 OSLIBD
-LD_EXTRA
 LD_SRC_EXTRA
+LD_EXTRA
 OSLIBADD
 OSLIBS
 DLLEXT
@@ -3074,7 +3074,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-21 14:22:43 +0000"
+PACKAGE_DATE="2026-12-21 15:59:17 +0000"
 
 
 
@@ -3104,6 +3104,7 @@ $as_echo_n "checking operating system... " >&6; }
 OS=`uname -s`
 { $as_echo "$as_me:${as_lineno-$LINENO}: result: $OS" >&5
 $as_echo "$OS" >&6; }
+TARGET=$OS
 
 #
 # and the c compiler (AC_PROG_CC doesn't cut it I'm afraid)
@@ -3165,17 +3166,26 @@ $as_echo_n "checking whether the C compiler is MSVC... " >&6; }
 cat > conftest.c <<'EOF'
 #ifdef _MSC_VER
 sqsl_compiler_msvc
+#elif defined(__MINGW32__)
+sqsl_compiler_mingw
 #endif
 EOF
+sqsl_compiler=`$CC -E conftest.c 2>&5 | grep '^sqsl_compiler_'`
 msvc=no
-if $CC -E conftest.c 2>&5 | grep '^sqsl_compiler_msvc' >/dev/null
-then
+case "$sqsl_compiler" in
+  sqsl_compiler_msvc*)
     msvc=yes
-    OS=Windows_NT
+    TARGET=Windows_NT
     CC="$am_aux_dir/compile $CC -nologo"
     CXX="$am_aux_dir/compile ${CXX:-cl} -nologo"
     AR=${AR:-lib.exe}
-fi
+    ;;
+  sqsl_compiler_mingw*)
+    case "$OS" in
+      MSYS*|MINGW*) TARGET=MinGW ;;
+    esac
+    ;;
+esac
 rm -f conftest.c
 { $as_echo "$as_me:${as_lineno-$LINENO}: result: $msvc" >&5
 $as_echo "$msvc" >&6; }
@@ -4681,11 +4691,8 @@ _ACEOF
 # now based on the operating system and c compiler in use, set a whole bunch
 # of things
 #
-case "$OS" in
+case "$TARGET" in
   Windows_NT)
-    if test "$msvc" = no; then :
-  as_fn_error $? "\"MKS currently not supported\"" "$LINENO" 5
-fi
     CC_SO_FLAG="-Wl,-DLL"
 
     CC_EXTRA="-FIio.h -FIsys/types.h"
@@ -4695,6 +4702,20 @@ fi
     DNT="-DNT -DMVS -DWIN32_LEAN_AND_MEAN"
 
     DLLEXT=".dll"
+
+    OSLIBS='libsqslos.a'
+
+    OSLIBADD='$(top_builddir)/oslib/coslc.$(OBJEXT)'
+
+    ;;
+  MinGW)
+    DNT="-DNT"
+
+    CC_SO_FLAG="-shared"
+
+    DLLEXT=".dll"
+
+    LD_EXTRA="-Wl,--wrap=main"
 
     OSLIBS='libsqslos.a'
 
@@ -4892,7 +4913,7 @@ fi
 if test "${enable_static_link+set}" = set; then :
   enableval=$enable_static_link;  if test "$enableval" = "full"
     then
-	if test "$OS" = Darwin; then :
+	if test "$TARGET" = Darwin; then :
   as_fn_error $? "macOS does not support fully static executables" "$LINENO" 5
 fi
 	CC_LD_STATIC="$cc_static"
@@ -5977,7 +5998,7 @@ elif test -n "$ESQLVER"
 then
     ESQLDEFS="-DESQLVER=$ESQLVER"
 
-    case "$OS" in
+    case "$TARGET" in
       Windows_NT)
 	esqlinc=`cygpath -m "$INFORMIXDIR/incl/esql"`
 	ESQL="esql -DESQLVER=$ESQLVER"
@@ -6076,7 +6097,7 @@ then
 $as_echo "$as_me: WARNING: Skipping the Aubit 4gl client because it requires Informix esql" >&2;}
 elif test -n "$A4GLVER"
 then
-    case "$OS" in
+    case "$TARGET" in
       CYGWIN*)
 	AUBITINCLDIR=`cygpath -u $AUBITDIR`/incl
 
@@ -7511,7 +7532,7 @@ $as_echo "Failed to find matching components of a complete
 
     if test "$have_qt" = yes
     then
-	if test "$OS" = Darwin && test -n "$QT_DIR"
+	if test "$TARGET" = Darwin && test -n "$QT_DIR"
 	then
 	    QT_LIBS="$QT_LIBS -Wl,-rpath,\"$QT_DIR\""
 	fi
@@ -7628,7 +7649,7 @@ then
 	DB2SO="$db2so"
 
 
-	case "$OS" in
+	case "$TARGET" in
 	  Windows_NT)
 	    SQLLIBDIR=`cygpath -m "$ac_sql_lib_dir"`
 
@@ -7700,7 +7721,7 @@ fi
 
 if test -n "$SOLIDVER"
 then
-    case "$OS" in
+    case "$TARGET" in
       CYGWIN*)
 	soliddir=`cygpath -u "$(which solsql)"`
 	soliddir=`dirname "$soliddir"`
@@ -8101,7 +8122,7 @@ rm /tmp/cb$$*
 # older Aubit stuff (messages and forms) seems unhappy to deal with links
 # on windows, so linking is not enabled on windows.
 # Tough!
-case "$OS" in
+case "$TARGET" in
   CYGWIN*)
     ;;
   Windows_NT)
