@@ -40,8 +40,8 @@ CXXCOMPILE = $(CXX) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    -I$(top_srcdir)/oslib $(DNT) -DCOMP_NAME=\"$(COMP_NAME)\"
 
 CXXLD = $(qt_link_env) $(SQSL_CXXLD)
-LDADD = $(SQSL_LINK_FLAGS) $(QT_LIBS) qrc_resources.$(OBJEXT) moc_qtdemo.$(OBJEXT) \
-	 $(top_builddir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS)
+LDADD = $(SQSL_LINK_FLAGS) qrc_resources.$(OBJEXT) moc_qtdemo.$(OBJEXT) \
+	 $(top_builddir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS) $(QT_LIBS)
 
 if BUILD_QTDEMO
 bin_PROGRAMS = qtdemo

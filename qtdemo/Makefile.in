@@ -127,9 +127,9 @@ am_qtdemo_OBJECTS = qtdemo.$(OBJEXT) args.$(OBJEXT) csqmc.$(OBJEXT)
 qtdemo_OBJECTS = $(am_qtdemo_OBJECTS)
 qtdemo_LDADD = $(LDADD)
 am__DEPENDENCIES_1 =
-qtdemo_DEPENDENCIES = $(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1) \
-	qrc_resources.$(OBJEXT) moc_qtdemo.$(OBJEXT) \
-	$(top_builddir)/sqsl/libsqsl.a $(am__DEPENDENCIES_1) \
+qtdemo_DEPENDENCIES = $(am__DEPENDENCIES_1) qrc_resources.$(OBJEXT) \
+	moc_qtdemo.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a \
+	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1) \
 	$(am__DEPENDENCIES_1) $(am__append_1)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
@@ -412,9 +412,9 @@ CXXCOMPILE = $(CXX) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    -I$(top_srcdir)/oslib $(DNT) -DCOMP_NAME=\"$(COMP_NAME)\"
 
 CXXLD = $(qt_link_env) $(SQSL_CXXLD)
-LDADD = $(SQSL_LINK_FLAGS) $(QT_LIBS) qrc_resources.$(OBJEXT) \
+LDADD = $(SQSL_LINK_FLAGS) qrc_resources.$(OBJEXT) \
 	moc_qtdemo.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a $(OSLINK) \
-	$(SQSL_RUNTIME_LIBS) $(am__append_1)
+	$(SQSL_RUNTIME_LIBS) $(QT_LIBS) $(am__append_1)
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) $(am__append_2)
 qtdemo_SOURCES = qtdemo.cpp qtdemo.h args.c csqmc.c csqmc.h qtdemo.ui resources.qrc
 EXTRA_qtdemo_DEPENDENCIES = qrc_resources.$(OBJEXT)
