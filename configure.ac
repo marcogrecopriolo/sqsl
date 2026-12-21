@@ -950,6 +950,8 @@ AS_IF([test -n "$POSTGRESSO" && test -z "$I4GLUI" &&
         SQSL_RUNTIME_LIBS="\"$postgres_libdir/libpgtypes.lib\" advapi32.lib"
     ], [
         SQSL_RUNTIME_LIBS="-L$postgres_libdir -lpgtypes -lm"
+        AS_IF([test -n "$DNT" && test -f "$postgres_bindir/libpgtypes.dll"],
+            [SQSL_RUNTIME_LIBS="\"$postgres_bindir/libpgtypes.dll\" -lm"])
         AC_SEARCH_LIBS([dlopen], [dl])
     ])
     SQSL_CCLD='$(CC) $(CC_LD_FLAG) $(CC_LD_STATIC) $(LD_EXTRA)'

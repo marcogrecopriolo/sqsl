@@ -3076,7 +3076,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-21 16:56:00 +0000"
+PACKAGE_DATE="2026-12-21 17:03:57 +0000"
 
 
 
@@ -7987,6 +7987,9 @@ fi
 else
 
         SQSL_RUNTIME_LIBS="-L$postgres_libdir -lpgtypes -lm"
+        if test -n "$DNT" && test -f "$postgres_bindir/libpgtypes.dll"; then :
+  SQSL_RUNTIME_LIBS="\"$postgres_bindir/libpgtypes.dll\" -lm"
+fi
         { $as_echo "$as_me:${as_lineno-$LINENO}: checking for library containing dlopen" >&5
 $as_echo_n "checking for library containing dlopen... " >&6; }
 if ${ac_cv_search_dlopen+:} false; then :
