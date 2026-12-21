@@ -885,6 +885,7 @@ if test "$with_postgres" != no; then
 		POSTGRES_LIBS="-L$postgres_libdir -lecpg -lpgtypes -lpq"
 	    fi
 	    postgres_save_CPPFLAGS=$CPPFLAGS
+	    postgres_save_LDFLAGS=$LDFLAGS
 	    postgres_save_LIBS=$LIBS
 	    if test "$msvc" = yes; then
 		# Use the compiler's search paths so SDK directories can contain spaces.
@@ -895,8 +896,8 @@ if test "$with_postgres" != no; then
 		LIBS="libecpg.lib libpgtypes.lib libpq.lib $LIBS"
 	    else
 		CPPFLAGS="$CPPFLAGS $POSTGRES_CPPFLAGS"
+		AS_IF([test -n "$DNT"], [LDFLAGS="-L$postgres_bindir $LDFLAGS"])
 		LIBS="$POSTGRES_LIBS $LIBS"
-		AS_IF([test -n "$DNT"], [LIBS="-L$postgres_bindir $LIBS"])
 	    fi
 	    AC_MSG_CHECKING([for PostgreSQL ECPG headers and libraries])
 	    AC_LINK_IFELSE(
@@ -907,6 +908,7 @@ if test "$with_postgres" != no; then
 		[POSTGRESSO=postgres; AC_MSG_RESULT([yes])],
 		[AC_MSG_RESULT([no])])
 	    CPPFLAGS=$postgres_save_CPPFLAGS
+	    LDFLAGS=$postgres_save_LDFLAGS
 	    LIBS=$postgres_save_LIBS
 	    if test "$msvc" = yes; then
 		INCLUDE=$postgres_save_INCLUDE
@@ -1054,6 +1056,10 @@ m4_include([linkslist])
     AC_MSG_RESULT($result)
     ;;
 esac
+
+# Use the same DLL search order for the PostgreSQL driver and executables.
+AS_IF([test -n "$POSTGRESSO" && test -n "$DNT" && test "$msvc" = no],
+      [LDFLAGS="-L$postgres_bindir $LDFLAGS"])
 
 AC_OUTPUT(Makefile cli/Makefile sqsl/Makefile
 	  i4gldemo/Makefile i4gl/Makefile 

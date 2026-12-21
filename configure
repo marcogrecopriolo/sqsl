@@ -3076,7 +3076,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-21 16:32:28 +0000"
+PACKAGE_DATE="2026-12-21 16:41:57 +0000"
 
 
 
@@ -8304,6 +8304,11 @@ $as_echo_n "checking needed symlinks... " >&6; }
 $as_echo "$result" >&6; }
     ;;
 esac
+
+# Use the same DLL search order for the PostgreSQL driver and executables.
+if test -n "$POSTGRESSO" && test -n "$DNT" && test "$msvc" = no; then :
+  LDFLAGS="-L$postgres_bindir $LDFLAGS"
+fi
 
 ac_config_files="$ac_config_files Makefile cli/Makefile sqsl/Makefile i4gldemo/Makefile i4gl/Makefile aubitdemo/Makefile aubit4gl/Makefile qtdemo/Makefile ifmx/Makefile ifmx4/Makefile postgres/Makefile db2sqc/Makefile db2cli/Makefile db2esql/Makefile solid/Makefile net/Makefile cb/Makefile json/Makefile oslib/Makefile doc/Makefile demo/Makefile test/Makefile tools/Makefile tools/mvs/Makefile"
 
