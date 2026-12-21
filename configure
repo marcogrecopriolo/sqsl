@@ -3074,7 +3074,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-21 13:10:13 +0000"
+PACKAGE_DATE="2026-12-21 14:22:43 +0000"
 
 
 
@@ -7807,7 +7807,7 @@ fi
 
 
     if test -n "$PG_CONFIG"; then
-	postgres_bindir=`"$PG_CONFIG" --bindir`
+	postgres_bindir=`"$PG_CONFIG" --bindir | tr -d '\r'`
 	if test "$msvc" = yes; then :
   postgres_bindir=`cygpath -u "$postgres_bindir"`
 fi
@@ -7853,8 +7853,8 @@ fi
 
 
 	if test -n "$ECPG"; then
-	    postgres_includedir=`"$PG_CONFIG" --includedir`
-	    postgres_libdir=`"$PG_CONFIG" --libdir`
+	    postgres_includedir=`"$PG_CONFIG" --includedir | tr -d '\r'`
+	    postgres_libdir=`"$PG_CONFIG" --libdir | tr -d '\r'`
 	    if test "$msvc" = yes; then
 		POSTGRES_CPPFLAGS="-I\"$postgres_includedir\""
 		POSTGRES_LIBS="\"$postgres_libdir/libecpg.lib\" \"$postgres_libdir/libpgtypes.lib\" \"$postgres_libdir/libpq.lib\""

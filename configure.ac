@@ -852,12 +852,12 @@ AC_SUBST([POSTGRES_LIBS])
 if test "$with_postgres" != no; then
     AC_PATH_PROG([PG_CONFIG], [pg_config])
     if test -n "$PG_CONFIG"; then
-	postgres_bindir=`"$PG_CONFIG" --bindir`
+	postgres_bindir=`"$PG_CONFIG" --bindir | tr -d '\r'`
 	AS_IF([test "$msvc" = yes], [postgres_bindir=`cygpath -u "$postgres_bindir"`])
 	AC_PATH_PROG([ECPG], [ecpg], [], ["$postgres_bindir:$PATH"])
 	if test -n "$ECPG"; then
-	    postgres_includedir=`"$PG_CONFIG" --includedir`
-	    postgres_libdir=`"$PG_CONFIG" --libdir`
+	    postgres_includedir=`"$PG_CONFIG" --includedir | tr -d '\r'`
+	    postgres_libdir=`"$PG_CONFIG" --libdir | tr -d '\r'`
 	    if test "$msvc" = yes; then
 		POSTGRES_CPPFLAGS="-I\"$postgres_includedir\""
 		POSTGRES_LIBS="\"$postgres_libdir/libecpg.lib\" \"$postgres_libdir/libpgtypes.lib\" \"$postgres_libdir/libpq.lib\""
