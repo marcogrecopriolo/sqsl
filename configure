@@ -3076,7 +3076,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-22 18:01:16 +0000"
+PACKAGE_DATE="2026-12-22 18:14:23 +0000"
 
 
 
@@ -7506,7 +7506,7 @@ EOF
         echo "configure: could not run $QT_MOC on:" >&5
         cat ax_qt_test.h >&5
       else
-        ax_try_2="$CXX $QT_CXXFLAGS -c $CXXFLAGS -o moc_ax_qt_test.o moc_ax_qt_test.$ac_ext >&5"
+        ax_try_2="$CXX $QT_CXXFLAGS -c $CXXFLAGS -o moc_ax_qt_test.$ac_objext moc_ax_qt_test.$ac_ext >&5"
         { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$ax_try_2\""; } >&5
   (eval $ax_try_2) 2>&5
   ac_status=$?
@@ -7517,7 +7517,7 @@ EOF
           echo "configure: could not compile:" >&5
           cat moc_ax_qt_test.$ac_ext >&5
         else
-          ax_try_3="$CXX $QT_CXXFLAGS -c $CXXFLAGS -o ax_qt_main.o ax_qt_main.$ac_ext >&5"
+          ax_try_3="$CXX $QT_CXXFLAGS -c $CXXFLAGS -o ax_qt_main.$ac_objext ax_qt_main.$ac_ext >&5"
           { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$ax_try_3\""; } >&5
   (eval $ax_try_3) 2>&5
   ac_status=$?
@@ -7528,7 +7528,7 @@ EOF
             echo "configure: could not compile:" >&5
             cat ax_qt_main.$ac_ext >&5
           else
-            ax_try_4="$CXX -o ax_qt_main ax_qt_main.o moc_ax_qt_test.o $QT_LIBS $LIBS >/dev/null"
+            ax_try_4="$CXX -o ax_qt_main ax_qt_main.$ac_objext moc_ax_qt_test.$ac_objext $QT_LIBS $LIBS >/dev/null"
             if test -n "$QT_LIB_PATH"; then
               ax_try_4="LIB=\"$QT_LIB_PATH\$LIB\" $ax_try_4"
             fi
@@ -7557,8 +7557,8 @@ $as_echo "Failed to find matching components of a complete
                   see ./configure --help." >&6; }
       have_qt=no
     fi
-    rm -f ax_qt_test.h moc_ax_qt_test.$ac_ext moc_ax_qt_test.o \
-          ax_qt_main.$ac_ext ax_qt_main.o ax_qt_main$EXEEXT
+    rm -f ax_qt_test.h moc_ax_qt_test.$ac_ext moc_ax_qt_test.$ac_objext \
+          ax_qt_main.$ac_ext ax_qt_main.$ac_objext ax_qt_main$EXEEXT
     ac_ext=c
 ac_cpp='$CPP $CPPFLAGS'
 ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
