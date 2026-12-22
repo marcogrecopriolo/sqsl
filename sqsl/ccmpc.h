@@ -108,7 +108,8 @@ void fgw_copylocator(fgw_loc_t *loc, fglbyte **byte);
 void fgw_restorelocator(fgw_loc_t *loc, fglbyte *blob);
 #endif /* A4GL */
 
-#ifdef __STDC__
+/* MSVC supports ANSI C even when __STDC__ is undefined. */
+#if defined(__STDC__) || defined(_MSC_VER)
 #define IGNORE (void)
 #else
 #define IGNORE
