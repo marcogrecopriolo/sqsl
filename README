@@ -76,7 +76,7 @@ make install
 
 However, before proceeding, consider the following gotchas:
 - the build is unlikely to succeed when mixing and matching 32 and 64
-bits versions of CliSDK, Couchbase, DB2, PostgreSQL, Solid or the
+bits versions of CliSDK, Couchbase, DB2, PostgreSQL, Solid, Qt or the
 readline library.
 
 - AIX is a bit peculiar about building in 64 bit mode, ar in particular being

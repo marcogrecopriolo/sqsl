@@ -178,7 +178,7 @@ EOF
                     qt_module=${qt_lib##*/}
                     qt_module=${qt_module#lib}
                     case "$qt_module" in
-                      Qt"${qt_version%%.*}"*.a)
+                      (Qt"${qt_version%%.*}"*.a)
                         qt_module=${qt_module%.a}
                         qt_dll="$qt_bin_dir/${qt_module%.dll}.dll"
                         if test -n "$qt_bin_dir" && test -f "$qt_dll"; then
