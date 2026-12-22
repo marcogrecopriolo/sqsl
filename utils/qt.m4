@@ -270,7 +270,10 @@ EOF
             if test -n "$QT_LIB_PATH"; then
               ax_try_4="LIB=\"$QT_LIB_PATH\$LIB\" $ax_try_4"
             fi
-            AC_TRY_EVAL(ax_try_4)
+            AS_ECHO(["$as_me:${as_lineno-$LINENO}: $ax_try_4"]) >&AS_MESSAGE_LOG_FD
+            (eval "$ax_try_4") 2>&AS_MESSAGE_LOG_FD
+            ac_status=$?
+            AS_ECHO(["$as_me:${as_lineno-$LINENO}: \$? = $ac_status"]) >&AS_MESSAGE_LOG_FD
             if test x"$ac_status" != x0; then
               echo "$ax_err_4" >&AS_MESSAGE_LOG_FD
             else

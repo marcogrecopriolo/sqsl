@@ -3076,7 +3076,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-22 17:48:26 +0000"
+PACKAGE_DATE="2026-12-22 18:01:16 +0000"
 
 
 
@@ -7532,11 +7532,10 @@ EOF
             if test -n "$QT_LIB_PATH"; then
               ax_try_4="LIB=\"$QT_LIB_PATH\$LIB\" $ax_try_4"
             fi
-            { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$ax_try_4\""; } >&5
-  (eval $ax_try_4) 2>&5
-  ac_status=$?
-  $as_echo "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
-  test $ac_status = 0; }
+            $as_echo "$as_me:${as_lineno-$LINENO}: $ax_try_4" >&5
+            (eval "$ax_try_4") 2>&5
+            ac_status=$?
+            $as_echo "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
             if test x"$ac_status" != x0; then
               echo "$ax_err_4" >&5
             else
