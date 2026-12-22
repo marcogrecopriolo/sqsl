@@ -216,6 +216,7 @@ EOF
   AC_SUBST(QT_LUPDATE)
   #### Being paranoid:
   if test x"$have_qt" = xyes; then
+    AC_LANG_PUSH([C++])
     AC_MSG_CHECKING(correct functioning of Qt installation)
     AC_CACHE_VAL(ax_cv_qt_test_result,
     [
@@ -288,5 +289,6 @@ EOF
     fi
     rm -f ax_qt_test.h moc_ax_qt_test.$ac_ext moc_ax_qt_test.o \
           ax_qt_main.$ac_ext ax_qt_main.o ax_qt_main$EXEEXT
+    AC_LANG_POP([C++])
   fi
 ])
