@@ -23,7 +23,7 @@
 SUBDIRS = oslib sqsl $(IFMXSO) $(POSTGRESSO) cli $(QTDEMO) $(I4GLUI) $(A4GLUI) \
 	  $(DB2SO) $(SOLIDSO) $(NETSO) $(CBSO) json \
 	  doc demo test tools tools/mvs
-DIST_SUBDIRS = sqsl oslib cli i4gl i4gldemo aubit4gl aubitdemo \
+DIST_SUBDIRS = sqsl oslib cli qtdemo i4gl i4gldemo aubit4gl aubitdemo \
 	       ifmx ifmx4 postgres db2sqc db2cli db2esql solid net cb json \
 	       doc demo test tools tools/mvs
 topdir = $(exec_prefix)

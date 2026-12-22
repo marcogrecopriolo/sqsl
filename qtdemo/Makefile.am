@@ -56,6 +56,9 @@ endif
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
 qtdemo_SOURCES = qtdemo.cpp qtdemo.h args.c csqmc.c csqmc.h qtdemo.ui resources.qrc
+EXTRA_DIST = icons/sqsl.png icons/new.png icons/open.png icons/save.png icons/save_as.png \
+	     icons/run.png icons/stop.png icons/html.png icons/copy.png icons/cut.png \
+	     icons/delete.png icons/paste.png icons/undo.png
 EXTRA_qtdemo_DEPENDENCIES = qrc_resources.$(OBJEXT)
 
 if MSVC
