@@ -48,7 +48,7 @@ dist_noinst_DATA = socket.c
 #rats! only gmake supports $^
 #order is important!
 fgwnet$(DLLEXT): socket.$(OBJEXT)
-	$(LINKCMD) $(LD_SRC_EXTRA) socket.o $(SOCKETLIBS) -o $@
+	$(LINKCMD) $(LD_SRC_EXTRA) socket.$(OBJEXT) $(SOCKETLIBS) -o $@
 
 clean-local:
 	rm -f *$(DLLEXT) *.$(OBJEXT)
