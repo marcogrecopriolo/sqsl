@@ -228,55 +228,55 @@ fgw_fdesc	*fd;		/* output statements */
 %type <stack>	betweencl mrexcl lrexcl rrexcl
 %type <tstart>	draincl
 
-%token <tstart>	END INSERT SELECT EXECUTE CALL INTO USING FORMAT
-%token <stack>	CNST
-%token <var>	VAR
-%token <fntok>	FNCT FNCS	/* plain & system functions */
-%token <fntok>	FNCL FNCV	/* list functions and pseudo variables */
-%token <fntok>	FNDP FNDN	/* need to differentiate between datetime
+%token <tstart>	KW_END KW_INSERT KW_SELECT KW_EXECUTE KW_CALL KW_INTO KW_USING KW_FORMAT
+%token <stack>	KW_CNST
+%token <var>	KW_VAR
+%token <fntok>	KW_FNCT KW_FNCS	/* plain & system functions */
+%token <fntok>	KW_FNCL KW_FNCV	/* list functions and pseudo variables */
+%token <fntok>	KW_FNDP KW_FNDN	/* need to differentiate between datetime
 				   functions with & without args */
-%token <fntok> PFIXFNCT
+%token <fntok> KW_PFIXFNCT
 
 /* this flags an error from the scanner */
 %nonassoc TOK_ERROR
 
 /* these are used to force different parsing modes, and ensure
    that all tokens have been shifted before executing commands */
-%nonassoc XPRTOK LSTTOK VARTOK VASTOK LASTOK
+%nonassoc KW_XPRTOK KW_LSTTOK KW_VARTOK KW_VASTOK KW_LASTOK
 
-%nonassoc BEGIN IMMEDIATE COMPOUND S_END
-%nonassoc QUIT
-%nonassoc FOR FOREACH WHILE CLONE PARENT WAIT IF ELIF ELSE FI THEN DO DONE C_END
-%nonassoc CONTINUE BREAK EXIT
-%nonassoc DISPLAY LET DISPOSE INVOKE STORE LOAD UNLOAD WHENEVER
-%nonassoc PIPE APPEND OUTPUT WRITE INPUT READ WIDTH REJECT BLOCKSIZE
-%nonassoc SELECT INSERT DELETE UPDATE EXECUTE CREATE END PREPARE FREE
-%nonassoc CONNECT DISCONNECT S_SET CONNECTION AS USER SOURCE
-%nonassoc CURSOR WITH HOLD
-%nonassoc SQLTOK PROCEDURE FUNCTION
-%nonassoc ERROR LOG STOP DEFAULT PLAIN HTML RETURNING
-%nonassoc IN AGGREGATE AUTOCOMMIT INTO USING FORMAT PATTERN
-%nonassoc EXTRACTOR FROM TO BY DELIMITER
-%nonassoc BRIEF VERTICAL FULL DELIMITED REGEXP HEADERS REPEAT
-%nonassoc TEMP SCRATCH EXTERNAL
-%nonassoc SPLIT COUNT COLUMN PICTURE CASE WHEN IS NULLVALUE
-%nonassoc BETWEEN MATCHES LIKE ESCAPE
-%nonassoc KWCAST TYPEINT TYPEFLOAT TYPEDEC TYPEMONEY TYPEDTIME TYPEINTVL TYPEDATE
-%nonassoc TYPESTRING TYPEBYTE
-%nonassoc YEAR MONTH DAY HOUR MINUTE SECOND FRACTION
+%nonassoc KW_BEGIN KW_IMMEDIATE KW_COMPOUND KW_S_END
+%nonassoc KW_QUIT
+%nonassoc KW_FOR KW_FOREACH KW_WHILE KW_CLONE KW_PARENT KW_WAIT KW_IF KW_ELIF KW_ELSE KW_FI KW_THEN KW_DO KW_DONE KW_C_END
+%nonassoc KW_CONTINUE KW_BREAK KW_EXIT
+%nonassoc KW_DISPLAY KW_LET KW_DISPOSE KW_INVOKE KW_STORE KW_LOAD KW_UNLOAD KW_WHENEVER
+%nonassoc KW_PIPE KW_APPEND KW_OUTPUT KW_WRITE KW_INPUT KW_READ KW_WIDTH KW_REJECT KW_BLOCKSIZE
+%nonassoc KW_SELECT KW_INSERT KW_DELETE KW_UPDATE KW_EXECUTE KW_CREATE KW_END KW_PREPARE KW_FREE
+%nonassoc KW_CONNECT KW_DISCONNECT KW_S_SET KW_CONNECTION KW_AS KW_USER KW_SOURCE
+%nonassoc KW_CURSOR KW_WITH KW_HOLD
+%nonassoc KW_SQLTOK KW_PROCEDURE KW_FUNCTION
+%nonassoc KW_ERROR KW_LOG KW_STOP KW_DEFAULT KW_PLAIN KW_HTML KW_RETURNING
+%nonassoc KW_IN KW_AGGREGATE KW_AUTOCOMMIT KW_INTO KW_USING KW_FORMAT KW_PATTERN
+%nonassoc KW_EXTRACTOR KW_FROM KW_TO KW_BY KW_DELIMITER
+%nonassoc KW_BRIEF KW_VERTICAL KW_FULL KW_DELIMITED KW_REGEXP KW_HEADERS KW_REPEAT
+%nonassoc KW_TEMP KW_SCRATCH KW_EXTERNAL
+%nonassoc KW_SPLIT KW_COUNT KW_COLUMN KW_PICTURE KW_CASE KW_WHEN KW_IS KW_NULLVALUE
+%nonassoc KW_BETWEEN KW_MATCHES KW_LIKE KW_ESCAPE
+%nonassoc KW_KWCAST KW_TYPEINT KW_TYPEFLOAT KW_TYPEDEC KW_TYPEMONEY KW_TYPEDTIME KW_TYPEINTVL KW_TYPEDATE
+%nonassoc KW_TYPESTRING KW_TYPEBYTE
+%nonassoc KW_YEAR KW_MONTH KW_DAY KW_HOUR KW_MINUTE KW_SECOND KW_FRACTION
 
-%right ASSIGN
-%right PFIXFNCT
-%left OR
-%left AND
-%nonassoc '=' EQ NEQ '<' LEQ '>' GEQ
-%right NOT
-%left DPIPE
+%right KW_ASSIGN
+%right KW_PFIXFNCT
+%left KW_OR
+%left KW_AND
+%nonassoc '=' KW_EQ KW_NEQ '<' KW_LEQ '>' KW_GEQ
+%right KW_NOT
+%left KW_DPIPE
 %left '-' '+'
 %left '*' '/'
-%nonassoc OPCAST
-%left NEG PLUS
-%left UNITS
+%nonassoc KW_OPCAST
+%left KW_NEG KW_PLUS
+%left KW_UNITS
 %right '$'
 
 /*
@@ -287,7 +287,7 @@ fgw_fdesc	*fd;		/* output statements */
 
 /* FIXME: we need to be more intelligent with the RT_CAN.... flags and disable
    system functions inside hashes, substrings and possibly AGGREGATE clauses */
-target:   XPRTOK { pstate->runneroptions|=RT_CANRUNSLEEP; } t_aexp	{
+target:   KW_XPRTOK { pstate->runneroptions|=RT_CANRUNSLEEP; } t_aexp	{
 /*
 ** reposition lex pointer to first unparsed char
 */
@@ -299,7 +299,7 @@ target:   XPRTOK { pstate->runneroptions|=RT_CANRUNSLEEP; } t_aexp	{
 			    FAILCHECK
 			    YYACCEPT;
 			}
-	| LSTTOK t_elstc	{
+	| KW_LSTTOK t_elstc	{
 /*
 ** reposition lex pointer to first unparsed char
 */
@@ -311,7 +311,7 @@ target:   XPRTOK { pstate->runneroptions|=RT_CANRUNSLEEP; } t_aexp	{
 			    FAILCHECK
 			    YYACCEPT;
 			}
-	| VARTOK ovarcl	{
+	| KW_VARTOK ovarcl	{
 /*
 ** reposition lex pointer to first unparsed char
 */
@@ -323,7 +323,7 @@ target:   XPRTOK { pstate->runneroptions|=RT_CANRUNSLEEP; } t_aexp	{
 			    FAILCHECK
 			    YYACCEPT;
 			}
-	| VASTOK assign	{
+	| KW_VASTOK assign	{
 /*
 ** reposition lex pointer to first unparsed char
 */
@@ -344,7 +344,7 @@ target:   XPRTOK { pstate->runneroptions|=RT_CANRUNSLEEP; } t_aexp	{
 ** to substantially simplify actions on a whole host of END, S_SET and
 ** EXECUTE statements
 */
-stmt:     S_END COMPOUND LASTOK {
+stmt:     KW_S_END KW_COMPOUND KW_LASTOK {
 			    if (!pstate->control.count)
 				FAILSYN;
 			    switch (((controlstack_t *)
@@ -369,7 +369,7 @@ stmt:     S_END COMPOUND LASTOK {
 			    }
 			    rsx_endctrl();
 			}
-	| S_END IMMEDIATE LASTOK	{
+	| KW_S_END KW_IMMEDIATE KW_LASTOK	{
 			    if (!pstate->control.count)
 				FAILSYN;
 			    switch (((controlstack_t *)
@@ -383,7 +383,7 @@ stmt:     S_END COMPOUND LASTOK {
 			    }
 			    rsx_endctrl();
 			}
-	| BEGIN IMMEDIATE lastok	{
+	| KW_BEGIN KW_IMMEDIATE lastok	{
 			    controlstack_t c;
 
 			    memset(&c, 0, sizeof(c));
@@ -409,7 +409,7 @@ stmt:     S_END COMPOUND LASTOK {
 				c.state=S_IMMEDIATE;
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			} lastok1
-	| BEGIN COMPOUND lastok	{
+	| KW_BEGIN KW_COMPOUND lastok	{
 			    controlstack_t c;
 
 			    memset(&c, 0, sizeof(c));
@@ -435,7 +435,7 @@ stmt:     S_END COMPOUND LASTOK {
 				c.state=S_COMPOUND;
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			} lastok1
-	| LASTOK
+	| KW_LASTOK
 	| {
 	    int s;
 	    instruction_t *i;
@@ -472,20 +472,20 @@ stmt:     S_END COMPOUND LASTOK {
 	    }
 	  } stmt1
 ;
-stmt1:	  QUIT LASTOK	{
+stmt1:	  KW_QUIT KW_LASTOK	{
 			    if (pstate->flags & PF_QUIT)
 				rsx_quit();
 			    else
 				FAILSYN;
 			}
-	| END fnproc	{
+	| KW_END fnproc	{
 			    if (!pstate->control.count)
 				FAILSYN;
 			    if (((controlstack_t *)
 				fgw_stackpeek(&pstate->control))->stmt_type!=
 				$2.type)
 				FAILSYN;
-			} newstcl tmpcon LASTOK	{
+			} newstcl tmpcon KW_LASTOK	{
 			    controlstack_t *c;
 
 			    if ((c=((controlstack_t *)
@@ -496,7 +496,7 @@ stmt1:	  QUIT LASTOK	{
 			    }
 			    rsx_endctrl();
 			}
-	| CREATE fnproc draincl {
+	| KW_CREATE fnproc draincl {
 			    controlstack_t c;
 
 			    memset(&c, 0, sizeof(c));
@@ -533,8 +533,8 @@ stmt1:	  QUIT LASTOK	{
 	    }
 	  } stmt2
 ;
-fnproc:	  FUNCTION	{ $$.type=T_FUNCTION; }
-	| PROCEDURE	{ $$.type=T_PROCEDURE; }
+fnproc:	  KW_FUNCTION	{ $$.type=T_FUNCTION; }
+	| KW_PROCEDURE	{ $$.type=T_PROCEDURE; }
 ;
 /*
 ** control statements: terminators
@@ -552,22 +552,22 @@ stmt2:	  {
 		memset(&c, 0, sizeof(c));
 		switch (yychar)
 		{
-		  case IF:
+		  case KW_IF:
 		    c.stmt_type=T_IF;
 		    break;
-		  case WHILE:
+		  case KW_WHILE:
 		    c.stmt_type=T_WHILE;
 		    break;
-		  case FOR:
+		  case KW_FOR:
 		    c.stmt_type=T_FOR;
 		    break;
-		  case FOREACH:
+		  case KW_FOREACH:
 		    c.stmt_type=T_FOREACH;
 		    break;
-		  case CLONE:
+		  case KW_CLONE:
 		    c.stmt_type=T_CLONE;
 		    break;
-		  case WAIT:
+		  case KW_WAIT:
 		    c.stmt_type=T_WAIT;
 		    break;
 		}
@@ -576,13 +576,13 @@ stmt2:	  {
 		NEXT_STMT
 	    }
 	  } ctrl
-	| done LASTOK	{
+	| done KW_LASTOK	{
 			    controlstack_t *c;
 
 			    if (!pstate->control.count)
 				FAILSYN
 			    c=(controlstack_t *) fgw_stackpeek(&pstate->control);
-			    if ($1.type!=DONE && $1.type!=c->stmt_type)
+			    if ($1.type!=KW_DONE && $1.type!=c->stmt_type)
 				FAILSYN
 			    switch(c->stmt_type)
 			    {
@@ -621,7 +621,7 @@ stmt2:	  {
 			    rsx_elif();
                             FAILCHECK;
 			} lastok1
-	| ELSE lastok	{
+	| KW_ELSE lastok	{
 			    controlstack_t *c;
 
 			    if (!pstate->control.count)
@@ -631,7 +631,7 @@ stmt2:	  {
 				FAILSYN;
 			    rsx_else(c);
 			} lastok1
-	| endif LASTOK	{
+	| endif KW_LASTOK	{
 			    controlstack_t *c;
 
 			    if (!pstate->control.count)
@@ -641,7 +641,7 @@ stmt2:	  {
 				FAILSYN;
 			    rsx_endctrl();
 			}
-	| PARENT lastok {
+	| KW_PARENT lastok {
 			    controlstack_t *c;
 
 			    if (!pstate->control.count)
@@ -668,23 +668,23 @@ stmt2:	  {
 	  } plain
 
 ;
-done:	  DONE		{ $$.type=DONE; }
-	| C_END FOR	{ $$.type=T_FOR; }
-	| C_END FOREACH	{ $$.type=T_FOREACH; }
-	| C_END WHILE	{ $$.type=T_WHILE; }
-	| C_END CLONE	{ $$.type=T_CLONE; }
-	| C_END WAIT	{ $$.type=T_WAIT; }
+done:	  KW_DONE		{ $$.type=KW_DONE; }
+	| KW_C_END KW_FOR	{ $$.type=T_FOR; }
+	| KW_C_END KW_FOREACH	{ $$.type=T_FOREACH; }
+	| KW_C_END KW_WHILE	{ $$.type=T_WHILE; }
+	| KW_C_END KW_CLONE	{ $$.type=T_CLONE; }
+	| KW_C_END KW_WAIT	{ $$.type=T_WAIT; }
 ;
-elif:	  ELIF
-	| ELSE IF
+elif:	  KW_ELIF
+	| KW_ELSE KW_IF
 ;
-endif:	  FI
-	| C_END IF
+endif:	  KW_FI
+	| KW_C_END KW_IF
 ;
 /*
 ** control statements: openers
 */
-ctrl:	  FOR ovarcl	{
+ctrl:	  KW_FOR ovarcl	{
 			    controlstack_t c;
 
 			    memset(&c, 0, sizeof(c));
@@ -692,12 +692,12 @@ ctrl:	  FOR ovarcl	{
 			    c.stmt_type=T_FOR;
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			    pstate->parseroptions|=SAFECOPYHACK;
-			} IN t_elstc do lastok {
+			} KW_IN t_elstc do lastok {
 			    pstate->parseroptions&=~SAFECOPYHACK;
 			    rsx_for();
 			    FAILCHECK;
 			} lastok1
-	| FOREACH fselect aggcl into format do lastok {
+	| KW_FOREACH fselect aggcl into format do lastok {
 			    endstmt_sql();
 			    if ($2)
 			    {
@@ -713,11 +713,11 @@ ctrl:	  FOR ovarcl	{
 			    if (rsx_foreach(&$5))
 				FAILCHECK;
 			} lastok1
-	| WHILE t_aexp do lastok	{
+	| KW_WHILE t_aexp do lastok	{
 			    rsx_while();
 			    FAILCHECK;
 			} lastok1
-	| CLONE t_exp INTO {
+	| KW_CLONE t_exp KW_INTO {
 			    controlstack_t c;
 
 			    memset(&c, 0, sizeof(c));
@@ -747,7 +747,7 @@ ctrl:	  FOR ovarcl	{
 			    rsx_clone(c);
 			    FAILCHECK;
 			} lastok1
-	| WAIT FOR	{
+	| KW_WAIT KW_FOR	{
 			    pstate->parseroptions|=SAFECOPYHACK;
 			} t_elstc {
 			    controlstack_t c;
@@ -757,7 +757,7 @@ ctrl:	  FOR ovarcl	{
 			    c.stmt_type=T_WAIT;
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			    pstate->parseroptions&=~SAFECOPYHACK;
-			} INTO ovarcl ',' ovarcl lastok	{
+			} KW_INTO ovarcl ',' ovarcl lastok	{
 			    controlstack_t *c;
 
 			    c=(controlstack_t *) fgw_stackpeek(&pstate->control);
@@ -765,16 +765,16 @@ ctrl:	  FOR ovarcl	{
 			    rsx_wait(c);
 			    FAILCHECK;
 			} lastok1
-	| IF t_aexp then lastok	{
+	| KW_IF t_aexp then lastok	{
 			    rsx_if();
                             FAILCHECK;
 			} lastok1
 ;
 do:	  _empty_
-	| DO
+	| KW_DO
 ;
 then:	  _empty_
-	| THEN
+	| KW_THEN
 ;
 /*
 ** this pair of rules is used to bail out early succesfully on many control
@@ -784,22 +784,22 @@ then:	  _empty_
 lastok:	  _empty_ 	{
 			    pstate->phase1.next_stmt_start=pstate->tokstart;
 			}
-	| LASTOK
+	| KW_LASTOK
 ;
 lastok1:  _empty_	{
 			    YYACCEPT;
 			}
 ;
 fselect:  newstcl fsel1	{ $$=$2; }
-	| EXECUTE SQLTOK newstcl using tmpcon 	{
+	| KW_EXECUTE KW_SQLTOK newstcl using tmpcon 	{
 			    pstate->ssp->sqlstart=$<tstart>1;
 			    $$=NULL;
 			}
-	| CALL newstcl using tmpcon 	{
+	| KW_CALL newstcl using tmpcon 	{
 			    pstate->ssp->sqlstart=$<tstart>1;
 			    $$=NULL;
 			}
-  	| EXECUTE newstcl t_exp using	{
+	| KW_EXECUTE newstcl t_exp using	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -810,33 +810,33 @@ fselect:  newstcl fsel1	{ $$=$2; }
 			    $$=NULL;
 			}
 ; 	 
-fsel1:	  cursor SELECT using tmpcon {
+fsel1:	  cursor KW_SELECT using tmpcon {
 			    pstate->ssp->sqlstart=$<tstart>2;
 			    $$=$1;
 			}
 	| input1 pattern reject { $$=NULL; }
 ;
-cursor:	  VAR CURSOR whold FOR	{
+cursor:	  KW_VAR KW_CURSOR whold KW_FOR	{
 				    $$=$1;
 				}
 	| whold		{ $$=NULL; }
 ;
-whold:	  WITH HOLD	{ pstate->ssp->stmt->options|=SO_WITHHOLD; }
+whold:	  KW_WITH KW_HOLD	{ pstate->ssp->stmt->options|=SO_WITHHOLD; }
 	| _empty_
 ;
 
 /*
 ** simple statements
 */
-plain:	  BREAK LASTOK	{
+plain:	  KW_BREAK KW_LASTOK	{
 			    rsx_breaks(S_DISABLED);
 			    FAILCHECK;
 			}
-	| CONTINUE LASTOK {
+	| KW_CONTINUE KW_LASTOK {
 			    rsx_breaks(S_CONTINUE);
 			    FAILCHECK;
 			}
-	| DISPOSE dvarcl LASTOK {
+	| KW_DISPOSE dvarcl KW_LASTOK {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -845,27 +845,27 @@ plain:	  BREAK LASTOK	{
 			    rsx_dispose();
 			    FAILCHECK;
 			}
-	| DISPLAY newstcl {
+	| KW_DISPLAY newstcl {
 			    rqf_setwidth(pstate->ssp->stmt, pstate->width);
-	  		} t_elstc format LASTOK	{
+	  		} t_elstc format KW_LASTOK	{
 			    rsx_display(&$5);
 			    FAILCHECK;
 			}
 	| output
-	| OUTPUT FORMAT outfmt LASTOK
-	| OUTPUT WIDTH t_exp LASTOK {
+	| KW_OUTPUT KW_FORMAT outfmt KW_LASTOK
+	| KW_OUTPUT KW_WIDTH t_exp KW_LASTOK {
 			    rsx_width();
 			    FAILCHECK;
 			}
 	| input destcl
-	| ERROR LOG TO t_exp LASTOK {
+	| KW_ERROR KW_LOG KW_TO t_exp KW_LASTOK {
 			    rsx_errorlog();
 			    FAILCHECK;
 			}
 	| connect
         | sql
-	| WHENEVER ERROR errcl LASTOK
-	| LOAD FROM t_exp del
+	| KW_WHENEVER KW_ERROR errcl KW_LASTOK
+	| KW_LOAD KW_FROM t_exp del
 			{
 /* FIXME: implemented only if using 4gl - DEPRECATE */
 #if defined(I4GLVER)
@@ -880,7 +880,7 @@ plain:	  BREAK LASTOK	{
 			    FAIL(RC_NLNKD);
 #endif
 			}
-	| UNLOAD TO t_exp del
+	| KW_UNLOAD KW_TO t_exp del
 			{
 /* FIXME: implemented only if using 4gl - DEPRECATE */
 #if defined(I4GLVER)
@@ -895,30 +895,30 @@ plain:	  BREAK LASTOK	{
 			    FAIL(RC_NLNKD)
 #endif
 			}
-	| EXIT exitcl LASTOK	{
+	| KW_EXIT exitcl KW_LASTOK	{
 			    if (rsx_exit())
 				FAILCHECK;
 			}
-	| plainsub LASTOK	{
+	| plainsub KW_LASTOK	{
 			    rsx_evalexpr();
 			    FAILCHECK;
 			}
 	| _empty_
 ;
-output:	  APPEND TO append LASTOK
-	| OUTPUT TO t_exp LASTOK {
+output:	  KW_APPEND KW_TO append KW_LASTOK
+	| KW_OUTPUT KW_TO t_exp KW_LASTOK {
 			    rsx_outputto("w");
 			    FAILCHECK;
 			}
-	| PIPE TO t_exp LASTOK 	{
+	| KW_PIPE KW_TO t_exp KW_LASTOK 	{
 			    rsx_pipeto();
 			    FAILCHECK;
 			}
-	| WRITE TO t_exp LASTOK 	{
+	| KW_WRITE KW_TO t_exp KW_LASTOK 	{
 			    rsx_writeto();
 			    FAILCHECK;
 			}
-append:	  DEFAULT	{
+append:	  KW_DEFAULT	{
 			    rsx_appenddefault();
 			    FAILCHECK;
 			}
@@ -929,21 +929,21 @@ append:	  DEFAULT	{
 ;
 input:	  input1 newstcl pattern reject 	/* avoid s/r conflict with PIPE TO */
 ;
-input1:	  INPUT FROM t_exp	{
+input1:	  KW_INPUT KW_FROM t_exp	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rsx_inputfrom;
 			}
- 	| PIPE FROM t_exp	{
+ 	| KW_PIPE KW_FROM t_exp	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rsx_pipefrom;
 			}
-	| READ FROM t_exp	{
+	| KW_READ KW_FROM t_exp	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -951,23 +951,23 @@ input1:	  INPUT FROM t_exp	{
 			    i->func=rsx_readfrom;
 			}
 ;
-outfmt:	  PLAIN		{
+outfmt:	  KW_PLAIN		{
 			    if (pstate->style!=F_NONE)
 				FAIL(RC_NOFMT)
 			    rsx_flagreset(PF_ISHTML);
 			}
-	| HTML		{ rsx_flagset(PF_ISHTML); }
+	| KW_HTML		{ rsx_flagset(PF_ISHTML); }
 ;
-errcl:	  CONTINUE	{ rsx_flagset(PF_ERRORCONT); }
-	| STOP		{ rsx_flagreset(PF_ERRORCONT); }
+errcl:	  KW_CONTINUE	{ rsx_flagset(PF_ERRORCONT); }
+	| KW_STOP		{ rsx_flagreset(PF_ERRORCONT); }
 ;
-del:	  DELIMITER t_exp
+del:	  KW_DELIMITER t_exp
 	| pdel2	
 ;
 exitcl:	  _empty_
 	| t_aexp
 ;
-connect:  CONNECT TO con src as user conopt {
+connect:  KW_CONNECT KW_TO con src as user conopt {
                             instruction_t *i;
 			    int r;
 
@@ -983,7 +983,7 @@ connect:  CONNECT TO con src as user conopt {
 				i->constant.count+=2;
 			    switch ($3.type)
 			    {
-			      case DEFAULT:
+			      case KW_DEFAULT:
 				r=rsx_defconnect(($7<0)? NULL: TOKPTR($7));
 				break;
 			      default:
@@ -992,15 +992,15 @@ connect:  CONNECT TO con src as user conopt {
 			    if (r)
 				FAILCHECK;
 			}
-	| S_SET CONNECTION con1 LASTOK {
+	| KW_S_SET KW_CONNECTION con1 KW_LASTOK {
 			    int r;
 
 			    switch ($3.type)
 			    {
-			      case CONNECTION:
+			      case KW_CONNECTION:
 				r=rsx_setconnection();
 				break;
-			      case SOURCE:
+			      case KW_SOURCE:
 				r=rsx_setsource($3.val.string);
 				break;
 			      default:
@@ -1009,15 +1009,15 @@ connect:  CONNECT TO con src as user conopt {
 			    if (r)
 				FAILCHECK;
 			}
-	| DISCONNECT con1 LASTOK {
+	| KW_DISCONNECT con1 KW_LASTOK {
 			    int r;
 
 			    switch ($2.type)
 			    {
-			      case CONNECTION:
+			      case KW_CONNECTION:
 				r=rsx_disconnect();
 				break;
-			      case SOURCE:
+			      case KW_SOURCE:
 				r=rsx_srcdisconnect($2.val.string);
 				break;
 			      default:
@@ -1028,78 +1028,78 @@ connect:  CONNECT TO con src as user conopt {
 			}
 ;
 as:	  _empty_	{ $$.type=0; }
-	| AS t_exp	{ $$.type=AS; }
+	| KW_AS t_exp	{ $$.type=KW_AS; }
 ;
 user:	  _empty_	{ $$.type=0; }
-	| USER t_exp USING t_exp { $$.type=USER; }
+	| KW_USER t_exp KW_USING t_exp { $$.type=KW_USER; }
 ;
-conopt:	  LASTOK	{ $$=-1; }
+conopt:	  KW_LASTOK	{ $$=-1; }
 	| draincl	{ $$=$1; }
 ;
-con:	  DEFAULT	{ $$.type=DEFAULT; }
-	| t_exp		{ $$.type=CONNECTION; }
+con:	  KW_DEFAULT	{ $$.type=KW_DEFAULT; }
+	| t_exp		{ $$.type=KW_CONNECTION; }
 ;
-con1:	  DEFAULT src	{ $$=$2; }
-	| t_exp		{ $$.type=CONNECTION; }
+con1:	  KW_DEFAULT src	{ $$=$2; }
+	| t_exp		{ $$.type=KW_CONNECTION; }
 ;
 src:	 _empty_	{
 			    $$.val.string=NULL;
-			    $$.type=DEFAULT;
+			    $$.type=KW_DEFAULT;
 			}
-	| SOURCE VAR	{
+	| KW_SOURCE KW_VAR	{
 			    $$.val.string=$2;
-			    $$.type=SOURCE;
+			    $$.type=KW_SOURCE;
 			}
 ;
 /*
 ** what we don't understand from the first token, we just pass to the engine
 */
 sql:	  sql1
-	| PREPARE ovarcl FROM newstcl psql usingres tmpcon
-			      aggcl into format LASTOK {
+	| KW_PREPARE ovarcl KW_FROM newstcl psql usingres tmpcon
+			      aggcl into format KW_LASTOK {
 			    endstmt_sql();
 			    if (rsx_prepare(&$10))
 				FAILCHECK;
 			}
 
 	  /* we allocate a placeholder statement to hold optional clauses */
-	| EXECUTE newstcl t_exp		{
+	| KW_EXECUTE newstcl t_exp		{
                             instruction_t *i;
 
                             i=rxx_newinstr(pstate);
                             FAILCHECK
                             i->func=rsx_executeout;
 			} using destcl
-	| FREE t_exp LASTOK	{
+	| KW_FREE t_exp KW_LASTOK	{
 			    if (rsx_free())
 				FAILCHECK;
 			}
 
 ;
-psql:	  SELECT	{ pstate->ssp->sqlstart=$<tstart>1; }
-	| EXECUTE SQLTOK	{ pstate->ssp->sqlstart=$<tstart>1; }
-	| CALL 		{ pstate->ssp->sqlstart=$<tstart>1; }
+psql:	  KW_SELECT	{ pstate->ssp->sqlstart=$<tstart>1; }
+	| KW_EXECUTE KW_SQLTOK	{ pstate->ssp->sqlstart=$<tstart>1; }
+	| KW_CALL 		{ pstate->ssp->sqlstart=$<tstart>1; }
 	| dml
 
 			/* FIXME should set tstart */
-	| SQLTOK	{ pstate->ssp->sqlstart=pstate->tokstart; }
+	| KW_SQLTOK	{ pstate->ssp->sqlstart=pstate->tokstart; }
 ;
 sql1:	  select destcl
-	| sql2 tmpcon LASTOK	{
+	| sql2 tmpcon KW_LASTOK	{
 			    endstmt_sql();
 			    if (rsx_sqlrun(STMTPTR(pstate->ssp)))
 		    		FAILCHECK;
 			}
 ;
 /* ditto */
-select:	  SELECT newstcl using tmpcon
-	| EXECUTE SQLTOK newstcl using tmpcon
-	| CALL newstcl using tmpcon
+select:	  KW_SELECT newstcl using tmpcon
+	| KW_EXECUTE KW_SQLTOK newstcl using tmpcon
+	| KW_CALL newstcl using tmpcon
 ;
 destcl:	  aggcl dstcl
 ;
 aggcl:	  _empty_
-	| AGGREGATE	{
+	| KW_AGGREGATE	{
 			    rxx_swappcode(&pstate->pcode,
 					  &pstate->ssp->stmt->aggregates);
 			    pstate->parseroptions|=AGGREGATEHACK;
@@ -1123,7 +1123,7 @@ agasn1:	  '(' t_bexp ')' {
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rxo_whenbool;
-			    p.type=AGGREGATE;
+			    p.type=KW_AGGREGATE;
 			    p.instr=i;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
 			} aggas1 {
@@ -1141,7 +1141,7 @@ aggas1:	  assign
 aglst2:	  aglst2 agasn2
 	| agasn2
 ;
-agasn2:	  WHEN t_bexp THEN aggas2 aggas3
+agasn2:	  KW_WHEN t_bexp KW_THEN aggas2 aggas3
 	| plainsub
 ;
 aggas2: 		{
@@ -1151,7 +1151,7 @@ aggas2: 		{
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rxo_whenbool;
-			    p.type=AGGREGATE;
+			    p.type=KW_AGGREGATE;
 			    p.instr=i;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
 			} aggas4 {
@@ -1163,46 +1163,46 @@ aggas2: 		{
 			}
 ;
 aggas3:	  _empty_
-	| ELSE aggas4
+	| KW_ELSE aggas4
 ;
 aggas4:	  plainsub
 	| aggas5
 ;
-aggas5:	  aggas6 BREAK	{
+aggas5:	  aggas6 KW_BREAK	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rxo_aggrbreak;
-			    if ($1.type==REJECT)
+			    if ($1.type==KW_REJECT)
 				i->flags|=RT_HASREJECT;
 			}
-	| aggas6 CONTINUE	{
+	| aggas6 KW_CONTINUE	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rxo_aggrcont;
-			    if ($1.type==REJECT)
+			    if ($1.type==KW_REJECT)
 				i->flags|=RT_HASREJECT;
 			}
 ;
 aggas6:	  _empty_	{ $$.type=0; }
-	| REJECT AND	{
+	| KW_REJECT KW_AND	{
 			    if (!pstate->ssp->stmt->reject)
 				FAIL(RC_NRJCT)
-			    $$.type=REJECT;
+			    $$.type=KW_REJECT;
 			}
 ;
-plainsub: LET assign
-	| INVOKE funcl retcl	{
+plainsub: KW_LET assign
+	| KW_INVOKE funcl retcl	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rxo_assign2;
 			}
-	| FNCS alist	{
+	| KW_FNCS alist	{
 			    instruction_t *i;
 
 			    if ($2.count!=$1->tl_parmcount && $1->tl_parmcount>=0)
@@ -1218,7 +1218,7 @@ plainsub: LET assign
 			    i->func=rxo_assign2;
 			    i->flags|=RT_DITCHRES;
 			}
-	| STORE alist intocl	{
+	| KW_STORE alist intocl	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1234,7 +1234,7 @@ assign:  ovarcl1  	{
 			    fgw_move(i, &$1, sizeof(instruction_t));
 			} assign2
 ;
-assign2:  '=' t_aexp %prec ASSIGN {
+assign2:  '=' t_aexp %prec KW_ASSIGN {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1243,7 +1243,7 @@ assign2:  '=' t_aexp %prec ASSIGN {
 			}
 	| assign3 typecl {
 			    pstate->parseroptions&=~FUNCHACK;
-			} '=' t_aexp %prec ASSIGN {
+			} '=' t_aexp %prec KW_ASSIGN {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1289,7 +1289,7 @@ assign2:  '=' t_aexp %prec ASSIGN {
 			    FAILCHECK
 			    i->func=rxo_assign;
 			}
-	| rangecl '=' t_aexp %prec ASSIGN {
+	| rangecl '=' t_aexp %prec KW_ASSIGN {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1301,7 +1301,7 @@ assign2:  '=' t_aexp %prec ASSIGN {
 /*
 ** needed to have FUNCHACK to work properly
 */
-assign3:  OPCAST { pstate->parseroptions|=FUNCHACK; }
+assign3:  KW_OPCAST { pstate->parseroptions|=FUNCHACK; }
 ;
 assign4:  '+'		{
 			    $$.func=rxo_add;
@@ -1315,12 +1315,12 @@ assign4:  '+'		{
 	| '/'		{
 			    $$.func=rxo_div;
 			}
-	| DPIPE		{
+	| KW_DPIPE		{
 			    $$.func=rxo_dpipe;
 			}
 ;
 funcl:	  funcl1
-	| FNCL flist	{
+	| KW_FNCL flist	{
 			    instruction_t *i;
 
 			    if ($1->tl_parmcount>=0)
@@ -1338,7 +1338,7 @@ retcl:	 _empty_	{
 			    i->func=rxo_emptylist;
 			    i->constant.count=0;
 			}
-	| RETURNING retlist	{
+	| KW_RETURNING retlist	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1367,7 +1367,7 @@ retl1:	  retl1 ',' retl2	{
 retl2:	  ovarcl	{
 			    $$.flags=0;
 			}
-	| ovarcl1 OPCAST { pstate->parseroptions|=FUNCHACK; } typecl {
+	| ovarcl1 KW_OPCAST { pstate->parseroptions|=FUNCHACK; } typecl {
 			    instruction_t *i;
 
 			    pstate->parseroptions&=~FUNCHACK;
@@ -1416,7 +1416,7 @@ alist:	  t_elist 	{
 			    $$.flags=$1.flags;
 			}
 ;
-intocl:	  INTO retlist	{
+intocl:	  KW_INTO retlist	{
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1426,7 +1426,7 @@ intocl:	  INTO retlist	{
 			    i->constant.flags|=$2.flags;
 			}
 ;
-dstcl:	  into format LASTOK 	{
+dstcl:	  into format KW_LASTOK 	{
 			    endstmt_sql();
 			    if (rsx_nonredirected(&$2))
 				FAILCHECK;
@@ -1437,7 +1437,7 @@ dstcl:	  into format LASTOK 	{
                             i=rxx_newinstr(pstate);
                             FAILCHECK
 			    i->func=rsx_redirect;
-			} dstcl1 usingagg dstcl3 LASTOK {
+			} dstcl1 usingagg dstcl3 KW_LASTOK {
 			    endstmt_sql();
 /*
 ** only an insert with values clause or execute procedure, both with
@@ -1459,7 +1459,7 @@ dstcl1:   dstcl2	{
 			    if (pstate->errorinfo)
 				pstate->ssp->line_count=pstate->errorinfo->line_count;
 			} tmpcon
-	| EXECUTE t_exp	{
+	| KW_EXECUTE t_exp	{
                             instruction_t *i;
 
                             i=rxx_newinstr(pstate);
@@ -1471,12 +1471,12 @@ dstcl1:   dstcl2	{
 				FAIL(RC_NOMEM);
 			}
 ;
-dstcl2:	  INSERT	{ $$=$1; }
-	| EXECUTE SQLTOK { $$=$1; }
-	| CALL		{ $$=$1; }
+dstcl2:	  KW_INSERT	{ $$=$1; }
+	| KW_EXECUTE KW_SQLTOK { $$=$1; }
+	| KW_CALL		{ $$=$1; }
 ;
 dstcl3:	  _empty_
-	| AUTOCOMMIT t_exp {
+	| KW_AUTOCOMMIT t_exp {
                             instruction_t *i;
 
                             i=rxx_newinstr(pstate);
@@ -1485,12 +1485,12 @@ dstcl3:	  _empty_
 			}
 ;
 sql2:	  dml newstcl using	{}
-	| SELECT SQLTOK newstcl using	{}		/* select into temp */
-	| SQLTOK newstcl using	{}
+	| KW_SELECT KW_SQLTOK newstcl using	{}		/* select into temp */
+	| KW_SQLTOK newstcl using	{}
 ;
-dml:	  INSERT	{ pstate->ssp->sqlstart=$<tstart>1; }
-	| UPDATE	{ pstate->ssp->sqlstart=$<tstart>1; }
-	| DELETE	{ pstate->ssp->sqlstart=$<tstart>1; }
+dml:	  KW_INSERT	{ pstate->ssp->sqlstart=$<tstart>1; }
+	| KW_UPDATE	{ pstate->ssp->sqlstart=$<tstart>1; }
+	| KW_DELETE	{ pstate->ssp->sqlstart=$<tstart>1; }
 ;
 newstcl:		{
 			    if (rqx_registerstatement(pstate, rqx_newstatement(pstate)))
@@ -1498,7 +1498,7 @@ newstcl:		{
 			}
 ;
 into:	  _empty_
-	| INTO  {
+	| KW_INTO  {
 			    rxx_swappcode(&pstate->pcode, &pstate->ssp->stmt->intovars);
 	  } retlist	{
                             instruction_t *i;
@@ -1522,20 +1522,20 @@ tmpcon:	  _empty_	{
                             FAILCHECK
                             i->func=rsx_curcon;
 			}
-	| CONNECTION con	{
+	| KW_CONNECTION con	{
                             instruction_t *i;
 
 			    markend_sql($<tstart>1);
                             i=rxx_newinstr(pstate);
                             FAILCHECK
-			    if ($2.type==SOURCE)
+			    if ($2.type==KW_SOURCE)
 			    {
 				i->func=rsx_srcdefault;
 				i->constant.type=CSTRINGTYPE;
 				i->constant.val.string=$2.val.string;
 				i->constant.flags|=EF_NOTONTSS;
 			    }
-			    else if ($2.type==CONNECTION)
+			    else if ($2.type==KW_CONNECTION)
 				i->func=rsx_tmpcon;
 			    else
 				i->func=rsx_curdefault;
@@ -1547,7 +1547,7 @@ usingagg:		{ pstate->parseroptions|=AGGREGATEHACK; } using
 			{ pstate->parseroptions&=~AGGREGATEHACK; }
 ;
 using:	  _empty_
-	| USING {
+	| KW_USING {
 			    rxx_swappcode(&pstate->pcode,
 					  &pstate->ssp->stmt->usingvars);
 	  } t_elstc	{
@@ -1565,13 +1565,13 @@ using:	  _empty_
 format:  _empty_	{
 			    memset(&$$, 0, sizeof(pcode_t));
 			}
-	| FORMAT ftype	{
+	| KW_FORMAT ftype	{
 			    markend_sql($<tstart>1);
 			    pstate->ssp->stmt->width=pstate->width;
 			    memcpy(&$$, &$2, sizeof(pcode_t));
 			}
 ;
-ftype:	  BRIEF		{
+ftype:	  KW_BRIEF		{
 			    memset(&$$, 0, sizeof(pcode_t));
 			    pstate->ssp->stmt->fmt_type=FMT_BRIEF;
 			}
@@ -1582,7 +1582,7 @@ ftype:	  BRIEF		{
 			    $$=$<pcode>2;
 			    rxx_swappcode(&pstate->pcode, &$$);
 			}
-	| DELIMITED 	{
+	| KW_DELIMITED 	{
 			    memset(&$<pcode>$, 0, sizeof(pcode_t));
 			    rxx_swappcode(&pstate->pcode, &$<pcode>$);
 			} fspec pdel {
@@ -1591,8 +1591,8 @@ ftype:	  BRIEF		{
 			    pstate->ssp->stmt->fmt_type=FMT_DELIMITED;
 			}
 ;
-ftype1:	  FULL		{ pstate->ssp->stmt->fmt_type=FMT_FULL; }
-	| VERTICAL 	{ pstate->ssp->stmt->fmt_type=FMT_VERTICAL; }
+ftype1:	  KW_FULL		{ pstate->ssp->stmt->fmt_type=FMT_FULL; }
+	| KW_VERTICAL 	{ pstate->ssp->stmt->fmt_type=FMT_VERTICAL; }
 ;
 fspec:	  _empty_	{
 			    instruction_t *i;
@@ -1611,8 +1611,8 @@ headers:  _empty_	{
 			    FAILCHECK
 			    i->func=rxo_emptylist;
 			}
-	| HEADERS t_elstc
-	| REPEAT HEADERS t_elstc {
+	| KW_HEADERS t_elstc
+	| KW_REPEAT KW_HEADERS t_elstc {
 			    if (pstate->ssp->stmt->fmt_type!=FMT_FULL)
 				FAIL(RC_NOFMT)
 			    pstate->ssp->stmt->options|=SO_REPEATHEADERS;
@@ -1625,25 +1625,25 @@ pattern:  patcl		{
 			    FAILCHECK
 			    switch ($1.type)
 			    {
-			      case DELIMITED:
+			      case KW_DELIMITED:
 				i->func=rsx_delimited;
 				break;
-			      case ~DELIMITED:
+			      case ~KW_DELIMITED:
 				i->func=rsx_regex;
 				break;
-			      case EXTRACTOR:
+			      case KW_EXTRACTOR:
 				i->func=rsx_extractor;
 				break;
-			      case PATTERN:
+			      case KW_PATTERN:
 				i->func=rsx_pattern;
 				break;
 			    }
 			}
 ;
-patcl:	  PATTERN pat1	{
+patcl:	  KW_PATTERN pat1	{
 			    $$.type=$2.type;
 			}
-	| EXTRACTOR VAR ':' VAR {
+	| KW_EXTRACTOR KW_VAR ':' KW_VAR {
 			    instruction_t *i;
 	
 			    i=rxx_newinstr(pstate);
@@ -1660,23 +1660,23 @@ patcl:	  PATTERN pat1	{
 			    i->constant.type=CSTRINGTYPE;
 			    i->constant.val.string=$4;
 			    i->constant.flags|=EF_NOTONTSS;
-			    $$.type=EXTRACTOR;
+			    $$.type=KW_EXTRACTOR;
 			}
 ;
 pat1:	  t_exp		{
-			    $$.type=PATTERN;
+			    $$.type=KW_PATTERN;
 			}
-	| DELIMITED pdel	{
-			    $$.type=DELIMITED;
+	| KW_DELIMITED pdel	{
+			    $$.type=KW_DELIMITED;
 			}
-	| REGEXP DELIMITED rdel {
-			    $$.type=~DELIMITED;
+	| KW_REGEXP KW_DELIMITED rdel {
+			    $$.type=~KW_DELIMITED;
 			}
 ;
 pdel:	  pdel1 delesc
 ;
 pdel1:	  pdel2
-	| BY t_exp
+	| KW_BY t_exp
 ;
 pdel2:    _empty_	{
 			    instruction_t *i;
@@ -1702,7 +1702,7 @@ delesc:   _empty_	{
 			    i->constant.flags|=EF_NOTONTSS;
 			    i->constant.val.string="\\";
 			}
-	| ESCAPE t_exp
+	| KW_ESCAPE t_exp
 ;
 rdel:	  _empty_	{
 			    instruction_t *i;
@@ -1715,12 +1715,12 @@ rdel:	  _empty_	{
 			    i->constant.flags|=EF_NOTONTSS;
 			    i->constant.val.string="[ \t]+";
 			}
-	| BY t_exp
+	| KW_BY t_exp
 ;
 reject:	  reject1 reject2
 ;
 reject1:  _empty_
-	| REJECT TO t_exp {
+	| KW_REJECT KW_TO t_exp {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1729,7 +1729,7 @@ reject1:  _empty_
 			}
 ;
 reject2:  _empty_
-	| BLOCKSIZE t_exp {
+	| KW_BLOCKSIZE t_exp {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1748,7 +1748,7 @@ t_aexp:	  t_bexp
 ** WARNING: see sqv_cvvar if you want to do assignments inside t_fexp!
 */
 t_exp:	  t_exp1
-	| NULLVALUE		{
+	| KW_NULLVALUE		{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -1778,7 +1778,7 @@ t_exp:	  t_exp1
 				    FAILCHECK
 				    i->func=rxo_checkfunc;
 				}
-	| FNCV '(' t_exp ')'	{
+	| KW_FNCV '(' t_exp ')'	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -1792,7 +1792,7 @@ t_exp:	  t_exp1
 				    FAILCHECK
 				    i->func=rxo_checkfunc;
 				}
-	| t_exp PFIXFNCT	{
+	| t_exp KW_PFIXFNCT	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -1801,12 +1801,12 @@ t_exp:	  t_exp1
 				    i=rxx_newinstr(pstate);
 				    i->func=$2->tl_func;
 				}
-	| CASE {
+	| KW_CASE {
 		   parsestack_t p;
 
-		   p.type=CASE;
+		   p.type=KW_CASE;
 		   fgw_stackpush(&pstate->parsestack, (char *) &p);
-	       } casecl END	{
+	       } casecl KW_END	{
 				    parsestack_t *p;
 				    instruction_t *e;
 
@@ -1815,20 +1815,20 @@ t_exp:	  t_exp1
 				    {
 					p=(parsestack_t *) fgw_stackpop(
 							&pstate->parsestack);
-					if (p->type==CASE)
+					if (p->type==KW_CASE)
 					    break;
-				        else if (p->type==THEN)
+				        else if (p->type==KW_THEN)
 					    p->instr->skip_to=e;
 				    }
 				}
-	| t_exp DPIPE t_exp	{
+	| t_exp KW_DPIPE t_exp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_dpipe;
 				}
-	| t_exp PICTURE t_exp	{
+	| t_exp KW_PICTURE t_exp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -1863,7 +1863,7 @@ t_exp:	  t_exp1
 				    FAILCHECK
 				    i->func=rxo_div;
 				}
-	| t_exp UNITS { pstate->parseroptions|=FUNCHACK; } unitcle {
+	| t_exp KW_UNITS { pstate->parseroptions|=FUNCHACK; } unitcle {
 				    instruction_t *i;
 
 				    pstate->parseroptions&=~FUNCHACK;
@@ -1874,7 +1874,7 @@ t_exp:	  t_exp1
 				    i->constant.val.intvalue=TU_IENCODE(5,
 						$4.type, $4.type);
 				}
-	| t_exp OPCAST { pstate->parseroptions|=FUNCHACK; } typecl {
+	| t_exp KW_OPCAST { pstate->parseroptions|=FUNCHACK; } typecl {
 				    instruction_t *i;
 
 				    pstate->parseroptions&=~FUNCHACK;
@@ -1885,7 +1885,7 @@ t_exp:	  t_exp1
 				    i->constant.val.intvalue=
 					$4.constant.val.intvalue;
 			}
-	| KWCAST '(' t_exp ',' { pstate->parseroptions|=FUNCHACK; } typecl ')' {
+	| KW_KWCAST '(' t_exp ',' { pstate->parseroptions|=FUNCHACK; } typecl ')' {
 				    instruction_t *i;
 
 				    pstate->parseroptions&=~FUNCHACK;
@@ -1896,13 +1896,13 @@ t_exp:	  t_exp1
 				    i->constant.val.intvalue=
 					$6.constant.val.intvalue;
 				}
-	| '-' t_exp  %prec NEG	{
+	| '-' t_exp  %prec KW_NEG	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    i->func=rxo_minus;
 				}
-	| '+' t_exp  %prec PLUS	{
+	| '+' t_exp  %prec KW_PLUS	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -1922,7 +1922,7 @@ t_exp:	  t_exp1
 ** assignments
 */
 t_exp1:	  '(' t_exp ')'
-	| CNST			{
+	| KW_CNST			{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -1950,8 +1950,8 @@ t_exp1:	  '(' t_exp ')'
 				    fgw_move(i, &$1, sizeof(instruction_t));
 				}
 ;
-t_exp2:	  '$' t_exp1 %prec PLUS
-	|  COLUMN '(' t_exp ')'
+t_exp2:	  '$' t_exp1 %prec KW_PLUS
+	|  KW_COLUMN '(' t_exp ')'
 ;
 /*
 ** WARNING: see sqv_cvvar if you want to do assignments inside t_bexp!
@@ -1959,7 +1959,7 @@ t_exp2:	  '$' t_exp1 %prec PLUS
 t_bexp:  t_exp incl 	{
 			    parsestack_t p;
 
-			    p.type=IN;
+			    p.type=KW_IN;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
 			}'(' inlist ')'	{
 				    parsestack_t *p;
@@ -1968,29 +1968,29 @@ t_bexp:  t_exp incl 	{
 				    e=rxx_setjump(pstate);
 				    p=(parsestack_t *)
 					fgw_stackpop(&pstate->parsestack);
-				    p->instr->func=($2.type==IN)?
+				    p->instr->func=($2.type==KW_IN)?
 							rxo_inend: rxo_niend;
 				    for (;;)
 				    {
 					p=(parsestack_t *)
 					    fgw_stackpop(&pstate->parsestack);
-					if (p->type==IN)
+					if (p->type==KW_IN)
 					    break;
-				        else if (p->type==~IN)
+				        else if (p->type==~KW_IN)
 					{
-					    p->instr->func=($2.type==IN)?
+					    p->instr->func=($2.type==KW_IN)?
 							   rxo_in: rxo_ni;
 					    p->instr->skip_to=e;
 					}
 				    }
 				}
-	| t_exp betweencl t_exp AND t_exp	{
+	| t_exp betweencl t_exp KW_AND t_exp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_between;
-				    i->constant.type=($2.type==BETWEEN);
+				    i->constant.type=($2.type==KW_BETWEEN);
 				}
 	| t_exp mrexcl t_exp escape {
 				    instruction_t *i;
@@ -1998,7 +1998,7 @@ t_bexp:  t_exp incl 	{
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_matches;
-				    i->constant.type=($2.type==MATCHES);
+				    i->constant.type=($2.type==KW_MATCHES);
 				}
 	| t_exp lrexcl t_exp escape {
 				    instruction_t *i;
@@ -2006,7 +2006,7 @@ t_bexp:  t_exp incl 	{
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_like;
-				    i->constant.type=($2.type==LIKE);
+				    i->constant.type=($2.type==KW_LIKE);
 				}
 	| t_exp rrexcl t_exp	{
 #ifdef HAVE_REGEX
@@ -2015,40 +2015,40 @@ t_bexp:  t_exp incl 	{
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_regexp;
-				    i->constant.type=($2.type==REGEXP);
+				    i->constant.type=($2.type==KW_REGEXP);
 #else
 				    FAIL(RC_NLNKD)
 #endif
 				}
-	| t_aexp OR t_aexp	{
+	| t_aexp KW_OR t_aexp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_or;
 				}
-	| t_aexp AND t_aexp	{
+	| t_aexp KW_AND t_aexp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_and;
 				}
-	| NOT t_aexp		{
+	| KW_NOT t_aexp		{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_not;
 				}
-	| t_exp IS nullcl	{
+	| t_exp KW_IS nullcl	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_isnull;
 				    i->constant.type=CINTTYPE;
-				    i->constant.val.intvalue=($3.type==NULLVALUE);
+				    i->constant.val.intvalue=($3.type==KW_NULLVALUE);
 				}
 	| t_exp eqcl t_exp	{
 				    instruction_t *i;
@@ -2057,14 +2057,14 @@ t_bexp:  t_exp incl 	{
 				    FAILCHECK
 				    i->func=rxo_eq;
 				}
-	| t_exp NEQ t_exp	{
+	| t_exp KW_NEQ t_exp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    i->func=rxo_ne;
 				}
-	| t_exp LEQ t_exp	{
+	| t_exp KW_LEQ t_exp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2078,7 +2078,7 @@ t_bexp:  t_exp incl 	{
 				    FAILCHECK
 				    i->func=rxo_lt;
 				}
-	| t_exp GEQ t_exp	{
+	| t_exp KW_GEQ t_exp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2094,45 +2094,45 @@ t_bexp:  t_exp incl 	{
 				}
 	| '(' t_bexp ')'
 ;
-typecl:	  TYPEINT		{
+typecl:	  KW_TYPEINT		{
 				    $$.func=rxo_tointeger;
 				    $$.constant.totype=CINTTYPE;
 				}
-	| TYPEFLOAT		{
+	| KW_TYPEFLOAT		{
 				    $$.func=rxo_todouble;
 				    $$.constant.totype=CFLOATTYPE;
 				}
-	| TYPEDEC		{
+	| KW_TYPEDEC		{
 				    $$.func=rxo_todecimal;
 				    $$.constant.type=CDECIMALTYPE;
 				    $$.constant.totype=CDECIMALTYPE;
 				}
-	| TYPEMONEY		{
+	| KW_TYPEMONEY		{
 				    $$.func=rxo_todecimal;
 				    $$.constant.type=CMONEYTYPE;
 				    $$.constant.totype=CMONEYTYPE;
 				}
-	| TYPEDATE		{
+	| KW_TYPEDATE		{
 				    $$.func=rxo_todate;
 				    $$.constant.totype=CDATETYPE;
 				}
-	| TYPEDTIME castql	{
+	| KW_TYPEDTIME castql	{
 				    $$.func=rxo_todatetime;
 				    $$.constant.type=CINTTYPE;
 				    $$.constant.totype=CDTIMETYPE;
 				    $$.constant.val.intvalue=$2.val.intvalue;
 				}
-	| TYPEINTVL castql	{
+	| KW_TYPEINTVL castql	{
 				    $$.func=rxo_tointerval;
 				    $$.constant.type=CINTTYPE;
 				    $$.constant.totype=CINVTYPE;
 				    $$.constant.val.intvalue=$2.val.intvalue;
 				}
-	| TYPESTRING		{
+	| KW_TYPESTRING		{
 				    $$.func=rxo_tostring;
 				    $$.constant.totype=CSTRINGTYPE;
 				}
-	| TYPEBYTE		{
+	| KW_TYPEBYTE		{
 				    $$.func=rxo_tobyte;
 				    $$.constant.totype=FGWBYTETYPE;
 				}
@@ -2145,7 +2145,7 @@ ovarcl:	  ovarcl1		{
 				    fgw_move(i, &$1, sizeof(instruction_t));
 				}
 ;
-ovarcl1:  VAR ivarcl1		{
+ovarcl1:  KW_VAR ivarcl1		{
 				    fgw_hstentry *e;
 				    int d;
 
@@ -2192,7 +2192,7 @@ ovarcl1:  VAR ivarcl1		{
 				    $$.func=rxo_column;
 				}
 ;
-ivarcl:	  VAR ivarcl1		{
+ivarcl:	  KW_VAR ivarcl1		{
 				    fgw_hstentry *e;
 				    int d;
 
@@ -2236,7 +2236,7 @@ ivarcl:	  VAR ivarcl1		{
 				    fgw_tssfree(&pstate->lexhead, $1);
 				}
 ;
-dvarcl:	  VAR ivarcl1		{
+dvarcl:	  KW_VAR ivarcl1		{
 				    fgw_hstentry *e;
 				    int d;
 
@@ -2288,7 +2288,7 @@ ivarcl1:  _empty_		{
 ** rats: connect requires special case for user - way too complicated to
 ** use an approach similar to FUNCHACK
 */
-funcl1:	  USER			{
+funcl1:	  KW_USER			{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2301,7 +2301,7 @@ funcl1:	  USER			{
 /*
 ** and WAIT!
 */
-	| WAIT			{
+	| KW_WAIT			{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2332,7 +2332,7 @@ funcl1:	  USER			{
 				    i->func=rxo_counthash;
 				    i->flags|=RT_RESVAR;
 				}
-	| countcl '(' FNCV ')'	{
+	| countcl '(' KW_FNCV ')'	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2340,7 +2340,7 @@ funcl1:	  USER			{
 				    i->func=$3->tl_func;
 				    i->constant.flags=EF_FUNCCOUNT;
 				}
-	| VAR ':' VAR flist	{
+	| KW_VAR ':' KW_VAR flist	{
 				    instruction_t *i;
 				    fgw_objtype *obj;
 
@@ -2364,7 +2364,7 @@ funcl1:	  USER			{
 				    FAILCHECK
 				    i->func=$1->tl_func;
 				}
-	| FNDN { pstate->parseroptions|=FUNCHACK; } qualcl {
+	| KW_FNDN { pstate->parseroptions|=FUNCHACK; } qualcl {
 				    instruction_t *i;
 
 				    pstate->parseroptions&=~FUNCHACK;
@@ -2389,7 +2389,7 @@ funcl1:	  USER			{
 **
 ** for true datetime/interval syntax
 */
-	| FNDP '(' t_elist ')' { pstate->parseroptions|=FUNCHACK; } qualcl {
+	| KW_FNDP '(' t_elist ')' { pstate->parseroptions|=FUNCHACK; } qualcl {
 				    exprstack_t *s;
 				    instruction_t *i;
 
@@ -2413,10 +2413,10 @@ funcl1:	  USER			{
 				    i->func=$1->tl_func;
 				}
 ;
-fncl1:	  FNCS			{ $$=$1; }
-	| FNCT			{ $$=$1; }
+fncl1:	  KW_FNCS			{ $$=$1; }
+	| KW_FNCT			{ $$=$1; }
 ;
-countcl:  COUNT			{
+countcl:  KW_COUNT			{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2445,7 +2445,7 @@ qualcl:	_empty_		{
 				    $$.constant.type=CINTTYPE;
 				    $$.constant.val.intvalue=-1;
 				}
-	| unitcls TO unitcle	{
+	| unitcls KW_TO unitcle	{
 				    if ($1.type>$3.type)
 					FAIL(RC_IQUAL)
 				    $$.func=rxo_constant;
@@ -2458,7 +2458,7 @@ castql:	  _empty_		{
 				    $$.type=CINTTYPE;
 				    $$.val.intvalue=-1;
 				}
-	| unitcls TO unitcle	{
+	| unitcls KW_TO unitcle	{
 				    if ($1.type>$3.type)
 					FAIL(RC_IQUAL)
 				    $$.type=CINTTYPE;
@@ -2469,21 +2469,21 @@ castql:	  _empty_		{
 unitcls:  unitcl		{
 				    $$=$1;
 				}
-	| FRACTION		{
+	| KW_FRACTION		{
 				    $$.type=TU_F1;
 				}
 ;
 unitcle:  unitcl		{
 				    $$=$1;
 				}
-	| FRACTION fractcl	{
+	| KW_FRACTION fractcl	{
 				    $$=$2;
 				}
 ;
 fractcl:  _empty_		{
 				    $$.type=TU_F5;
 				}
-	| '(' CNST ')'		{
+	| '(' KW_CNST ')'		{
 				    if ($2.type!=CINTTYPE)
 					FAILSYN;
 				    switch($2.val.intvalue)
@@ -2508,22 +2508,22 @@ fractcl:  _empty_		{
 				    }
 				}
 ;
-unitcl:	  YEAR			{
+unitcl:	  KW_YEAR			{
 				    $$.type=TU_YEAR;
 				}
-	| MONTH			{
+	| KW_MONTH			{
 				    $$.type=TU_MONTH;
 				}
-	| DAY			{
+	| KW_DAY			{
 				    $$.type=TU_DAY;
 				}
-	| HOUR			{
+	| KW_HOUR			{
 				    $$.type=TU_HOUR;
 				}
-	| MINUTE		{
+	| KW_MINUTE		{
 				    $$.type=TU_MINUTE;
 				}
-	| SECOND		{
+	| KW_SECOND		{
 				    $$.type=TU_SECOND;
 				}
 ;
@@ -2536,17 +2536,17 @@ olcase:	  olcase lcase
 obcase:	  obcase bcase
 	| bcase
 ;
-lcase:	  WHEN t_exp	{
+lcase:	  KW_WHEN t_exp	{
 			    instruction_t *i;
 			    parsestack_t p;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rxo_whenexpr;
-			    p.type=WHEN;
+			    p.type=KW_WHEN;
 			    p.instr=i;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
-			} THEN t_exp 	{
+			} KW_THEN t_exp 	{
 				    instruction_t *i;
 				    parsestack_t p, *pp;
 
@@ -2556,7 +2556,7 @@ lcase:	  WHEN t_exp	{
 				    pp=(parsestack_t *)
 					   fgw_stackpop(&pstate->parsestack);
 				    pp->instr->skip_to=rxx_setjump(pstate);
-				    p.type=THEN;
+				    p.type=KW_THEN;
 				    p.instr=i;
 				    fgw_stackpush(&pstate->parsestack, (char *) &p);
 				}
@@ -2569,17 +2569,17 @@ lelse:	  			{
 				    i->func=rxo_elseexpr;
 				} elsecl
 ;
-bcase:	  WHEN t_aexp	{
+bcase:	  KW_WHEN t_aexp	{
 			    instruction_t *i;
 			    parsestack_t p;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rxo_whenbool;
-			    p.type=WHEN;
+			    p.type=KW_WHEN;
 			    p.instr=i;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
-			} THEN t_exp 	{
+			} KW_THEN t_exp 	{
 				    instruction_t *i;
 				    parsestack_t p, *pp;
 
@@ -2589,12 +2589,12 @@ bcase:	  WHEN t_aexp	{
 				    pp=(parsestack_t *)
 					    fgw_stackpop(&pstate->parsestack);
 				    pp->instr->skip_to=rxx_setjump(pstate);
-				    p.type=THEN;
+				    p.type=KW_THEN;
 				    p.instr=i;
 				    fgw_stackpush(&pstate->parsestack, (char *) &p);
 				}
 ;
-elsecl:	  ELSE t_exp
+elsecl:	  KW_ELSE t_exp
 	| _empty_		{
 				    instruction_t *i;
 
@@ -2604,15 +2604,15 @@ elsecl:	  ELSE t_exp
 				    rxu_setnull(&i->constant, CINTTYPE);
 				}
 ;
-nullcl:	  NULLVALUE		{
-				    $$.type=NULLVALUE;
+nullcl:	  KW_NULLVALUE		{
+				    $$.type=KW_NULLVALUE;
 				}
-	| NOT NULLVALUE		{
-				    $$.type=~NULLVALUE;
+	| KW_NOT KW_NULLVALUE		{
+				    $$.type=~KW_NULLVALUE;
 				}
 ;
 eqcl:	  '='
-	| EQ
+	| KW_EQ
 ;
 t_elstc:  t_elist	{
 			    $$=rxx_newinstr(pstate);
@@ -2670,7 +2670,7 @@ t_elst1:  t_aexp		{
 					 i->flags|=RT_SAFECOPY;
 				    $$.flags=EF_VARIABLELIST;
 				}
-	| SPLIT t_aexp patcl	{
+	| KW_SPLIT t_aexp patcl	{
 				    instruction_t *ic, *i;
 
 				    ic=rxx_newinstr(pstate);
@@ -2680,15 +2680,15 @@ t_elst1:  t_aexp		{
 				    FAILCHECK
 				    switch ($3.type)
 				    {
-				      case DELIMITED:
+				      case KW_DELIMITED:
 					i->func=rxo_delsplit;
 					ic->constant.count=3;
 					break;
-				      case PATTERN:
+				      case KW_PATTERN:
 					i->func=rxo_patsplit;
 					ic->constant.count=2;
 					break;
-				      case ~DELIMITED:
+				      case ~KW_DELIMITED:
 #ifdef HAVE_REGEX
 					i->func=rxo_regdelsplit;
 					ic->constant.count=2;
@@ -2696,14 +2696,14 @@ t_elst1:  t_aexp		{
 					FAIL(RC_NLNKD)
 #endif
 					break;
-				      case EXTRACTOR:
+				      case KW_EXTRACTOR:
 					i->func=rxo_extsplit;
 					ic->constant.count=3;
 					break;
 				    }
 				    $$.flags=EF_VARIABLELIST;
 				}
-	| t_aexp TO t_aexp	{
+	| t_aexp KW_TO t_aexp	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2712,14 +2712,14 @@ t_elst1:  t_aexp		{
 				    $$.flags=EF_VARIABLELIST;
 				}
 ;
-t_elst2:  FNCL flist		{
+t_elst2:  KW_FNCL flist		{
 				    if ($2->constant.count && $1->tl_parmcount==0)
 					FAIL(RC_WACNT)
 				    if ($1->tl_parmcount>0)
 					$2->constant.val.intvalue=$1->tl_parmcount;
 				    $$=$1;
 				}
-	| FNCV			{
+	| KW_FNCV			{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2735,11 +2735,11 @@ t_elst3:  _empty_		{
 				    $$.flags=EF_FUNCHASH;
 				}
 ;
-incl:	  IN			{
-				    $$.type=IN;
+incl:	  KW_IN			{
+				    $$.type=KW_IN;
 				}
-	| NOT IN		{
-				    $$.type=~IN;
+	| KW_NOT KW_IN		{
+				    $$.type=~KW_IN;
 				}
 ;
 inlist:	  inlist ',' t_aexp 	{
@@ -2748,7 +2748,7 @@ inlist:	  inlist ',' t_aexp 	{
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
-				    p.type=~IN;
+				    p.type=~KW_IN;
 				    p.instr=i;
 				    fgw_stackpush(&pstate->parsestack, (char *) &p);
 				}
@@ -2758,40 +2758,40 @@ inlist:	  inlist ',' t_aexp 	{
 
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
-				    p.type=~IN;
+				    p.type=~KW_IN;
 				    p.instr=i;
 				    fgw_stackpush(&pstate->parsestack, (char *) &p);
 				}
 ;
-betweencl:  BETWEEN		{
-				    $$.type=BETWEEN;
+betweencl:  KW_BETWEEN		{
+				    $$.type=KW_BETWEEN;
 				}
- 	| NOT BETWEEN		{
-				    $$.type=~BETWEEN;
-				}
-;
-mrexcl:	  MATCHES		{
-				    $$.type=MATCHES;
-				}
- 	| NOT MATCHES		{
-				    $$.type=~MATCHES;
+ 	| KW_NOT KW_BETWEEN		{
+				    $$.type=~KW_BETWEEN;
 				}
 ;
-lrexcl:	  LIKE			{
-				    $$.type=LIKE;
+mrexcl:	  KW_MATCHES		{
+				    $$.type=KW_MATCHES;
 				}
- 	| NOT LIKE		{
-				    $$.type=~LIKE;
-				}
-;
-rrexcl:	  REGEXP LIKE		{
-				    $$.type=REGEXP;
-				}
-	| NOT REGEXP LIKE	{
-				    $$.type=~REGEXP;
+ 	| KW_NOT KW_MATCHES		{
+				    $$.type=~KW_MATCHES;
 				}
 ;
-escape:	  ESCAPE t_exp
+lrexcl:	  KW_LIKE			{
+				    $$.type=KW_LIKE;
+				}
+ 	| KW_NOT KW_LIKE		{
+				    $$.type=~KW_LIKE;
+				}
+;
+rrexcl:	  KW_REGEXP KW_LIKE		{
+				    $$.type=KW_REGEXP;
+				}
+	| KW_NOT KW_REGEXP KW_LIKE	{
+				    $$.type=~KW_REGEXP;
+				}
+;
+escape:	  KW_ESCAPE t_exp
 	| _empty_		{
 				    instruction_t *i;
 
@@ -2985,249 +2985,249 @@ static void endstmt_sql()
 */
 static tokenlist_t tokenlist[]=
 {
-    "quit", NULL, QUIT, 0, 0, NULL,
+    "quit", NULL, KW_QUIT, 0, 0, NULL,
 
-    "for", NULL, FOR, 0, 0, NULL,
-    "foreach", NULL, FOREACH, 0, 0, NULL,
-    "while", NULL, WHILE, 0, 0, NULL,
-    "clone", NULL, CLONE, 0, 0, NULL,
-    "parent", NULL, PARENT, 0, 0, NULL,
-    "if", NULL, IF, 0, 0, NULL,
-    "elif", NULL, ELIF, 0, 0, NULL,
-    "else", NULL, ELSE, 0, 0, NULL,
-    "then", NULL, THEN, 0, 0, NULL,
-    "fi", NULL, FI, 0, 0, NULL,
-    "done", NULL, DONE, 0, 0, NULL,
-    "do", NULL, DO, 0, 0, NULL,
-    "continue", NULL, CONTINUE, 0, 0, NULL,
-    "break", NULL, BREAK, 0, 0, NULL,
-    "exit", NULL, EXIT, 0, 0, NULL,
+    "for", NULL, KW_FOR, 0, 0, NULL,
+    "foreach", NULL, KW_FOREACH, 0, 0, NULL,
+    "while", NULL, KW_WHILE, 0, 0, NULL,
+    "clone", NULL, KW_CLONE, 0, 0, NULL,
+    "parent", NULL, KW_PARENT, 0, 0, NULL,
+    "if", NULL, KW_IF, 0, 0, NULL,
+    "elif", NULL, KW_ELIF, 0, 0, NULL,
+    "else", NULL, KW_ELSE, 0, 0, NULL,
+    "then", NULL, KW_THEN, 0, 0, NULL,
+    "fi", NULL, KW_FI, 0, 0, NULL,
+    "done", NULL, KW_DONE, 0, 0, NULL,
+    "do", NULL, KW_DO, 0, 0, NULL,
+    "continue", NULL, KW_CONTINUE, 0, 0, NULL,
+    "break", NULL, KW_BREAK, 0, 0, NULL,
+    "exit", NULL, KW_EXIT, 0, 0, NULL,
 
-    "display", NULL, DISPLAY, 0, 0, NULL,
-    "let", NULL, LET, 0, 0, NULL,
-    "dispose", NULL, DISPOSE, 0, 0, NULL,
-    "invoke", NULL, INVOKE, 0, 0, NULL,
-    "store", NULL, STORE, 0, 0, NULL,
+    "display", NULL, KW_DISPLAY, 0, 0, NULL,
+    "let", NULL, KW_LET, 0, 0, NULL,
+    "dispose", NULL, KW_DISPOSE, 0, 0, NULL,
+    "invoke", NULL, KW_INVOKE, 0, 0, NULL,
+    "store", NULL, KW_STORE, 0, 0, NULL,
 
-    "pipe", NULL, PIPE, 0, 0, NULL,
-    "append", NULL, APPEND, 0, 0, NULL,
-    "output", NULL, OUTPUT, 0, 0, NULL,
-    "write", NULL, WRITE, 0, 0, NULL,
-    "read", NULL, READ, 0, 0, NULL,
-    "input", NULL, INPUT, 0, 0, NULL,
-    "reject", NULL, REJECT, 0, 0, NULL,
-    "blocksize", NULL, BLOCKSIZE, 0, 0, NULL,
+    "pipe", NULL, KW_PIPE, 0, 0, NULL,
+    "append", NULL, KW_APPEND, 0, 0, NULL,
+    "output", NULL, KW_OUTPUT, 0, 0, NULL,
+    "write", NULL, KW_WRITE, 0, 0, NULL,
+    "read", NULL, KW_READ, 0, 0, NULL,
+    "input", NULL, KW_INPUT, 0, 0, NULL,
+    "reject", NULL, KW_REJECT, 0, 0, NULL,
+    "blocksize", NULL, KW_BLOCKSIZE, 0, 0, NULL,
 
-    "whenever", NULL, WHENEVER, 0, 0, NULL,
-    "load", NULL, LOAD, 0, 0, NULL,
-    "unload", NULL, UNLOAD, 0, 0, NULL,
-    "select", NULL, SELECT, 0, 0, NULL,
+    "whenever", NULL, KW_WHENEVER, 0, 0, NULL,
+    "load", NULL, KW_LOAD, 0, 0, NULL,
+    "unload", NULL, KW_UNLOAD, 0, 0, NULL,
+    "select", NULL, KW_SELECT, 0, 0, NULL,
 
     /* this is a bit naughty - but we can use upserts
        where inserts are used, and the grammar doesn't
        even need to know about it...
      */
-    "upsert", NULL, INSERT, 0, 0, NULL,
-    "insert", NULL, INSERT, 0, 0, NULL,
-    "delete", NULL, DELETE, 0, 0, NULL,
-    "update", NULL, UPDATE, 0, 0, NULL,
-    "execute", NULL, EXECUTE, 0, 0, NULL,
-    "call", NULL, CALL, 0, 0, NULL,
-    "create", NULL, CREATE, 0, 0, NULL,
-    "end", NULL, END, 0, 0, NULL,
-    "prepare", NULL, PREPARE, 0, 0, NULL,
-    "free", NULL, FREE, 0, 0, NULL,
+    "upsert", NULL, KW_INSERT, 0, 0, NULL,
+    "insert", NULL, KW_INSERT, 0, 0, NULL,
+    "delete", NULL, KW_DELETE, 0, 0, NULL,
+    "update", NULL, KW_UPDATE, 0, 0, NULL,
+    "execute", NULL, KW_EXECUTE, 0, 0, NULL,
+    "call", NULL, KW_CALL, 0, 0, NULL,
+    "create", NULL, KW_CREATE, 0, 0, NULL,
+    "end", NULL, KW_END, 0, 0, NULL,
+    "prepare", NULL, KW_PREPARE, 0, 0, NULL,
+    "free", NULL, KW_FREE, 0, 0, NULL,
 
-    "connect", NULL, CONNECT, 0, 0, NULL,
-    "disconnect", NULL, DISCONNECT, 0, 0, NULL,
-    "set", NULL, S_SET, 0, 0, NULL,
-    "connection", NULL, CONNECTION, 0, 0, NULL,
+    "connect", NULL, KW_CONNECT, 0, 0, NULL,
+    "disconnect", NULL, KW_DISCONNECT, 0, 0, NULL,
+    "set", NULL, KW_S_SET, 0, 0, NULL,
+    "connection", NULL, KW_CONNECTION, 0, 0, NULL,
 
-    "begin", NULL, BEGIN, 0, 0, NULL,
-    "immediate", NULL, IMMEDIATE, 0, 0, NULL,
-    "compound", NULL, COMPOUND, 0, 0, NULL,
+    "begin", NULL, KW_BEGIN, 0, 0, NULL,
+    "immediate", NULL, KW_IMMEDIATE, 0, 0, NULL,
+    "compound", NULL, KW_COMPOUND, 0, 0, NULL,
 
-    "error", NULL, ERROR, 0, 0, NULL,
-    "log", NULL, LOG, 0, 0, NULL,
-    "stop", NULL, STOP, 0, 0, NULL,
-    "procedure", NULL, PROCEDURE, 0, 0, NULL,
-    "function", NULL, FUNCTION, 0, 0, NULL,
-    "cursor", NULL, CURSOR, 0, 0, NULL,
-    "with", NULL, WITH, 0, 0, NULL,
-    "hold", NULL, HOLD, 0, 0, NULL,
-    "as", NULL, AS, 0, 0, NULL,
-    "source", NULL, SOURCE, 0, 0, NULL,
-    "default", NULL, DEFAULT, 0, 0, NULL,
+    "error", NULL, KW_ERROR, 0, 0, NULL,
+    "log", NULL, KW_LOG, 0, 0, NULL,
+    "stop", NULL, KW_STOP, 0, 0, NULL,
+    "procedure", NULL, KW_PROCEDURE, 0, 0, NULL,
+    "function", NULL, KW_FUNCTION, 0, 0, NULL,
+    "cursor", NULL, KW_CURSOR, 0, 0, NULL,
+    "with", NULL, KW_WITH, 0, 0, NULL,
+    "hold", NULL, KW_HOLD, 0, 0, NULL,
+    "as", NULL, KW_AS, 0, 0, NULL,
+    "source", NULL, KW_SOURCE, 0, 0, NULL,
+    "default", NULL, KW_DEFAULT, 0, 0, NULL,
 
-    "plain", NULL, PLAIN, 0, 0, NULL,
-    "html", NULL, HTML, 0, 0, NULL,
-    "width", NULL, WIDTH, 0, 0, NULL,
+    "plain", NULL, KW_PLAIN, 0, 0, NULL,
+    "html", NULL, KW_HTML, 0, 0, NULL,
+    "width", NULL, KW_WIDTH, 0, 0, NULL,
 
-    "returning", NULL, RETURNING, 0, 0, NULL,
+    "returning", NULL, KW_RETURNING, 0, 0, NULL,
 
-    "in", NULL, IN, 0, 0, NULL,
-    "aggregate", NULL, AGGREGATE, 0, 0, NULL,
-    "autocommit", NULL, AUTOCOMMIT, 0, 0, NULL,
-    "into", NULL, INTO, 0, 0, NULL,
-    "using", NULL, USING, 0, 0, NULL,
-    "format", NULL, FORMAT, 0, 0, NULL,
-    "brief", NULL, BRIEF, 0, 0, NULL,
-    "vertical", NULL, VERTICAL, 0, 0, NULL,
-    "full", NULL, FULL, 0, 0, NULL,
-    "delimited", NULL, DELIMITED, 0, 0, NULL,
-    "regexp", NULL, REGEXP, 0, 0, NULL,
-    "headers", NULL, HEADERS, 0, 0, NULL,
-    "repeat", NULL, REPEAT, 0, 0, NULL,
-    "pattern", NULL, PATTERN, 0, 0, NULL,
-    "extractor", NULL, EXTRACTOR, 0, 0, NULL,
-    "from", NULL, FROM, 0, 0, NULL,
-    "to", NULL, TO, 0, 0, NULL,
-    "by", NULL, BY, 0, 0, NULL,
-    "delimiter", NULL, DELIMITER, 0, 0, NULL,
+    "in", NULL, KW_IN, 0, 0, NULL,
+    "aggregate", NULL, KW_AGGREGATE, 0, 0, NULL,
+    "autocommit", NULL, KW_AUTOCOMMIT, 0, 0, NULL,
+    "into", NULL, KW_INTO, 0, 0, NULL,
+    "using", NULL, KW_USING, 0, 0, NULL,
+    "format", NULL, KW_FORMAT, 0, 0, NULL,
+    "brief", NULL, KW_BRIEF, 0, 0, NULL,
+    "vertical", NULL, KW_VERTICAL, 0, 0, NULL,
+    "full", NULL, KW_FULL, 0, 0, NULL,
+    "delimited", NULL, KW_DELIMITED, 0, 0, NULL,
+    "regexp", NULL, KW_REGEXP, 0, 0, NULL,
+    "headers", NULL, KW_HEADERS, 0, 0, NULL,
+    "repeat", NULL, KW_REPEAT, 0, 0, NULL,
+    "pattern", NULL, KW_PATTERN, 0, 0, NULL,
+    "extractor", NULL, KW_EXTRACTOR, 0, 0, NULL,
+    "from", NULL, KW_FROM, 0, 0, NULL,
+    "to", NULL, KW_TO, 0, 0, NULL,
+    "by", NULL, KW_BY, 0, 0, NULL,
+    "delimiter", NULL, KW_DELIMITER, 0, 0, NULL,
 
-    "temp", NULL, TEMP, 0, 0, NULL,
-    "scratch", NULL, SCRATCH, 0, 0, NULL,
-    "external", NULL, EXTERNAL, 0, 0, NULL,
+    "temp", NULL, KW_TEMP, 0, 0, NULL,
+    "scratch", NULL, KW_SCRATCH, 0, 0, NULL,
+    "external", NULL, KW_EXTERNAL, 0, 0, NULL,
 
-    "cast", NULL, KWCAST, 0, 0, NULL,
-    "integer", NULL, TYPEINT, 0, 0, NULL,
-    "int", NULL, TYPEINT, 0, 0, NULL,
-    "float", NULL, TYPEFLOAT, 0, 0, NULL,
-    "decimal", NULL, TYPEDEC, 0, 0, NULL,
-    "dec", NULL, TYPEDEC, 0, 0, NULL,
-    "money", NULL, TYPEMONEY, 0, 0, NULL,
-    "string", NULL, TYPESTRING, 0, 0, NULL,
-    "byte", NULL, TYPEBYTE, 0, 0, NULL,
+    "cast", NULL, KW_KWCAST, 0, 0, NULL,
+    "integer", NULL, KW_TYPEINT, 0, 0, NULL,
+    "int", NULL, KW_TYPEINT, 0, 0, NULL,
+    "float", NULL, KW_TYPEFLOAT, 0, 0, NULL,
+    "decimal", NULL, KW_TYPEDEC, 0, 0, NULL,
+    "dec", NULL, KW_TYPEDEC, 0, 0, NULL,
+    "money", NULL, KW_TYPEMONEY, 0, 0, NULL,
+    "string", NULL, KW_TYPESTRING, 0, 0, NULL,
+    "byte", NULL, KW_TYPEBYTE, 0, 0, NULL,
 
-    "split", NULL, SPLIT, 0, 0, NULL,
+    "split", NULL, KW_SPLIT, 0, 0, NULL,
 
-    "and", NULL, AND, 0, 0, NULL,
-    "or", NULL, OR, 0, 0, NULL,
-    "not", NULL, NOT, 0, 0, NULL,
-    "is", NULL, IS, 0, 0, NULL,
-    "case", NULL, CASE, 0, 0, NULL,
-    "when", NULL, WHEN, 0, 0, NULL,
-    "then", NULL, THEN, 0, 0, NULL,
-    "null", NULL, NULLVALUE, 0, 0, NULL,
-    "between", NULL, BETWEEN, 0, 0, NULL,
-    "matches", NULL, MATCHES, 0, 0, NULL,
-    "like", NULL, LIKE, 0, 0, NULL,
-    "escape", NULL, ESCAPE, 0, 0, NULL,
-    "units", NULL, UNITS, 0, 0, NULL,
-    "hour", NULL, HOUR, 0, 0, NULL,
-    "minute", NULL, MINUTE, 0, 0, NULL,
-    "second", NULL, SECOND, 0, 0, NULL,
-    "fraction", NULL, FRACTION, 0, 0, NULL,
+    "and", NULL, KW_AND, 0, 0, NULL,
+    "or", NULL, KW_OR, 0, 0, NULL,
+    "not", NULL, KW_NOT, 0, 0, NULL,
+    "is", NULL, KW_IS, 0, 0, NULL,
+    "case", NULL, KW_CASE, 0, 0, NULL,
+    "when", NULL, KW_WHEN, 0, 0, NULL,
+    "then", NULL, KW_THEN, 0, 0, NULL,
+    "null", NULL, KW_NULLVALUE, 0, 0, NULL,
+    "between", NULL, KW_BETWEEN, 0, 0, NULL,
+    "matches", NULL, KW_MATCHES, 0, 0, NULL,
+    "like", NULL, KW_LIKE, 0, 0, NULL,
+    "escape", NULL, KW_ESCAPE, 0, 0, NULL,
+    "units", NULL, KW_UNITS, 0, 0, NULL,
+    "hour", NULL, KW_HOUR, 0, 0, NULL,
+    "minute", NULL, KW_MINUTE, 0, 0, NULL,
+    "second", NULL, KW_SECOND, 0, 0, NULL,
+    "fraction", NULL, KW_FRACTION, 0, 0, NULL,
 
-    "column", NULL, COLUMN, 0, 0, NULL,
-    "columns", rxf_columns, FNCV, 0, 0, NULL,
-    "count", NULL, COUNT, 0, 0, NULL,
+    "column", NULL, KW_COLUMN, 0, 0, NULL,
+    "columns", rxf_columns, KW_FNCV, 0, 0, NULL,
+    "count", NULL, KW_COUNT, 0, 0, NULL,
 
-    "displaylabels", rxf_displaylabels, FNCV, 0, 0, NULL,
-    "displayformat", rxf_displayformat, FNCT, 0, -1, NULL,
+    "displaylabels", rxf_displaylabels, KW_FNCV, 0, 0, NULL,
+    "displayformat", rxf_displayformat, KW_FNCT, 0, -1, NULL,
 
-    "filetotext", rxf_filetotext, FNCT, 0, 1, NULL,
-    "filetoblob", rxf_filetoblob, FNCT, 0, 1, NULL,
+    "filetotext", rxf_filetotext, KW_FNCT, 0, 1, NULL,
+    "filetoblob", rxf_filetoblob, KW_FNCT, 0, 1, NULL,
 
-    "ascii", rxf_ascii, FNCT, 0, 1, NULL,
-    "clipped", rxf_clipped, PFIXFNCT, 0, 1, NULL,
-    "spaces", rxf_spaces, PFIXFNCT, 0, 1, NULL,
-    "picture", NULL, PICTURE, 0, 0, NULL,
+    "ascii", rxf_ascii, KW_FNCT, 0, 1, NULL,
+    "clipped", rxf_clipped, KW_PFIXFNCT, 0, 1, NULL,
+    "spaces", rxf_spaces, KW_PFIXFNCT, 0, 1, NULL,
+    "picture", NULL, KW_PICTURE, 0, 0, NULL,
 
-    "sleep", rxf_sleep, FNCS, 0, 1, NULL,
-    "system", rxf_run, FNCS, 0, 1, NULL,
-    "run", rxf_run, FNCS, 0, 1, NULL,
-    "spawn", rxf_spawn, FNCS, 0, 1, NULL,
-    "exec", rxf_exec, FNCS, 0, 1, NULL,
-    "waitpid", rxf_waitpid, FNCS, 0, 1, NULL,
+    "sleep", rxf_sleep, KW_FNCS, 0, 1, NULL,
+    "system", rxf_run, KW_FNCS, 0, 1, NULL,
+    "run", rxf_run, KW_FNCS, 0, 1, NULL,
+    "spawn", rxf_spawn, KW_FNCS, 0, 1, NULL,
+    "exec", rxf_exec, KW_FNCS, 0, 1, NULL,
+    "waitpid", rxf_waitpid, KW_FNCS, 0, 1, NULL,
 /*    "wait", rxf_wait, FNCS, 0, 0, NULL, */
-    "wait", NULL, WAIT, 0, 0, NULL,
-    "fork", rxf_fork, FNCT, 0, 0, NULL,
-    "fopen", rxf_fopen, FNCT, 0, 2, NULL,
-    "popen", rxf_popen, FNCT, 0, 2, NULL,
-    "sclose", rxf_sclose, FNCT, 0, 1, NULL,
-    "getenv", rxf_getenv, FNCT, 0, 1, NULL,
-    "eval", rxf_eval, FNCT, 0, 1, NULL,
+    "wait", NULL, KW_WAIT, 0, 0, NULL,
+    "fork", rxf_fork, KW_FNCT, 0, 0, NULL,
+    "fopen", rxf_fopen, KW_FNCT, 0, 2, NULL,
+    "popen", rxf_popen, KW_FNCT, 0, 2, NULL,
+    "sclose", rxf_sclose, KW_FNCT, 0, 1, NULL,
+    "getenv", rxf_getenv, KW_FNCT, 0, 1, NULL,
+    "eval", rxf_eval, KW_FNCT, 0, 1, NULL,
 
-    "index", rxf_index, FNCT, 0, 2, NULL,
-    "match", rxf_match, FNCT, 0, 2, NULL,
-    "pad", rxf_pad, FNCT, 0, 2, NULL,
-    "random", rxf_random, FNCT, 0, -1, NULL,
+    "index", rxf_index, KW_FNCT, 0, 2, NULL,
+    "match", rxf_match, KW_FNCT, 0, 2, NULL,
+    "pad", rxf_pad, KW_FNCT, 0, 2, NULL,
+    "random", rxf_random, KW_FNCT, 0, -1, NULL,
 
-    "current", rxf_current, FNDN, 0, 0, NULL,
-    "today", rxf_today, FNCT, 0, 0, NULL,
-    "user", NULL, USER, 0, 0, NULL,		/* damn connect statement */
+    "current", rxf_current, KW_FNDN, 0, 0, NULL,
+    "today", rxf_today, KW_FNCT, 0, 0, NULL,
+    "user", NULL, KW_USER, 0, 0, NULL,		/* damn connect statement */
 /*    "user", rxf_user, FCNT, 0, 0, NULL, */
 
 /* dbservername */
 /* sitename */
 
-    "decode", rxf_decode, FNCT, 0, -1, NULL,
-    "nvl", rxf_nvl, FNCT, 0, 2, NULL,
+    "decode", rxf_decode, KW_FNCT, 0, -1, NULL,
+    "nvl", rxf_nvl, KW_FNCT, 0, 2, NULL,
 
-    "abs", rxf_abs, FNCT, 0, 1, NULL,
-    "mod", rxf_mod, FNCT, 0, 2, NULL,
-    "pow", rxf_pow, FNCT, 0, 2, NULL,
-    "root", rxf_root, FNCT, 0, 2, NULL,
-    "round", rxf_round, FNCT, 0, -1, NULL,
-    "sqrt", rxf_sqrt, FNCT, 0, 1, NULL,
-    "trunc", rxf_trunc, FNCT, 0, -1, NULL,
+    "abs", rxf_abs, KW_FNCT, 0, 1, NULL,
+    "mod", rxf_mod, KW_FNCT, 0, 2, NULL,
+    "pow", rxf_pow, KW_FNCT, 0, 2, NULL,
+    "root", rxf_root, KW_FNCT, 0, 2, NULL,
+    "round", rxf_round, KW_FNCT, 0, -1, NULL,
+    "sqrt", rxf_sqrt, KW_FNCT, 0, 1, NULL,
+    "trunc", rxf_trunc, KW_FNCT, 0, -1, NULL,
 
-    "dbinfo", rxf_dbinfo, FNCT, 0, 1, NULL,
-    "sqlcode", rxf_sqlcode, FNCT, 0, 0, NULL,
-    "sqlerrd1", rxf_sqlerrd1, FNCT, 0, 0, NULL,
-    "sqlerrd2", rxf_sqlerrd2, FNCT, 0, 0, NULL,
-    "errno", rxf_errno, FNCT, 0, 0, NULL,
+    "dbinfo", rxf_dbinfo, KW_FNCT, 0, 1, NULL,
+    "sqlcode", rxf_sqlcode, KW_FNCT, 0, 0, NULL,
+    "sqlerrd1", rxf_sqlerrd1, KW_FNCT, 0, 0, NULL,
+    "sqlerrd2", rxf_sqlerrd2, KW_FNCT, 0, 0, NULL,
+    "errno", rxf_errno, KW_FNCT, 0, 0, NULL,
 
-    "exp", rxf_exp, FNCT, 0, 1, NULL,
-    "log10", rxf_log10, FNCT, 0, 1, NULL,
-    "logn", rxf_logn, FNCT, 0, 1, NULL,
-    "hex", rxf_hex, FNCT, 0, 1, NULL,
+    "exp", rxf_exp, KW_FNCT, 0, 1, NULL,
+    "log10", rxf_log10, KW_FNCT, 0, 1, NULL,
+    "logn", rxf_logn, KW_FNCT, 0, 1, NULL,
+    "hex", rxf_hex, KW_FNCT, 0, 1, NULL,
 
-    "char_length", rxf_charlength, FNCT, 0, 1, NULL,
-    "character_length", rxf_charlength, FNCT, 0, 1, NULL,
-    "length", rxf_length, FNCT, 0, 1, NULL,
+    "char_length", rxf_charlength, KW_FNCT, 0, 1, NULL,
+    "character_length", rxf_charlength, KW_FNCT, 0, 1, NULL,
+    "length", rxf_length, KW_FNCT, 0, 1, NULL,
 /* octet_length e */
 
 #ifdef HAS_DTFMT
-    "timestamp", rxf_datetime, FNDP, TYPEDTIME, -1, NULL,
-    "datetime", rxf_datetime, FNDP, TYPEDTIME, -1, NULL,
-    "duration", rxf_interval, FNDP, TYPEINTVL, -1, NULL,
-    "interval", rxf_interval, FNDP, TYPEINTVL, -1, NULL,
+    "timestamp", rxf_datetime, KW_FNDP, KW_TYPEDTIME, -1, NULL,
+    "datetime", rxf_datetime, KW_FNDP, KW_TYPEDTIME, -1, NULL,
+    "duration", rxf_interval, KW_FNDP, KW_TYPEINTVL, -1, NULL,
+    "interval", rxf_interval, KW_FNDP, KW_TYPEINTVL, -1, NULL,
 #else
-    "timestamp", rxf_datetime, FNDP, TYPEDTIME, 1, NULL,
-    "datetime", rxf_datetime, FNDP, TYPEDTIME, 1, NULL,
-    "duration", rxf_interval, FNDP, TYPEINTVL, 1, NULL,
-    "interval", rxf_interval, FNDP, TYPEINTVL, 1, NULL,
+    "timestamp", rxf_datetime, KW_FNDP, KW_TYPEDTIME, 1, NULL,
+    "datetime", rxf_datetime, KW_FNDP, KW_TYPEDTIME, 1, NULL,
+    "duration", rxf_interval, KW_FNDP, KW_TYPEINTVL, 1, NULL,
+    "interval", rxf_interval, KW_FNDP, KW_TYPEINTVL, 1, NULL,
 #endif
-    "date", rxf_date, FNCT, TYPEDATE, -1, NULL,
-    "day", rxf_day, FNCT, DAY, 1, NULL,
-    "month", rxf_month, FNCT, MONTH, 1, NULL,
-    "year", rxf_year, FNCT, YEAR, 1, NULL,
-    "weekday", rxf_weekday, FNCT, 0, 1, NULL,
-    "mdy", rxf_mdy, FNCT, 0, 3, NULL,
+    "date", rxf_date, KW_FNCT, KW_TYPEDATE, -1, NULL,
+    "day", rxf_day, KW_FNCT, KW_DAY, 1, NULL,
+    "month", rxf_month, KW_FNCT, KW_MONTH, 1, NULL,
+    "year", rxf_year, KW_FNCT, KW_YEAR, 1, NULL,
+    "weekday", rxf_weekday, KW_FNCT, 0, 1, NULL,
+    "mdy", rxf_mdy, KW_FNCT, 0, 3, NULL,
 /* extend e / f to l */
 /* to_char e /fmt */
 /* to_date e /fmt */
 
-    "cos", rxf_cos, FNCT, 0, 1, NULL,
-    "sin", rxf_sin, FNCT, 0, 1, NULL,
-    "tan", rxf_tan, FNCT, 0, 1, NULL,
-    "acos", rxf_acos, FNCT, 0, 1, NULL,
-    "asin", rxf_asin, FNCT, 0, 1, NULL,
-    "atan", rxf_atan, FNCT, 0, 1, NULL,
-    "atan2", rxf_atan2, FNCT, 0, 2, NULL,
+    "cos", rxf_cos, KW_FNCT, 0, 1, NULL,
+    "sin", rxf_sin, KW_FNCT, 0, 1, NULL,
+    "tan", rxf_tan, KW_FNCT, 0, 1, NULL,
+    "acos", rxf_acos, KW_FNCT, 0, 1, NULL,
+    "asin", rxf_asin, KW_FNCT, 0, 1, NULL,
+    "atan", rxf_atan, KW_FNCT, 0, 1, NULL,
+    "atan2", rxf_atan2, KW_FNCT, 0, 2, NULL,
 
 /* trim leading/trailing/both e from e */
 /* substring e from start for length */
-    "substr", rxf_substr, FNCT, 0, 3, NULL,
-    "replace", rxf_replace, FNCT, 0, -1, NULL,
-    "lpad", rxf_lpad, FNCT, 0, -1, NULL,
-    "rpad", rxf_rpad, FNCT, 0, -1, NULL,
+    "substr", rxf_substr, KW_FNCT, 0, 3, NULL,
+    "replace", rxf_replace, KW_FNCT, 0, -1, NULL,
+    "lpad", rxf_lpad, KW_FNCT, 0, -1, NULL,
+    "rpad", rxf_rpad, KW_FNCT, 0, -1, NULL,
 
-    "lower", rxf_lower, FNCT, 0, 1, NULL,
-    "upper", rxf_upper, FNCT, 0, 1, NULL,
-    "initcap", rxf_initcap, FNCT, 0, 1, NULL
+    "lower", rxf_lower, KW_FNCT, 0, 1, NULL,
+    "upper", rxf_upper, KW_FNCT, 0, 1, NULL,
+    "initcap", rxf_initcap, KW_FNCT, 0, 1, NULL
 };
 
 #define ERRCONTEXTLEN	10
@@ -3387,10 +3387,10 @@ static void draintokens_sql()
     for (;;)
 	switch (scanner_sql())
 	{
-	  case VAR:
+	  case KW_VAR:
 	    fgw_tssfree(&pstate->lexhead, yylval.var);
 	    break;
-	  case CNST:
+	  case KW_CNST:
 	    if (yylval.stack.type==CSTRINGTYPE)
 		fgw_tssfree(&pstate->lexhead, yylval.stack.val.string);
 	    break;
@@ -3608,14 +3608,14 @@ static int scanner_sql()
 		yylval.stack.type=CINTTYPE;
 		if ((yylval.stack.val.intvalue=getdigits_sql(16))<0)
 		    return 0;
-		return CNST;
+		return KW_CNST;
 	    }
 	    else if (c1>'0' && c1<'8')
 	    {
 		yylval.stack.type=CINTTYPE;
 		if ((yylval.stack.val.intvalue=getdigits_sql(8))<0)
 		    return 0;
-		return CNST;
+		return KW_CNST;
 	    }
 	}
 /*
@@ -3644,7 +3644,7 @@ static int scanner_sql()
 		yylval.stack.type=CINTTYPE;
 		yylval.stack.val.intvalue=tmp;
 	    }
-	    return CNST;
+	    return KW_CNST;
 	}
 /*
 ** variable, function or keyword
@@ -3682,7 +3682,7 @@ static int scanner_sql()
 		    }
 		}
 	    }
-	    return VAR;
+	    return KW_VAR;
 	}
 /*
 ** delimited identifiers
@@ -3692,7 +3692,7 @@ static int scanner_sql()
 	    yylval.var=getstring_sql(&(pstate->lexhead));
 	    pstate->toklen=pstate->ibufp-pstate->tokstart;
 	    if (yylval.var)
-		return VAR;
+		return KW_VAR;
 	    else
 		return TOK_ERROR;
 	}
@@ -3705,7 +3705,7 @@ static int scanner_sql()
 	    yylval.stack.val.string=getstring_sql(&(pstate->lexhead));
 	    pstate->toklen=pstate->ibufp-pstate->tokstart;
 	    if (yylval.stack.val.string)
-		return CNST;
+		return KW_CNST;
 	    else
 		return TOK_ERROR;
 	}
@@ -3718,10 +3718,10 @@ static int scanner_sql()
 	{
 	    pstate->ibufp++;
 	    pstate->toklen=2;
-	    return NEQ;
+	    return KW_NEQ;
 	}
-	else if ((r=GEQ, c=='>') || (r=LEQ, c=='<') ||
-		 (r=EQ, c=='=') || (r=NEQ, c=='!'))
+	else if ((r=KW_GEQ, c=='>') || (r=KW_LEQ, c=='<') ||
+		 (r=KW_EQ, c=='=') || (r=KW_NEQ, c=='!'))
 	{
 	    if (c1=='=')
 	    {
@@ -3734,13 +3734,13 @@ static int scanner_sql()
 	{
 	    pstate->ibufp++;
 	    pstate->toklen=2;
-	    return DPIPE;
+	    return KW_DPIPE;
 	}
 	else if (c==':' && c1==':')
 	{
 	    pstate->ibufp++;
 	    pstate->toklen=2;
-	    return OPCAST;
+	    return KW_OPCAST;
 	}
 /*
 ** comments
@@ -3841,13 +3841,13 @@ static int yylex()
     {
 	pstate->parseroptions&=~EXPRHACK;
 	if (pstate->parseroptions & EXPRONLY)
-	    return XPRTOK;
+	    return KW_XPRTOK;
 	if (pstate->parseroptions & EXPRLIST)
-	    return LSTTOK;
+	    return KW_LSTTOK;
 	else if (pstate->parseroptions & VARONLY)
-	    return VARTOK;
+	    return KW_VARTOK;
 	else
-	    return VASTOK;
+	    return KW_VASTOK;
     }
     else if (pstate->parseroptions & (DMLHACK | SELECTHACK | SQLHACK))
     {
@@ -3861,7 +3861,7 @@ static int yylex()
 ** we do it here to avoid allocating needlessly memory
 ** FIXME: we could get scanner_sql to avoid allocating memory in the first place
 */
-	      case VAR:
+	      case KW_VAR:
 /*
 ** we try to capture the VALUES clause of an INSERT statement for the benefit
 ** of the redirection clause
@@ -3871,7 +3871,7 @@ static int yylex()
 		    pstate->parseroptions&=~VALUESHACK;
 		fgw_tssfree(&pstate->lexhead, yylval.var);
 		break;
-	      case CNST:
+	      case KW_CNST:
 		if (yylval.stack.type==CSTRINGTYPE)
 		    fgw_tssfree(&pstate->lexhead, yylval.stack.val.string);
 		break;
@@ -3881,41 +3881,41 @@ static int yylex()
 		if (pstate->ssp && pstate->ssp->stmt)
 		    pstate->ssp->stmt->phcount++;
 		break;
-	      case INTO:
+	      case KW_INTO:
 		if (!(pstate->parseroptions & SELECTHACK))
 		    break;
 		swlval=yylval;
 		t=scanner_sql();
-		if (t==VAR)
+		if (t==KW_VAR)
 		{
 		    pstate->parseroptions&=~(DMLHACK | SELECTHACK);
 		    pstate->prevtoken=t;
 		    *((YYSTYPE *) pstate->prevlval)=yylval;
 		    yylval=swlval;
-		    return INTO;
+		    return KW_INTO;
 		}
-		if (t==CNST && yylval.stack.type==CSTRINGTYPE)
+		if (t==KW_CNST && yylval.stack.type==CSTRINGTYPE)
 		    fgw_tssfree(&pstate->lexhead, yylval.stack.val.string);
 		break;
-	      case INSERT:
-	      case EXECUTE:
-	      case CALL:
+	      case KW_INSERT:
+	      case KW_EXECUTE:
+	      case KW_CALL:
 		if (!(pstate->parseroptions & SELECTHACK))
 		    break;
 		pstate->parseroptions=(pstate->parseroptions | STMTHACK) &
 			~SELECTHACK;
 		goto redirhack;
-	      case DO:
+	      case KW_DO:
 		if (!(pstate->parseroptions & FOREACHHACK))
 		    break;
-	      case AGGREGATE:
-	      case FORMAT:
+	      case KW_AGGREGATE:
+	      case KW_FORMAT:
 		if (!(pstate->parseroptions & SELECTHACK))
 		    break;
 
 		/* if not using the using clause in dml, remove SQLHACK for USING */
-	      case USING:
-	      case CONNECTION:
+	      case KW_USING:
+	      case KW_CONNECTION:
 		pstate->parseroptions&=~(DMLHACK | SELECTHACK | SQLHACK);
 		return t;
 	      case ';':
@@ -3925,7 +3925,7 @@ static int yylex()
 		if (pstate->parseroptions & LASTHACK)
 		{
 		    pstate->prevtoken=t;
-		    t=LASTOK;
+		    t=KW_LASTOK;
 		}
 #ifdef PUREPARSER
 		pstate->phase1.next_stmt_start=pstate->ibufp;
@@ -3948,11 +3948,11 @@ redirhack:
 /*
 ** differentiate between EXECUTE FUNCTION/PROCEDURE & EXECUTE
 */
-	  case EXECUTE:
+	  case KW_EXECUTE:
 	    pstate->prevtoken=scanner_sql();
-	    if (pstate->prevtoken==FUNCTION || pstate->prevtoken==PROCEDURE)
+	    if (pstate->prevtoken==KW_FUNCTION || pstate->prevtoken==KW_PROCEDURE)
 	    {
-		pstate->prevtoken=SQLTOK;
+		pstate->prevtoken=KW_SQLTOK;
 		pstate->parseroptions|=SELECTHACK;
 	    }
 	    else
@@ -3967,40 +3967,40 @@ redirhack:
 	swlval=yylval;
 	switch (t)
 	{
-	  case VAR:
-	    t=SQLTOK;
+	  case KW_VAR:
+	    t=KW_SQLTOK;
 	    break;
 /*
 ** avoid one R/R conflict between create proc and create something else
 ** VAR or CNST removed from tss at stmt end
 */
-	  case CREATE:
+	  case KW_CREATE:
 	    pstate->prevtoken=scanner_sql();
-	    if (pstate->prevtoken!=FUNCTION && pstate->prevtoken!=PROCEDURE)
+	    if (pstate->prevtoken!=KW_FUNCTION && pstate->prevtoken!=KW_PROCEDURE)
 	    {
-		t=SQLTOK;
+		t=KW_SQLTOK;
 		pstate->prevtoken=-1;
 	    }
 	    break;
 /*
 ** same for set connection & set something else
 */
-	  case S_SET:
+	  case KW_S_SET:
 	    pstate->prevtoken=scanner_sql();
-	    if (pstate->prevtoken!=CONNECTION)
+	    if (pstate->prevtoken!=KW_CONNECTION)
 	    {
-		t=SQLTOK;
+		t=KW_SQLTOK;
 		pstate->prevtoken=-1;
 	    }
 	    break;
 /*
 ** same for begin immediate/compound & begin work
 */
-	  case BEGIN:
+	  case KW_BEGIN:
 	    pstate->prevtoken=scanner_sql();
-	    if (pstate->prevtoken!=IMMEDIATE && pstate->prevtoken!=COMPOUND)
+	    if (pstate->prevtoken!=KW_IMMEDIATE && pstate->prevtoken!=KW_COMPOUND)
 	    {
-		t=SQLTOK;
+		t=KW_SQLTOK;
 		pstate->prevtoken=-1;
 	    }
 	    break;
@@ -4009,20 +4009,20 @@ redirhack:
 ** END PROCEDURE & FUNCTION vs END IF & FOR & FOREACH & WHILE (keeps grammar
 ** simpler)
 */
-	  case END:
+	  case KW_END:
 	    switch (pstate->prevtoken=scanner_sql())
 	    {
-	      case IMMEDIATE:
-	      case COMPOUND:
-		t=S_END;
+	      case KW_IMMEDIATE:
+	      case KW_COMPOUND:
+		t=KW_S_END;
 		break;
-	      case IF:
-	      case FOR:
-	      case FOREACH:
-	      case WHILE:
-	      case CLONE:
-	      case WAIT:
-		t=C_END;
+	      case KW_IF:
+	      case KW_FOR:
+	      case KW_FOREACH:
+	      case KW_WHILE:
+	      case KW_CLONE:
+	      case KW_WAIT:
+		t=KW_C_END;
 		break;
 	    }
 	    break;
@@ -4032,26 +4032,26 @@ redirhack:
     }
     switch (t)
     {
-      case INSERT:
+      case KW_INSERT:
 	pstate->parseroptions|=VALUESHACK;
-      case DELETE:
-      case UPDATE:
+      case KW_DELETE:
+      case KW_UPDATE:
 	pstate->parseroptions|=DMLHACK;
 	break;
-      case SELECT:
-      case CALL:
+      case KW_SELECT:
+      case KW_CALL:
 	pstate->parseroptions|=SELECTHACK;
 	break;
-      case SQLTOK:
+      case KW_SQLTOK:
 	pstate->parseroptions|=SQLHACK;
 	break;
-      case FOREACH:
+      case KW_FOREACH:
 	pstate->parseroptions|=FOREACHHACK;
 	break;
-      case PREPARE:
+      case KW_PREPARE:
 	pstate->parseroptions|=PREPAREHACK;
 	break;
-      case FROM:
+      case KW_FROM:
 	if (pstate->parseroptions & PREPAREHACK)
 	    pstate->parseroptions|=STMTHACK;
 	pstate->parseroptions&=~PREPAREHACK;
@@ -4063,7 +4063,7 @@ redirhack:
 	if (pstate->parseroptions & LASTHACK)
 	{
 	    pstate->prevtoken=0;
-	    t=LASTOK;
+	    t=KW_LASTOK;
 	}
 #ifdef PUREPARSER
 	pstate->phase1.next_stmt_start=pstate->ibufp;
