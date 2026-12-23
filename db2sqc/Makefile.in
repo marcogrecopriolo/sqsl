@@ -17,10 +17,10 @@
 #	MAKEFILE.am - db2/sqc source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -394,7 +394,7 @@ dist_noinst_DATA = db2api.y db2api.c db2src.h db2src.sqc
 all: all-am
 
 .SUFFIXES:
-.SUFFIXES: .c .o .sqc .y
+.SUFFIXES: .$(OBJEXT) .c .sqc .y
 $(srcdir)/Makefile.in: @MAINTAINER_MODE_TRUE@ $(srcdir)/Makefile.am  $(am__configure_deps)
 	@for dep in $?; do \
 	  case '$(am__configure_deps)' in \
@@ -669,7 +669,7 @@ fgwdb2.bnd:
 	touch fgwdb2.bnd
 
 # FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -c -o $@ $<
 
 $(top_srcdir)/libdb2.a:
@@ -682,14 +682,14 @@ $(top_srcdir)/libdb2.a:
 		--output-lib $@
 
 # rats! only gmake supports $^
-fgwdb2sqc$(DLLEXT): db2api.o db2src.o $(DB2EXTRA) $(OSLINK) $(OSLIBADD)
-	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.o db2src.o $(DB2EXTRA) \
+fgwdb2sqc$(DLLEXT): db2api.$(OBJEXT) db2src.$(OBJEXT) $(DB2EXTRA) $(OSLINK) $(OSLIBADD)
+	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.$(OBJEXT) db2src.$(OBJEXT) $(DB2EXTRA) \
 			$(SQC_LD_EXTRA) $(DB2LIBS)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o *.bnd
+	rm -f *$(DLLEXT) *.$(OBJEXT) *.bnd
 
-db2api.o db2src.o: Makefile
+db2api.$(OBJEXT) db2src.$(OBJEXT): Makefile
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

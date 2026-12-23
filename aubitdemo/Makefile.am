@@ -1,10 +1,10 @@
 #	MAKEFILE.am - Aubit 4gl curses interface demo automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jun 20
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -65,7 +65,7 @@ curses_SOURCES = ccnvc.c cstrc.c ihorm.4gl imnhl.4gl ishll.4gl iun2h.4gl \
 	       ipanl.4gl itedl.4gl iusrc.c csqll.4gh idefl.4gh iunih.4gh \
 	       iexpl.4gl csquc.c
 
-.4gl.o:
+.4gl.$(OBJEXT):
 	$(AWK) -f $(toolsdir)/fglpp $(AWKDEL) $(DNT) \
 				-DVERSION="'$(VERSION)'" \
 				-DPACKAGE_NAME="'$(PACKAGE_NAME)'" \
@@ -77,7 +77,7 @@ curses_SOURCES = ccnvc.c cstrc.c ihorm.4gl imnhl.4gl ishll.4gl iun2h.4gl \
 	rm $(tmpdir)/$< $(tmpdir)/$*glb.4gl $*.c 
 
 #FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -I'$(ESQLINC)' $(INCLUDES) -c -o $@ $<
 
 # FIXME: double extension, implicit rules won't fire. requires gmake.

@@ -1,10 +1,10 @@
 #	MAKEFILE.am - Aubit 4gl SQSL library automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jun 20
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -38,5 +38,5 @@ libsqslaubit_a_LIBADD = $(OSLIBADD)
 .y.c:
 	$(YACCCMP)
 
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -c -o $@ $<

@@ -1,10 +1,10 @@
 #	MAKEFILE.am - db2/sqc source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -73,7 +73,7 @@ fgwdb2.bnd:
 	touch fgwdb2.bnd
 
 # FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -c -o $@ $<
 
 $(top_srcdir)/libdb2.a:
@@ -86,11 +86,11 @@ $(top_srcdir)/libdb2.a:
 		--output-lib $@
 
 # rats! only gmake supports $^
-fgwdb2sqc$(DLLEXT): db2api.o db2src.o $(DB2EXTRA) $(OSLINK) $(OSLIBADD)
-	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.o db2src.o $(DB2EXTRA) \
+fgwdb2sqc$(DLLEXT): db2api.$(OBJEXT) db2src.$(OBJEXT) $(DB2EXTRA) $(OSLINK) $(OSLIBADD)
+	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.$(OBJEXT) db2src.$(OBJEXT) $(DB2EXTRA) \
 			$(SQC_LD_EXTRA) $(DB2LIBS)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o *.bnd
+	rm -f *$(DLLEXT) *.$(OBJEXT) *.bnd
 
-db2api.o db2src.o: Makefile
+db2api.$(OBJEXT) db2src.$(OBJEXT): Makefile

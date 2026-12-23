@@ -17,10 +17,10 @@
 #	MAKEFILE.am - net streams functions makefile
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Jun 16
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -394,7 +394,7 @@ dist_noinst_DATA = socket.c
 all: all-am
 
 .SUFFIXES:
-.SUFFIXES: .c .o
+.SUFFIXES: .$(OBJEXT) .c
 $(srcdir)/Makefile.in: @MAINTAINER_MODE_TRUE@ $(srcdir)/Makefile.am  $(am__configure_deps)
 	@for dep in $?; do \
 	  case '$(am__configure_deps)' in \
@@ -618,18 +618,18 @@ uninstall-am: uninstall-nodist_sqslSCRIPTS
 
 
 # FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -c -o $@ $<
 
 #rats! only gmake supports $^
 #order is important!
-fgwnet$(DLLEXT): socket.o
+fgwnet$(DLLEXT): socket.$(OBJEXT)
 	$(LINKCMD) $(LD_SRC_EXTRA) socket.o $(SOCKETLIBS) -o $@
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-socket.o: Makefile
+socket.$(OBJEXT): Makefile
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

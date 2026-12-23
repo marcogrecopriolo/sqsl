@@ -17,10 +17,10 @@
 #	MAKEFILE.am - postgres/ecpg source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Nov 26
-#	Current release: Nov 26
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -375,7 +375,7 @@ top_srcdir = @top_srcdir@
 sqsldir = $(bindir)
 nodist_sqsl_SCRIPTS = fgwpostgres$(DLLEXT)
 dist_noinst_DATA = csqdc.pgc
-CLEANFILES = csqdc.c csqdc.o fgwpostgres$(DLLEXT)
+CLEANFILES = csqdc.c csqdc.$(OBJEXT) fgwpostgres$(DLLEXT)
 all: all-am
 
 .SUFFIXES:
@@ -604,14 +604,14 @@ uninstall-am: uninstall-nodist_sqslSCRIPTS
 csqdc.c: $(srcdir)/csqdc.pgc
 	"$(ECPG)" -C INFORMIX -r questionmarks -t $(POSTGRES_CPPFLAGS) -o $@ $(srcdir)/csqdc.pgc
 
-csqdc.o: csqdc.c Makefile
+csqdc.$(OBJEXT): csqdc.c Makefile
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNT) \
 	  $(DNEED_XSL) -DFGWSOURCE $(SQSL_RUNTIME_DEFS) $(POSTGRES_CPPFLAGS) \
 	  -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib -c -o $@ csqdc.c
 	rm csqdc.c
 
-fgwpostgres$(DLLEXT): csqdc.o
-	$(CC) $(CC_SO_FLAG) $(LDFLAGS) $(LD_SRC_EXTRA) -o $@ csqdc.o $(POSTGRES_LIBS) $(SOCKETLIBS)
+fgwpostgres$(DLLEXT): csqdc.$(OBJEXT)
+	$(CC) $(CC_SO_FLAG) $(LDFLAGS) $(LD_SRC_EXTRA) -o $@ csqdc.$(OBJEXT) $(POSTGRES_LIBS) $(SOCKETLIBS)
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

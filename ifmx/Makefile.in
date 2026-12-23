@@ -17,10 +17,10 @@
 #	MAKEFILE.am - ifmx/esqlc source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -397,7 +397,7 @@ dist_noinst_DATA = csqdc.ec
 all: all-am
 
 .SUFFIXES:
-.SUFFIXES: .ec .o
+.SUFFIXES: .$(OBJEXT) .ec
 $(srcdir)/Makefile.in: @MAINTAINER_MODE_TRUE@ $(srcdir)/Makefile.am  $(am__configure_deps)
 	@for dep in $?; do \
 	  case '$(am__configure_deps)' in \
@@ -623,18 +623,18 @@ uninstall-am: uninstall-nodist_sqslSCRIPTS
 @MSVC_TRUE@fgwifmx$(DLLEXT): $(srcdir)/csqdc.ec Makefile
 @MSVC_TRUE@	MSYS2_ARG_CONV_EXCL=/MT $(ESQL) /MT -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
 @MSVC_TRUE@	  $(SQSL_RUNTIME_DEFS) $(DNEED_XSL) $(DNT) -target:dll $< -o $@
-@MSVC_FALSE@.ec.o:
+@MSVC_FALSE@.ec.$(OBJEXT):
 @MSVC_FALSE@	$(COMPILE) -n -nowarn -c -o $@ $<
 @MSVC_FALSE@	rm $*.c
 
 # rats! only gmake supports $^
-@MSVC_FALSE@fgwifmx$(DLLEXT): csqdc.o
-@MSVC_FALSE@	$(LINK) -o $@ csqdc.o
+@MSVC_FALSE@fgwifmx$(DLLEXT): csqdc.$(OBJEXT)
+@MSVC_FALSE@	$(LINK) -o $@ csqdc.$(OBJEXT)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-csqdc.o: Makefile
+csqdc.$(OBJEXT): Makefile
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

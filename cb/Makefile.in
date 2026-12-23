@@ -17,10 +17,10 @@
 #	MAKEFILE.am - couchbase source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2019 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Jun 16
-#	Current release: Mar 19
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -395,7 +395,7 @@ dist_noinst_DATA = cb.c cb.h decode.c
 all: all-am
 
 .SUFFIXES:
-.SUFFIXES: .c .o
+.SUFFIXES: .$(OBJEXT) .c
 $(srcdir)/Makefile.in: @MAINTAINER_MODE_TRUE@ $(srcdir)/Makefile.am  $(am__configure_deps)
 	@for dep in $?; do \
 	  case '$(am__configure_deps)' in \
@@ -619,7 +619,7 @@ uninstall-am: uninstall-nodist_sqslSCRIPTS
 
 
 # FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -I $(CBINCLDIR) -c -o $@ $<
 
 #rats! only gmake supports $^
@@ -628,9 +628,9 @@ fgwcb$(DLLEXT): cb.o decode.o $(CBEXTRA)
 	$(LINKCMD) $(LD_SRC_EXTRA) -L $(CBLIBDIR) -lcouchbase -o $@ cb.o decode.o $(CBEXTRA)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-cb.o decode.o: Makefile
+cb.$(OBJEXT) decode.$(OBJEXT): Makefile
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

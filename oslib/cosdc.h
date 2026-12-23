@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jun 09
-	Current release: Jan 17
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -43,8 +43,8 @@ typedef SSIZE_T ssize_t;
 #else
 #define DLLDECL
 #include "unistd.h"
-#include "sys/types.h"
 #endif
+#include "sys/types.h"
 
 /*
 ** for old time's sake

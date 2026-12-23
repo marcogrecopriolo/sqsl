@@ -1,10 +1,10 @@
 #	MAKEFILE.am - OS vagaries libs automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jul 16
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -45,8 +45,8 @@ EXTRA_LIBRARIES = libsqslos.a
 libsqslos_a_SOURCES = cosdc.h coslc.h coslc.c
 
 # rats! only gmake supports $^
-libsqslos$(DLLEXT): coslc.o
-	$(LINK) -o $@ coslc.o
+libsqslos$(DLLEXT): coslc.$(OBJEXT)
+	$(LINK) -o $@ coslc.$(OBJEXT)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)

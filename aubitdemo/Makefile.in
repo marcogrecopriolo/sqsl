@@ -17,10 +17,10 @@
 #	MAKEFILE.am - Aubit 4gl curses interface demo automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jun 20
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -470,7 +470,7 @@ CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
 all: all-am
 
 .SUFFIXES:
-.SUFFIXES: .4gl .c .hlp .msg .o .obj
+.SUFFIXES: .$(OBJEXT) .4gl .c .hlp .msg .o .obj
 $(srcdir)/Makefile.in: @MAINTAINER_MODE_TRUE@ $(srcdir)/Makefile.am  $(am__configure_deps)
 	@for dep in $?; do \
 	  case '$(am__configure_deps)' in \
@@ -595,6 +595,13 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cstrc.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/imnuc.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/iusrc.Po@am__quote@
+
+.c.o:
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(COMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ $<
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) $(DEPDIR)/$*.Tpo $(DEPDIR)/$*.Po
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='$<' object='$@' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(COMPILE) -c -o $@ $<
 
 .c.obj:
 @am__fastdepCC_TRUE@	$(AM_V_CC)$(COMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ `$(CYGPATH_W) '$<'`
@@ -857,7 +864,7 @@ uninstall-am: uninstall-binPROGRAMS uninstall-dist_sqslDATA \
 .PRECIOUS: Makefile
 
 
-.4gl.o:
+.4gl.$(OBJEXT):
 	$(AWK) -f $(toolsdir)/fglpp $(AWKDEL) $(DNT) \
 				-DVERSION="'$(VERSION)'" \
 				-DPACKAGE_NAME="'$(PACKAGE_NAME)'" \
@@ -869,7 +876,7 @@ uninstall-am: uninstall-binPROGRAMS uninstall-dist_sqslDATA \
 	rm $(tmpdir)/$< $(tmpdir)/$*glb.4gl $*.c 
 
 #FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -I'$(ESQLINC)' $(INCLUDES) -c -o $@ $<
 
 # FIXME: double extension, implicit rules won't fire. requires gmake.

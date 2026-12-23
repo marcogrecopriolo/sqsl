@@ -1,10 +1,10 @@
 #	MAKEFILE.am - net streams functions makefile
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Jun 16
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -42,15 +42,15 @@ nodist_sqsl_SCRIPTS = fgwnet$(DLLEXT)
 dist_noinst_DATA = socket.c
 
 # FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -c -o $@ $<
 
 #rats! only gmake supports $^
 #order is important!
-fgwnet$(DLLEXT): socket.o
+fgwnet$(DLLEXT): socket.$(OBJEXT)
 	$(LINKCMD) $(LD_SRC_EXTRA) socket.o $(SOCKETLIBS) -o $@
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-socket.o: Makefile
+socket.$(OBJEXT): Makefile

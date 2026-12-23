@@ -1,10 +1,10 @@
 #	MAKEFILE.am - json functions makefile
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Jun 16
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -42,15 +42,15 @@ nodist_sqsl_SCRIPTS = fgwjson$(DLLEXT)
 dist_noinst_DATA = json.c
 
 # FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -c -o $@ $<
 
 #rats! only gmake supports $^
 #order is important!
-fgwjson$(DLLEXT): json.o
-	$(LINKCMD) $(LD_SRC_EXTRA) -o $@ json.o
+fgwjson$(DLLEXT): json.$(OBJEXT)
+	$(LINKCMD) $(LD_SRC_EXTRA) -o $@ json.$(OBJEXT)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
 json.o: Makefile

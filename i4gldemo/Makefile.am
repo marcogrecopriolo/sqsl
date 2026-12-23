@@ -1,10 +1,10 @@
 #	MAKEFILE.am - Informix 4gl curses interface demo automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -44,7 +44,7 @@ LDADD = $(top_srcdir)/i4gl/libsqsli4gl.a $(OSLINK) $(REGEX_LIBRARY)
 tmpdir = $(top_srcdir)/tmp
 toolsdir = $(top_srcdir)/tools
 
-.4gl.o:
+.4gl.$(OBJEXT):
 	$(AWK) -f $(toolsdir)/fglpp $(AWKDEL) $(DNT) \
 				-DVERSION="'$(VERSION)'" \
 				-DPACKAGE_NAME="'$(PACKAGE_NAME)'" \

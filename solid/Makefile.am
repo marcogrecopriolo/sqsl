@@ -1,10 +1,10 @@
 #	MAKEFILE.am - solid source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -37,7 +37,7 @@ nodist_sqsl_SCRIPTS = fgwsolid$(DLLEXT)
 dist_noinst_DATA = solid.c
 
 # FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -c -o $@ $<
 
 $(top_srcdir)/solidimpodbcu.a:
@@ -51,10 +51,10 @@ $(top_srcdir)/solidimpodbcu.a:
 
 #rats! only gmake supports $^
 #order is important!
-fgwsolid$(DLLEXT): solid.o $(SOLIDEXTRA)
+fgwsolid$(DLLEXT): solid.$(OBJEXT) $(SOLIDEXTRA)
 	$(SOLIDLINK) $(LD_SRC_EXTRA) -o $@ solid.o $(SOLIDEXTRA) $(SOLIDLIBS)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
 solid.o: Makefile

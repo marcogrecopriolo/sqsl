@@ -1,10 +1,10 @@
 #	MAKEFILE.am - db2/cli source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jun 20
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -45,7 +45,7 @@ dist_noinst_DATA = db2api.y db2cli.h db2cli.c
 	$(YACCCMP)
 
 # FIXME - work out dependencies
-.c.o:
+.c.$(OBJEXT):
 	$(COMPILE) -c -o $@ $<
 
 $(top_srcdir)/libdb2.a:
@@ -59,9 +59,9 @@ $(top_srcdir)/libdb2.a:
 
 # rats! only gmake supports $^
 fgwdb2cli$(DLLEXT): db2api.o db2cli.o $(DB2EXTRA)
-	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.o db2cli.o $(DB2EXTRA) $(DB2LIBS)
+	$(DB2LINK) $(LD_SRC_EXTRA) -o $@ db2api.$(OBJEXT) db2cli.$(OBJEXT) $(DB2EXTRA) $(DB2LIBS)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-db2api.o db2cli.o: Makefile
+db2api.$(OBJEXT) db2cli.$(OBJEXT): Makefile

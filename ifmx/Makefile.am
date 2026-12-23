@@ -1,10 +1,10 @@
 #	MAKEFILE.am - ifmx/esqlc source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -46,16 +46,16 @@ fgwifmx$(DLLEXT): $(srcdir)/csqdc.ec Makefile
 	MSYS2_ARG_CONV_EXCL=/MT $(ESQL) /MT -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
 	  $(SQSL_RUNTIME_DEFS) $(DNEED_XSL) $(DNT) -target:dll $< -o $@
 else
-.ec.o:
+.ec.$(OBJEXT):
 	$(COMPILE) -n -nowarn -c -o $@ $<
 	rm $*.c
 
 # rats! only gmake supports $^
-fgwifmx$(DLLEXT): csqdc.o
-	$(LINK) -o $@ csqdc.o
+fgwifmx$(DLLEXT): csqdc.$(OBJEXT)
+	$(LINK) -o $@ csqdc.$(OBJEXT)
 endif
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-csqdc.o: Makefile
+csqdc.$(OBJEXT): Makefile

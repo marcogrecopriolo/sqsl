@@ -1,10 +1,10 @@
 #	MAKEFILE.am - DB2/ifmx esqlc source automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Jan 09
-#	Current release: Jan 17
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -44,15 +44,15 @@ LINK = INFORMIXC="$(INFORMIXC) $(CC_SO_FLAG) $(LD_SRC_EXTRA)"; \
 nodist_noinst_SCRIPTS = fgwdb2esql$(DLLEXT)
 dist_noinst_DATA = csqdc.ec
 
-.ec.o:
+.ec.$(OBJEXT):
 	$(COMPILE) -db2 -n -nowarn -DESQLVER=$(ESQLVER) -c -o $@ $<
 	rm $*.c
 
 # rats! only gmake supports $^
-fgwdb2esql$(DLLEXT): csqdc.o
-	$(LINK) -db2 -o $@ csqdc.o
+fgwdb2esql$(DLLEXT): csqdc.$(OBJEXT)
+	$(LINK) -db2 -o $@ csqdc.$(OBJEXT)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-csqdc.o: Makefile
+csqdc.$(OBJEXT): Makefile
