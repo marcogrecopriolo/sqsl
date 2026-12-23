@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Oct 02
-	Current release: Aug 21
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -108,8 +108,11 @@ void fgw_copylocator(fgw_loc_t *loc, fglbyte **byte);
 void fgw_restorelocator(fgw_loc_t *loc, fglbyte *blob);
 #endif /* A4GL */
 
+/* this is also defined in cosdc.h - but MSVC is being tricky with the way it defines IGNORE */
+#undef IGNORE
+
 /* MSVC supports ANSI C even when __STDC__ is undefined. */
-#if defined(__STDC__) || defined(_MSC_VER)
+#if defined(__STDC__) || defined(MVS)
 #define IGNORE (void)
 #else
 #define IGNORE

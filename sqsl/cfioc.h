@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2066 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Oct 92
-	Current release: Sep 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -25,6 +25,7 @@
 
 #ifndef CFIOC_H
 #define FGW_BUFSIZE 4096
+#include "cosdc.h"
 #include "coslc.h"
 #include "ccmnc.h"
 #include "ctypc.h"

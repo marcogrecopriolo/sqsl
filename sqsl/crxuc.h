@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 00
-	Current release: Apr 17
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -25,6 +25,7 @@
 
 #ifndef CRXUC_H
 #include <stdio.h>
+#include "cosdc.h"
 #include "ccmnc.h"
 #include "ctypc.h"
 #include "chstc.h"
@@ -80,7 +81,7 @@ extern void rxu_getmessage(int e, char *b, int l);
 /*
 ** stream API
 */
-extern int rxu_addfd(int fd, ssize_t (*r)(), ssize_t (*w)(), int (*c)());
+extern int rxu_addfd(int fd, ssize_t (*r)(int, void *, int), ssize_t (*w)(int, void *, int), int (*c)(int));
 
 /*
 ** nulls and stuff
