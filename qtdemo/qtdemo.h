@@ -152,8 +152,10 @@ private:
     HtmlWrapper htmlWrapper;
     QPointer<QDialog> htmlWrapperEditor;
     runner *executionThread;
+#ifndef NT
     pthread_t runnerThreadId{};
     bool hasRunnerThreadId = false;
+#endif
     codeEditor *runningTab;
     runnerenv env;
 

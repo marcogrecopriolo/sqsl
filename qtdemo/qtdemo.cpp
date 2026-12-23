@@ -524,7 +524,9 @@ void mainWindow::execute() {
     if (!editor || !editor->isScript() || runningTab)
         return;
 
+#ifndef NT
     hasRunnerThreadId = false;
+#endif
     setRunning(editor);
     if (!editor->results) {
         editor->results = new codeEditor(codeEditor::Results);
@@ -538,10 +540,12 @@ void mainWindow::execute() {
     connect(executionThread, &runner::showStatus, this, [this](const QString &message) {
         ui->statusBar->showMessage(message);
     });
+#ifndef NT
     connect(executionThread, &runner::runnerId, this, [this](void *id) {
         runnerThreadId = reinterpret_cast<pthread_t>(id);
         hasRunnerThreadId = true;
     });
+#endif
     ui->statusBar->clearMessage();
     executionThread->start();
 }
@@ -550,7 +554,9 @@ void mainWindow::completeExecution() {
     QString output = QString::fromLocal8Bit(env.txtvar.loc_buffer, env.txtvar.loc_size);
     runningTab->results->setOutput(output, executionThread->outputIsHtml(), htmlWrapper);
     fgw_freetext(&env.txtvar);
+#ifndef NT
     hasRunnerThreadId = false;
+#endif
     setRunning(nullptr);
     executionThread->deleteLater();
     switchTab(tabs->currentIndex());
@@ -684,7 +690,9 @@ bool runner::outputIsHtml() const {
 }
 
 void runner::run() {
+#ifndef NT
     emit runnerId((void *) pthread_self());
+#endif
     int r = fgw_sqlexec(query.data(), query.size(), 0, flags, width,
                         env->vars, &env->txtvar, &execinfo);
     if (r != 0) {
