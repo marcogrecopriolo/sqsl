@@ -30,6 +30,7 @@
 
 #define MAXDELSIZE 1024
 #include <errno.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -348,7 +349,7 @@ static void ldd_nextrow(fgw_stmttype *st)
 ** fields hence we only store an offset initially
 */
 		e->flags|=EF_RELADDR;
-                e->val.string=(char *) ((long) TOKSTART);
+                e->val.string=(char *) ((ptrdiff_t) TOKSTART);
 		rqx_rejcopy(st, fd_p->fd_buf+TOKSTART,
 			    (int) (curchar-(fd_p->fd_buf+TOKSTART)));
                 *curchar='\0';
@@ -410,7 +411,7 @@ static exprstack_t *ldd_nexttoken(int field, fgw_stmttype *st_p)
 ** fixup pointer and length
 */
     if (e->flags & EF_RELADDR)
-	e->val.string+=(long) (st_p->stream->fd_buf);
+	e->val.string=st_p->stream->fd_buf+(ptrdiff_t) e->val.string;
     e->flags &=~ EF_RELADDR;
     if (!*e->val.string)
 	e->length=-1;
@@ -592,7 +593,7 @@ static void ldr_nextrow(fgw_stmttype *st)
 ** fields hence we only store an offset initially
 */
 		e->flags|=EF_RELADDR;
-		e->val.string=(char *) ((long) LASTMATCH);
+		e->val.string=(char *) ((ptrdiff_t) LASTMATCH);
 		rqx_rejcopy(st, fd_p->fd_buf+LASTMATCH, match.rm_eo+newline);
 		*(fd_p->fd_buf+LASTMATCH+match.rm_so)='\0';
 		LASTMATCH+=match.rm_eo+newline;
@@ -653,7 +654,7 @@ static exprstack_t *ldr_nexttoken(int field, fgw_stmttype *st_p)
 ** fixup pointer and length
 */
     if (e->flags & EF_RELADDR)
-	e->val.string+=(long) (st_p->stream->fd_buf);
+	e->val.string=st_p->stream->fd_buf+(ptrdiff_t) e->val.string;
     e->flags &=~ EF_RELADDR;
     if (!*e->val.string)
 	e->length=-1;

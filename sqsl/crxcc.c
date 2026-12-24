@@ -50,21 +50,24 @@ static int rxc_tsscopy(fgw_tsstype **heap, exprstack_t *expr)
     fgw_tsstype *e, b;
     char *nv;
 
+    if (expr->flags & EF_NOTONTSS)
+	return 0;
     if (expr->type==CSTRINGTYPE || expr->type==CDECIMALTYPE ||
 	expr->type==CDTIMETYPE || expr->type==CINVTYPE)
     {
-	if (expr->length<0)
+	if (expr->length<0 || !expr->val.string)
 	    expr->val.string=NULL;
 	else
 	{
-	    e=FGW_PTR2TSS(&expr->val.string);
+	    e=FGW_PTR2TSS(expr->val.string);
 	    if (!fgw_forkcopy2((char *) e, (char *) &b, sizeof(fgw_tsstype)))
 		return -1;
 	    if (!(nv=fgw_tssmalloc(heap, b.size)))
 		return -1;
-	    if (!fgw_forkcopy2((char *) &expr->val.string, nv, b.size))
+	    if (!fgw_forkcopy2(expr->val.string, nv, b.size))
 		return -1;
 	    expr->val.string=nv;
+	    expr->flags&=~EF_NOTONTSS;
 	}
     }
     return 0;
@@ -89,7 +92,7 @@ static instruction_t  *rxc_searchinstr(instruction_t *addr,
     {
 	if (addr>=p->sourcestart && addr<=p->sourceend)
 	    return p->targetstart+((int) (addr-p->sourcestart));
-	p--;
+	p++;
     }
     return NULL;
 }
@@ -121,7 +124,7 @@ static int rxc_pcodecopy(pcode_t *pcode, instruction_t **instr)
     	if (!fgw_forkcopy2((char *) &pp->string, (char *) e, b.size))
 	    return -1;
         conv[in_count].sourcestart=(instruction_t *) &pp->string;
-	conv[in_count].sourceend=(instruction_t *) &pp->string+b.size-1;
+	conv[in_count].sourceend=(instruction_t *) ((char *) &pp->string+b.size)-1;
 	conv[in_count].targetstart=e;
 	if (pcode->curbuf==conv[in_count].sourcestart)
 	    pcode->curbuf=e;
@@ -176,6 +179,7 @@ static int rxc_pcodecopy(pcode_t *pcode, instruction_t **instr)
 static int fgw_forkentry(parserstate_t *source)
 {
     fgw_loc_t txtvar;
+    execinfo_t execinfo;
     int lastcode;
     controlstack_t *c;
     exprstack_t *e;
@@ -188,7 +192,10 @@ static int fgw_forkentry(parserstate_t *source)
     if (!(pstate=(parserstate_t *) fgw_forkcopy((char *) source, sizeof(parserstate_t))))
 	return -1;
 
-/* OK not to copy errorinfo - it points to a static address anyway */
+/* execinfo/errorinfo point to the parent's stack; give the child its own */
+    memset(&execinfo, 0, sizeof(execinfo));
+    pstate->execinfo=&execinfo;
+    pstate->errorinfo=&execinfo.errorinfo;
     if (!(pstate->i_query=fgw_forkcopy(pstate->i_query, pstate->i_size)))
 	return -1;
     if (!(pstate->o_query=fgw_forkcopy(pstate->o_query, pstate->o_size)))
@@ -222,7 +229,6 @@ static int fgw_forkentry(parserstate_t *source)
     {
 	if (rxc_tsscopy(&pstate->exphead, e))
 	    return -1;
-	e->flags&=~EF_NOTONTSS;
         e--;
     }
     if (i=pstate->control.count)

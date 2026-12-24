@@ -24,6 +24,7 @@
 */
 
 #include <errno.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -256,8 +257,7 @@ static void lde_nextrow(fgw_stmttype *st)
 		if (e->type==CSTRINGTYPE)
 		{
 		    e->flags|=EF_RELADDR;
-		    e->val.string=(char *) ((long) e->val.string-
-					(long) fd_p->fd_buf);
+		    e->val.string=(char *) (e->val.string-fd_p->fd_buf);
 		}
 		rqx_rejcopy(st, fd_p->fd_buf+lastmatch, NEXTMATCH-lastmatch);
 	    }
@@ -327,7 +327,7 @@ static exprstack_t *lde_nexttoken(int field, fgw_stmttype *st_p)
 ** fixup pointer and length
 */
     if (e->flags & EF_RELADDR)
-	e->val.string+=(long) (st_p->stream->fd_buf);
+	e->val.string=st_p->stream->fd_buf+(ptrdiff_t) e->val.string;
     e->flags &=~ EF_RELADDR;
     if (!*e->val.string)
 	e->length=-1;
