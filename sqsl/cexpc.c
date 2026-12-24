@@ -485,13 +485,16 @@ int fgw_sqlexplode(char *src, int srclen, fgw_loc_t *vars, int verbose, int exps
 		else if (tokid==TOK_PROMPT || tokid==TOK_PASSWD)
 		{
 		    char *d;
-		    int l=expbuf.ep_size;
+		    int l;
 
 		    if (rc=fgw_evalstr(t, &expbuf, vars, &d))
 			goto oopsadaisy;
+		    l=expbuf.ep_size;
 		    if (rc=sqsl_promptpasswd(tokid, opts, expbuf.ep_storage,
 					     expbuf.ep_storage, &l, verbose, execinfo))
 			goto oopsadaisy;
+		    expbuf.ep_len=strlen(expbuf.ep_storage);
+		    expbuf.ep_current=expbuf.ep_storage+expbuf.ep_len;
 		}
 		else
 		{
@@ -499,6 +502,8 @@ int fgw_sqlexplode(char *src, int srclen, fgw_loc_t *vars, int verbose, int exps
 		    if (rc=sqsl_picklist(tokid,  opts, t, expbuf.ep_storage,
 					 &l, separator, quotes, verbose, execinfo))
 			goto oopsadaisy;
+		    expbuf.ep_len=strlen(expbuf.ep_storage);
+		    expbuf.ep_current=expbuf.ep_storage+expbuf.ep_len;
 		}
 /*
 ** store result if necessary

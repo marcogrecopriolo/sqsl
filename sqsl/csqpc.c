@@ -441,10 +441,12 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
 {
     parserstate_t state;		/* passed in bulk to yyparse */
     int lastcode=0;			/* sql error */
+    void *context=execinfo->context;
 
     int_flag=0;
     memset(&state, 0, sizeof(parserstate_t));
     memset(execinfo, 0, sizeof(execinfo_t));
+    execinfo->context=context;
     state.width=WIDTH_UNSET;
     state.sighlr=fgw_sigint((void(*)(int)) rqx_sendbreak);
     state.execinfo=execinfo;

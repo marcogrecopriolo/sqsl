@@ -421,6 +421,21 @@ AC_SUBST(READLINE_DEFINE)
 AC_SUBST(READLINE_LIBRARY)
 
 #
+# Check for termios / termio (password masking in cli on non-NT systems)
+#
+TERMIO_DEFINE=
+if test -z "$DNT"
+then
+    AC_CHECK_HEADER([termios.h],
+	[TERMIO_DEFINE=-DHAVE_TERMIOS_H],
+	[AC_CHECK_HEADER([termio.h],
+	    [TERMIO_DEFINE=-DHAVE_TERMIO_H
+	     AC_CHECK_HEADER([sys/ioctl.h],
+		[TERMIO_DEFINE="$TERMIO_DEFINE -DHAVE_SYS_IOCTL_H"])])])
+fi
+AC_SUBST(TERMIO_DEFINE)
+
+#
 # Check for regex
 # FIXME ditto
 #
@@ -608,7 +623,6 @@ then
     else
 	AC_SUBST(IFMXSO, ifmx)
     fi
-    AC_SUBST(IFMXTEST, ifmx.sqsl)
 elif test -n "$ESQLVER"
 then
     AC_SUBST(ESQLDEFS, "-DESQLVER=$ESQLVER")
@@ -632,7 +646,6 @@ then
 	;;
     esac
     AC_SUBST(IFMXSO, ifmx)
-    AC_SUBST(IFMXTEST, ifmx.sqsl)
 fi
 if test -n "$I4GLVER"
 then
@@ -929,7 +942,10 @@ AC_SUBST([SQSL_RUNTIME])
 AC_SUBST([SQSL_RUNTIME_DEFS])
 AC_SUBST([SQSL_DEFAULT_SOURCE])
 AC_SUBST([SQSL_SOURCE_DIR])
+AC_SUBST([IFMXTEST])
 AC_SUBST([IFMX_TEST_MODULE])
+AC_SUBST([POSTGRESTEST])
+AC_SUBST([POSTGRES_TEST_MODULE])
 AC_SUBST([SQSL_RUNTIME_CPPFLAGS])
 AC_SUBST([SQSL_RUNTIME_LIBS])
 AC_SUBST([SQSL_LINK_FLAGS])
@@ -974,7 +990,14 @@ AS_IF([test -n "$POSTGRESSO" && test -z "$I4GLUI" &&
 ], [
     AC_MSG_ERROR([One of PostgreSQL ECPG, Informix esql, or Informix 4gl is required to build SQSL])
 ])
-AS_IF([test -n "$IFMXSO"], [IFMX_TEST_MODULE='fgwifmx$(DLLEXT)'])
+AS_IF([test -n "$IFMXSO"], [
+    IFMXTEST=ifmx.sqsl
+    IFMX_TEST_MODULE='fgwifmx$(DLLEXT)'
+])
+AS_IF([test -n "$POSTGRESSO"], [
+    POSTGRESTEST=postgres.sqsl
+    POSTGRES_TEST_MODULE='fgwpostgres$(DLLEXT)'
+])
 AC_SUBST([SQSL_SOURCE_MODULE], ["fgw${SQSL_DEFAULT_SOURCE}${DLLEXT}"])
 AC_MSG_NOTICE([using $SQSL_RUNTIME for the plain C runtime])
 

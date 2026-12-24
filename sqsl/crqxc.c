@@ -38,7 +38,11 @@
 #include "cxslc.h"
 
 #ifndef FGW_DEFSOURCE
+#ifdef USE_INFORMIX
 #define FGW_DEFSOURCE "ifmx"
+#else
+#define FGW_DEFSOURCE "postgres"
+#endif
 #endif
 
 /* some cc's think hex constants >0x8000000 are unsigned ints */

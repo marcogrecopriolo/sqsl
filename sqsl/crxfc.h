@@ -49,6 +49,7 @@ extern int rxf_exec(fgw_stacktype *s);
 extern int rxf_waitpid(fgw_stacktype *s);
 extern int rxf_wait(fgw_stacktype *s);
 extern int rxf_fork(fgw_stacktype *s);
+extern int rxf_getpid(fgw_stacktype *s);
 extern int rxf_fopen(fgw_stacktype *s);
 extern int rxf_popen(fgw_stacktype *s);
 extern int rxf_sclose(fgw_stacktype *s);

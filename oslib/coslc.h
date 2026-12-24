@@ -45,6 +45,7 @@ extern char *fgw_dlerror();
 #define TGLOB
 
 #define fgw_fork(d, e) fork()
+#define fgw_getpid getpid
 #define fgw_wait wait
 #define fgw_execl(c) execl("/bin/sh", "sh", "-c", c, NULL)
 #define fgw_dlopen(f) dlopen(f, RTLD_LAZY) /*NOW) */
@@ -60,9 +61,12 @@ extern char *fgw_dlerror();
 /* SEEK_... stuff */
 #ifdef MVS
 #include "stdio.h"
+#include <process.h>
+#define fgw_getpid _getpid
 #else
 #include "unistd.h"
 #include "sys/types.h"
+#define fgw_getpid getpid
 #endif
 
 #if defined(MTFORK) && !defined(CYGDYNAMIC)

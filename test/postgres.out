@@ -1,0 +1,113 @@
+connect
+simple select
+1,alpha
+2,beta
+disconnect
+disconnect while unconnected
+600
+select while disconnected
+600
+connect using source
+simple select with using
+1,alpha
+2,beta
+select with format
+ 1 alpha
+ 2 beta
+select with format and display labels
+tabid tabname 
+    1 alpha
+    2 beta
+select with using and format
+ 1 alpha
+ 2 beta
+select with using format and into
+ 1 alpha
+ 2 beta
+ 2 beta
+select with using format and into and connection
+ 1 alpha
+ 2 beta
+ 2 beta
+foreach into
+ 1 alpha
+ 2 beta
+foreach into format
+ 1 alpha
+ 1 alpha
+ 2 beta
+ 2 beta
+foreach with cursor
+11 alpha
+12 beta
+foreach with cursor with hold
+21 alpha
+22 beta
+prepare
+execute
+1,alpha
+2,beta
+foreach execute
+ 1 alpha
+ 2 beta
+execute different clauses
+ 1 a 
+ alpha
+
+ 2 a 
+ beta
+
+execute different clauses
+1,alpha
+2,beta
+foreach execute - test reexecution
+ 1 alpha
+on free 620
+on execute 620
+ 2 beta
+on free 620
+on execute 620
+free
+execute freed statement
+201
+prepare with placeholders
+execute w/o using
+error
+execute using
+1,alpha
+2,beta
+free again
+prepare with placeholders and using
+execute
+1,alpha
+2,beta
+execute using
+622
+free again
+create dest table
+simple redirection
+11 alpha
+12 beta
+redirection with connection clauses
+11 alpha
+12 beta
+21 alpha
+22 beta
+prepare source
+redirection with prepared source
+ 1 alpha
+ 2 beta
+11 alpha
+12 beta
+21 alpha
+22 beta
+prepare target
+redirection with prepared target
+ 1 alpha
+ 2 beta
+11 alpha
+12 beta
+21 alpha
+22 beta
+31 alpha
+32 beta

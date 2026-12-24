@@ -23,7 +23,7 @@
 # FIXME c4gl and esql can't handle -D defines with embedded spaces
 COMPILE = $(CC) $(CC_EXTRA) $(getopt_flags) $(SQSL_RUNTIME_CPPFLAGS) -I$(top_srcdir)/sqsl \
 	    -I$(top_srcdir)/oslib \
-	    $(READLINE_DEFINE) $(DNT) -DVERSION="\"$(VERSION)\"" \
+	    $(READLINE_DEFINE) $(TERMIO_DEFINE) $(DNT) -DVERSION="\"$(VERSION)\"" \
 	    -DPACKAGE_NAME="\"$(PACKAGE_NAME)\"" \
             -DPACKAGE_DATE="\"$(PACKAGE_DATE)\"" -DCOMP_NAME="\"cli\""
 

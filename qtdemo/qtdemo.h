@@ -110,7 +110,7 @@ class runner: public QThread {
     Q_OBJECT
 
 public:
-    runner(runnerenv_t *env, const QByteArray &query, int flags, int width);
+    runner(runnerenv_t *env, const QByteArray &query, int flags, int width, QWidget *parent = nullptr);
     void run() override;
     bool outputIsHtml() const;
 

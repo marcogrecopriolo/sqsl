@@ -3143,6 +3143,7 @@ static tokenlist_t tokenlist[]=
 /*    "wait", rxf_wait, FNCS, 0, 0, NULL, */
     "wait", NULL, KW_WAIT, 0, 0, NULL,
     "fork", rxf_fork, KW_FNCT, 0, 0, NULL,
+    "getpid", rxf_getpid, KW_FNCT, 0, 0, NULL,
     "fopen", rxf_fopen, KW_FNCT, 0, 2, NULL,
     "popen", rxf_popen, KW_FNCT, 0, 2, NULL,
     "sclose", rxf_sclose, KW_FNCT, 0, 1, NULL,

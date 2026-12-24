@@ -22,11 +22,18 @@
         Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 */
 
+#include <errno.h>
+#include <functional>
 #include <signal.h>
+#include <string.h>
+extern "C" {
 #include <cascc.h>
+#include <cexpc.h>
+#include <crqxp.h>
 #include <csqrc.h>
 #include <csqpc.h>
 #include <ctypc.h>
+}
 #include "qtdemo.h"
 #include "ui_qtdemo.h"
 #include <QApplication>
@@ -35,23 +42,26 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFontDatabase>
+#include <QHeaderView>
+#include <QInputDialog>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSaveFile>
 #include <QScrollBar>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QTreeWidget>
 #include <QVariant>
+#include <QVector>
 #include <QVBoxLayout>
 
 #ifdef NT
 #include <QDir>
 #include <QStandardPaths>
-
-extern "C" void rqx_sendbreak();
 #endif
 
 // TODO preferences
@@ -535,7 +545,7 @@ void mainWindow::execute() {
     tabs->setCurrentWidget(editor->results);
 
     int flags = SQSL_FLAGS | K_width | (htmlAction->isChecked() ? K_html : K_plain);
-    executionThread = new runner(&env, editor->toPlainText().toUtf8(), flags, width);
+    executionThread = new runner(&env, editor->toPlainText().toUtf8(), flags, width, this);
     connect(executionThread, &QThread::finished, this, &mainWindow::completeExecution);
     connect(executionThread, &runner::showStatus, this, [this](const QString &message) {
         ui->statusBar->showMessage(message);
@@ -681,8 +691,10 @@ void mainWindow::setTabToolTip() {
 
 // SQSL runner
 
-runner::runner(runnerenv_t *env, const QByteArray &query, int flags, int width)
+runner::runner(runnerenv_t *env, const QByteArray &query, int flags, int width, QWidget *parent)
     : env(env), query(query), flags(flags), width(width) {
+    memset(&execinfo, 0, sizeof(execinfo));
+    execinfo.context = parent;
 }
 
 bool runner::outputIsHtml() const {
@@ -705,6 +717,173 @@ void runner::run() {
 
 // SQSL interface
 
+namespace {
+
+struct PickListItem {
+    QString code;
+    QString desc;
+};
+
+static QWidget *dialogParent(execinfo_t *execinfo) {
+    return execinfo ? static_cast<QWidget *>(execinfo->context) : nullptr;
+}
+
+static void runOnUiThread(QWidget *window, const std::function<void()> &fn) {
+    if (QThread::currentThread() == window->thread())
+        fn();
+    else
+        QMetaObject::invokeMethod(window, fn, Qt::BlockingQueuedConnection);
+}
+
+static int copyToExpBuf(const QString &value, char *e_buf, int *len) {
+    if (!e_buf || !len || *len <= 0)
+        return RC_NOMEM;
+    QByteArray bytes = value.toUtf8();
+    if (bytes.size() >= *len)
+        return RC_NOMEM;
+    memcpy(e_buf, bytes.constData(), static_cast<size_t>(bytes.size()));
+    e_buf[bytes.size()] = '\0';
+    *len -= bytes.size();
+    return 0;
+}
+
+static QString formatPickSelection(const QVector<PickListItem> &selected, bool coded,
+                                   const QString &sep, const QString &qOpen, const QString &qClose) {
+    QStringList parts;
+    parts.reserve(selected.size());
+    for (const PickListItem &item : selected)
+        parts.append(qOpen + (coded ? item.code : item.desc) + qClose);
+    return parts.join(sep);
+}
+
+static int loadStreamItems(fgw_fdesc *sd, bool coded, QVector<PickListItem> &items) {
+    sd->fd_linelen = 0;
+    QByteArray content;
+    int r;
+    while ((r = fgw_fdread(sd)) > 0) {
+        content.append(sd->fd_buf, r);
+        sd->fd_buflen = 0;
+    }
+    if (r < 0)
+        return errno;
+    const QList<QByteArray> lines = content.split('\n');
+    for (const QByteArray &rawLine : lines) {
+        const int hashIdx = rawLine.indexOf('#');
+        const QString line = QString::fromLocal8Bit(hashIdx >= 0 ? rawLine.left(hashIdx) : rawLine).trimmed();
+        if (line.isEmpty())
+            continue;
+        if (coded) {
+            int split = -1;
+            for (int i = 0; i < line.size(); ++i) {
+                if (line.at(i).isSpace()) {
+                    split = i;
+                    break;
+                }
+            }
+            if (split < 0)
+                continue;
+            const QString code = line.left(split);
+            const QString desc = line.mid(split).trimmed();
+            if (!code.isEmpty() && !desc.isEmpty())
+                items.append({code, desc});
+        } else {
+            items.append({QString(), line});
+        }
+    }
+    return 0;
+}
+
+static int loadPickListItems(int tok, const char *txt, bool coded, QVector<PickListItem> &items) {
+    if (!txt)
+        return RC_NDATA;
+    int rc = 0;
+    switch (tok) {
+      case TOK_READ: {
+        QByteArray copy(txt);
+        char *filename = copy.data();
+        while (*filename) {
+            while (*filename && strchr(" \t\n\r", *filename))
+                filename++;
+            if (!*filename)
+                break;
+            char *space = strpbrk(filename, " \t\n\r");
+            if (space)
+                *space = '\0';
+            fgw_fdesc *sd = fgw_fileopen(filename, const_cast<char *>("r"));
+            if (!sd) {
+                rc = errno;
+                break;
+            }
+            rc = loadStreamItems(sd, coded, items);
+            fgw_fdclose(sd);
+            if (rc || !space)
+                break;
+            filename = space + 1;
+        }
+        break;
+      }
+      case TOK_EXEC: {
+        QByteArray cmd(txt);
+        fgw_fdesc *sd = fgw_pipeopen(cmd.data(), const_cast<char *>("r"));
+        if (!sd)
+            return errno;
+        rc = loadStreamItems(sd, coded, items);
+        fgw_fdclose(sd);
+        break;
+      }
+      case TOK_SELECT: {
+        fgw_stmttype *stmt = rqx_newstatement(nullptr);
+        if (!stmt)
+            return RC_NOMEM;
+        rqx_setstmtcon(stmt, rqx_getconnection(), nullptr, nullptr);
+        QByteArray query(txt);
+        rqx_prepare(stmt, query.data());
+        rc = stmt->ca->sqlcode;
+        if (!rc) {
+            if (stmt->curstate == ST_EXECUTABLE) {
+                rc = RC_NDECL;
+            } else {
+                char cbuf[30];
+                for (;;) {
+                    rqx_nextrow(stmt);
+                    rc = stmt->ca->sqlcode;
+                    if (rc) {
+                        if (rc == RC_NOTFOUND && !items.isEmpty())
+                            rc = 0;
+                        break;
+                    }
+                    exprstack_t *e1 = rqx_nexttoken(0, stmt);
+                    if (!e1) {
+                        rc = RC_CRNGE;
+                        break;
+                    }
+                    const QString col1 = QString::fromLocal8Bit(rxu_tostring(e1, cbuf, nullptr)).trimmed();
+                    if (coded) {
+                        exprstack_t *e2 = rqx_nexttoken(1, stmt);
+                        if (!e2) {
+                            rc = RC_CRNGE;
+                            break;
+                        }
+                        const QString col2 = QString::fromLocal8Bit(rxu_tostring(e2, cbuf, nullptr)).trimmed();
+                        if (!col1.isEmpty() && !col2.isEmpty())
+                            items.append({col1, col2});
+                    } else if (!col1.isEmpty()) {
+                        items.append({QString(), col1});
+                    }
+                }
+            }
+        }
+        rqx_freestatement(stmt);
+        break;
+      }
+      default:
+        return RC_EXSTX;
+    }
+    return rc;
+}
+
+} // namespace
+
 void sqsl_numrows(int rows, execinfo_t *) {
     runner *r = qobject_cast<runner *>(QThread::currentThread());
 
@@ -712,16 +891,162 @@ void sqsl_numrows(int rows, execinfo_t *) {
         emit r->showStatus("Rows processed: " + QString::number(rows));
 }
 
-int sqsl_asktouch(int, execinfo_t *) {
-    return 1;
+int sqsl_asktouch(int touch, execinfo_t *execinfo) {
+    if (touch == K_dml + K_noconf)
+        return 1;
+
+    QWidget *window = dialogParent(execinfo);
+    if (!window)
+        return 0;
+
+    int result = 0;
+    runOnUiThread(window, [&]() {
+        if (touch == K_dml) {
+            result = (QMessageBox::question(
+                          window, "Confirm",
+                          "Execute database modification statement?",
+                          QMessageBox::Yes | QMessageBox::No,
+                          QMessageBox::No) == QMessageBox::Yes) ? 1 : 0;
+        } else {
+            QMessageBox::warning(window, "Warning",
+                                 "Database modification is not permitted.");
+            result = 0;
+        }
+    });
+    return result;
 }
 
-int sqsl_promptpasswd(int, int, char *, char *, int *, int, execinfo_t *) {
-    return RC_NWNDW;
+int sqsl_promptpasswd(int tok, int, char *txt, char *e_buf, int *len, int, execinfo_t *execinfo) {
+    QWidget *window = dialogParent(execinfo);
+    if (!window)
+        return RC_NWNDW;
+    if (!e_buf || !len || *len <= 0)
+        return RC_NOMEM;
+
+    const QString prompt = QString::fromUtf8(txt ? txt : "");
+    const QString title = (tok == TOK_PROMPT) ? "Input" : "Password";
+    const QLineEdit::EchoMode mode = (tok == TOK_PROMPT) ? QLineEdit::Normal : QLineEdit::Password;
+
+    bool ok = false;
+    QString text;
+    runOnUiThread(window, [&]() {
+        text = QInputDialog::getText(window, title, prompt, mode, QString(), &ok);
+    });
+    if (!ok)
+        return RC_UINTR;
+
+    return copyToExpBuf(text, e_buf, len);
 }
 
-int sqsl_picklist(int, int, char *, char *, int *, char *, char *, int, execinfo_t *) {
-    return RC_NWNDW;
+int sqsl_picklist(int tok, int opts, char *txt, char *e_buf, int *len,
+                  char *sep, char *quotes, int, execinfo_t *execinfo) {
+    QWidget *window = dialogParent(execinfo);
+    if (!window)
+        return RC_NWNDW;
+    if (!e_buf || !len || *len <= 0)
+        return RC_NOMEM;
+
+    const bool coded = (opts & TOK_CODED) != 0;
+    const bool multi = (opts & TOK_MULTI) != 0;
+    QString qOpen, qClose;
+    if (quotes && quotes[0]) {
+        qOpen = QChar::fromLatin1(quotes[0]);
+        qClose = quotes[1] ? QChar::fromLatin1(quotes[1]) : qOpen;
+    }
+    const QString separator = sep ? QString::fromUtf8(sep) : QString();
+
+    QVector<PickListItem> items;
+    const int rc = loadPickListItems(tok, txt, coded, items);
+    if (rc)
+        return rc;
+    if (items.isEmpty())
+        return RC_NDATA;
+
+    if (items.size() == 1)
+        return copyToExpBuf(formatPickSelection(items, coded, separator, qOpen, qClose), e_buf, len);
+
+    bool accepted = false;
+    QString selectedText;
+    const int maxLen = *len;
+
+    runOnUiThread(window, [&]() {
+        QDialog dialog(window);
+        dialog.setWindowTitle(multi ? "Select items" : "Select item");
+
+        QTreeWidget *tree = new QTreeWidget(&dialog);
+        tree->setRootIsDecorated(false);
+        tree->setUniformRowHeights(true);
+        tree->setAlternatingRowColors(true);
+        tree->setAllColumnsShowFocus(true);
+        tree->setSelectionMode(multi ? QAbstractItemView::ExtendedSelection
+                                     : QAbstractItemView::SingleSelection);
+        if (coded) {
+            tree->setColumnCount(2);
+            tree->setHeaderLabels({"Code", "Description"});
+        } else {
+            tree->setColumnCount(1);
+            tree->setHeaderHidden(true);
+        }
+
+        for (int i = 0; i < items.size(); ++i) {
+            const PickListItem &entry = items.at(i);
+            QTreeWidgetItem *row = coded
+                ? new QTreeWidgetItem(tree, QStringList{entry.code, entry.desc})
+                : new QTreeWidgetItem(tree, QStringList{entry.desc});
+            row->setData(0, Qt::UserRole, i);
+        }
+        if (coded)
+            tree->resizeColumnToContents(0);
+        tree->header()->setStretchLastSection(true);
+        if (QTreeWidgetItem *first = tree->topLevelItem(0)) {
+            tree->setCurrentItem(first);
+            first->setSelected(true);
+        }
+
+        QDialogButtonBox *buttons = new QDialogButtonBox(
+            QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+
+        auto tryAccept = [&]() {
+            QVector<PickListItem> chosen;
+            for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *row = tree->topLevelItem(i);
+                if (row->isSelected())
+                    chosen.append(items.at(row->data(0, Qt::UserRole).toInt()));
+            }
+            if (chosen.isEmpty()) {
+                if (QTreeWidgetItem *cur = tree->currentItem())
+                    chosen.append(items.at(cur->data(0, Qt::UserRole).toInt()));
+            }
+            if (chosen.isEmpty()) {
+                dialog.reject();
+                return;
+            }
+            const QString formatted = formatPickSelection(chosen, coded, separator, qOpen, qClose);
+            if (formatted.toUtf8().size() >= maxLen) {
+                QMessageBox::warning(&dialog, "Selection too large",
+                                     "Selected values exceed the expansion buffer size.");
+                return;
+            }
+            selectedText = formatted;
+            dialog.accept();
+        };
+
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, tryAccept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(tree, &QTreeWidget::itemDoubleClicked, &dialog,
+                         [&](QTreeWidgetItem *, int) { tryAccept(); });
+
+        QVBoxLayout *layout = new QVBoxLayout(&dialog);
+        layout->addWidget(tree);
+        layout->addWidget(buttons);
+        dialog.resize(coded ? 520 : 420, 360);
+        accepted = (dialog.exec() == QDialog::Accepted);
+    });
+
+    if (!accepted)
+        return RC_UINTR;
+
+    return copyToExpBuf(selectedText, e_buf, len);
 }
 
 // code editor

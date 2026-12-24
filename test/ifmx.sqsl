@@ -1,3 +1,8 @@
+{ select the informix source in case another runtime is the default }
+whenever error continue;
+set connection default source ifmx;
+whenever error stop;
+
 { connect - database }
 display "database sysmaster";
 database sysmaster;

@@ -557,6 +557,20 @@ int rxf_fork(fgw_stacktype *s)
 }
 
 /*
+** getpid
+*/
+int rxf_getpid(fgw_stacktype *s)
+{
+    exprstack_t o;
+
+    memset(&o, 0, sizeof(o));
+    o.type=CINTTYPE;
+    o.val.intvalue=fgw_getpid();
+    rxu_pushresult(s, &o);
+    return 0;
+}
+
+/*
 ** exec
 */
 int rxf_exec(fgw_stacktype *s)

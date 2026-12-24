@@ -500,6 +500,10 @@ The following classes of functions are on offer:
   `errno` being set to the actual error number. The child process does not inherit any
   of the parent resources, and performs an implicit `EXIT` at the end of the script.
 
+- `GETPID`
+
+  Returns the current process id as in `getpid(2)`.
+
 - `EXEC(`[`<string expression>`](#clause_expr)`)`
 
   Executes a system command without ever returning. It maps to
