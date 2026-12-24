@@ -343,8 +343,8 @@ DLLDECL int fgw_waitpid(int pid, int *rc)
 		return -1;
 	    }
 	    GetExitCodeProcess(children[i], &r);
-	    removechild(children[1]);
-	    *rc=r;
+	    removechild(children[i]);
+	    *rc=(int) (r<<8);
 	    return pid;
 	}
     errno=ECHILD;
@@ -704,9 +704,9 @@ DLLDECL int fgw_wait(int *rc)
 	errno=ECHILD;
 	return -1;
     }
-    p=(int) children[i-WAIT_OBJECT_0];
+    p=childpid[i-WAIT_OBJECT_0];
     GetExitCodeProcess(children[i-WAIT_OBJECT_0], &r);
-    *rc=(int) r;
+    *rc=(int) (r<<8);
     removechild(children[i-WAIT_OBJECT_0]);
     return p;
 }
