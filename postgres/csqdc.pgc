@@ -6,7 +6,7 @@
 	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Nov 26
-	Current release: Nov 26
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -238,7 +238,7 @@ static void pg_clear_row(pg_statement *stmt)
 	    pg_column *column=stmt->columns+i;
 
 	    if (column->text)
-		PGTYPESchar_free(column->text);
+		free(column->text);
 	    if (column->bytes)
 		PQfreemem(column->bytes);
 	    memset(column, 0, sizeof(*column));
@@ -860,7 +860,12 @@ DLLDECL exprstack_t *sqd_nexttoken(int field, fgw_stmttype *st)
 	if (*(timestamp *) var->sqldata==INT64_MIN ||
 	    *(timestamp *) var->sqldata==INT64_MAX)
 	{
-	    column->text=PGTYPEStimestamp_to_asc(*(timestamp *) var->sqldata);
+	    char *text=PGTYPEStimestamp_to_asc(*(timestamp *) var->sqldata);
+
+	    if (!text)
+		goto nomem;
+	    column->text=strdup(text);
+	    PGTYPESchar_free(text);
 	    if (!column->text)
 		goto nomem;
 	    expr->type=CSTRINGTYPE;

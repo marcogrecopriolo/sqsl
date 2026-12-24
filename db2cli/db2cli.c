@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Oct 05
-	Current release: Jul 17
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -28,6 +28,7 @@
 /* FIXME connection private data */
 
 #include <errno.h>
+#include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -448,7 +449,7 @@ static void sqd_describe(fgw_stmttype *st)
     {
 	if (!c->sqldata)
 	{
-	    e->val.string+=(long) (st_p->outbuf);
+	    e->val.string=st_p->outbuf+(ptrdiff_t) e->val.string;
 	    if (e->type==CDTIMETYPE)
 	    {
 		c->sqldata=e->val.string+DTIMESIZE;

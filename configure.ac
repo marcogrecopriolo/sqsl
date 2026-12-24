@@ -1,10 +1,10 @@
 dnl	CONFIGURE.ac - Master autoconf defs
 dnl	
 dnl	The Structured Query Scripting Language
-dnl	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
+dnl	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 dnl	
 dnl	Initial release: Feb 05
-dnl	Current release: Jun 20
+dnl	Current release: Dec 26
 dnl
 dnl	This library is free software; you can redistribute it and/or
 dnl	modify it under the terms of the GNU Lesser General Public
@@ -138,6 +138,8 @@ case "$TARGET" in
     ;;
   MinGW)
     AC_SUBST(DNT, "-DNT")
+    AC_SUBST(CC_EXTRA, "-D__USE_MINGW_ANSI_STDIO=1")
+    AC_SUBST(CC_SRC_EXTRA, "-D__USE_MINGW_ANSI_STDIO=1")
     AC_SUBST(CC_SO_FLAG, "-shared")
     AC_SUBST(DLLEXT, ".dll")
     AC_SUBST(LD_EXTRA, "-Wl[,]--wrap=main")

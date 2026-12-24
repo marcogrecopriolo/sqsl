@@ -3166,7 +3166,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-24 12:07:19 +0000"
+PACKAGE_DATE="2026-12-24 16:56:23 +0000"
 
 
 
@@ -4802,6 +4802,10 @@ case "$TARGET" in
     ;;
   MinGW)
     DNT="-DNT"
+
+    CC_EXTRA="-D__USE_MINGW_ANSI_STDIO=1"
+
+    CC_SRC_EXTRA="-D__USE_MINGW_ANSI_STDIO=1"
 
     CC_SO_FLAG="-shared"
 

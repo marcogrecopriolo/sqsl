@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2018 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
-	Current release: May 18
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -76,6 +76,7 @@
 #include <sqltypes.h>
 #include <decimal.h>
 #include <datetime.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -552,7 +553,7 @@ doint:
 	    {
 		if (!c->sqldata)
 		{
-		    e->val.string+=(long) (st_p->sqlbuf);
+		    e->val.string=st_p->sqlbuf+(ptrdiff_t) e->val.string;
 		    c->sqldata=e->val.string;
 		}
 		c->sqlind=n;
