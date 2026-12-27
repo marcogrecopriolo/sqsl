@@ -41,10 +41,9 @@ dist_noinst_DATA = solid.c
 	$(COMPILE) -c -o $@ $<
 
 $(top_srcdir)/solidimpodbcu.a:
-	nm "$(SOLIDDIR)/lib/solidimpodbcu.lib" | $(AWK) \
-	    'BEGIN { print "EXPORTS" } \
-	     /T _/ { sub("_+", ""); print $$3; sub("@.*", ""); print $$3; } \
-	     { next }' > $(top_srcdir)/solid.def; \
+	(cd "$(SOLIDDIR)/lib" && nm solidimpodbcu.lib) > solid.nm && \
+	$(AWK) 'BEGIN { print "EXPORTS" } $$2 == "T" && $$3 !~ /^\./ { sub(/\r$$/, "", $$3); sub(/^_+/, "", $$3); if (!seen[$$3]++) print $$3; s=$$3; sub(/@.*/, "", s); if (s!=$$3 && !seen[s]++) print s }' solid.nm > $(top_srcdir)/solid.def && \
+	rm -f solid.nm && \
 	dlltool --def $(top_srcdir)/solid.def \
 	        --dll "$(SOLIDDLL)" \
 	        -k --output-lib $@
@@ -52,9 +51,9 @@ $(top_srcdir)/solidimpodbcu.a:
 #rats! only gmake supports $^
 #order is important!
 fgwsolid$(DLLEXT): solid.$(OBJEXT) $(SOLIDEXTRA)
-	$(SOLIDLINK) $(LD_SRC_EXTRA) -o $@ solid.o $(SOLIDEXTRA) $(SOLIDLIBS)
+	$(SOLIDLINK) $(LD_SRC_EXTRA) -o $@ solid.$(OBJEXT) $(SOLIDEXTRA) $(SOLIDLIBS)
 
 clean-local:
 	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-solid.o: Makefile
+solid.$(OBJEXT): Makefile

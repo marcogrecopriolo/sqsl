@@ -39,9 +39,18 @@
 #include <pgtypes_numeric.h>
 #include <pgtypes_timestamp.h>
 #include "cosdc.h"
+#include "coslc.h"
 #include "csqrc.h"
 #include "crqxd.h"
 #include "cxslc.h"
+
+#ifdef FGW_VENDOR_CRT
+#define FGW_CRT_STR2(x) #x
+#define FGW_CRT_STR(x) FGW_CRT_STR2(x)
+#define FGW_VENDOR_CRT_NAME FGW_CRT_STR(FGW_VENDOR_CRT)
+#else
+#define FGW_VENDOR_CRT_NAME NULL
+#endif
 
 EXEC SQL INCLUDE sqlda.h;
 
@@ -246,7 +255,7 @@ static void pg_clear_row(pg_statement *stmt)
     while (stmt->row)
     {
 	next=stmt->row->desc_next;
-	free(stmt->row);
+	XSL_CALL(fgw_vendorfree)(FGW_VENDOR_CRT_NAME, stmt->row);
 	stmt->row=next;
     }
 }
@@ -314,7 +323,7 @@ EXEC SQL END DECLARE SECTION;
 	PQfreemem(stmt->cursor_sql);
     free(stmt->cursor_name);
     free(stmt->columns);
-    free(stmt->metadata);
+    XSL_CALL(fgw_vendorfree)(FGW_VENDOR_CRT_NAME, stmt->metadata);
     free(stmt);
     st->sqlstmt=NULL;
 }

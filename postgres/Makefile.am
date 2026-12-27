@@ -30,7 +30,7 @@ csqdc.c: $(srcdir)/csqdc.pgc
 csqdc.$(OBJEXT): csqdc.c Makefile
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNT) \
 	  $(DNEED_XSL) -DFGWSOURCE $(SQSL_RUNTIME_DEFS) $(POSTGRES_CPPFLAGS) \
-	  -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib -c -o $@ csqdc.c
+	  $(POSTGRES_CRT_DEFINE) -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib -c -o $@ csqdc.c
 	rm csqdc.c
 
 fgwpostgres$(DLLEXT): csqdc.$(OBJEXT)

@@ -31,7 +31,6 @@
 #ifdef MVS
 #include <windows.h>
 #define DLLDECL __declspec(dllexport)
-#undef near
 
 /* hack alert! no unistd.h - trick XSL into compiling */
 #define pid_t int
@@ -49,6 +48,7 @@ typedef SSIZE_T ssize_t;
 /*
 ** for old time's sake
 */
+#undef near				/* windows.h defines near empty */
 #undef IGNORE				/* some MinGW have it, I should move to FGW_IGNORE */
 #if defined(__STDC__) || defined(MVS)	/* MSVC supports ANSI C even when __STDC__ is undefined. */
 #define IGNORE (void)

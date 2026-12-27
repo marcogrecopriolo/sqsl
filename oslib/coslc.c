@@ -255,7 +255,7 @@ static int fgw_dospawn(char *cmd, PROCESS_INFORMATION *pi)
         return ENOMEM;
     sprintf(cl, "/C %s", cmd);
     memset(&si, 0, sizeof(si));
-    memset(pi, 0, sizeof(pi));
+    memset(pi, 0, sizeof(*pi));
     si.cb=sizeof(si);
     if (!(comspec=getenv("COMSPEC")))
 	comspec="c:\\windows\\system32\\cmd.exe";
@@ -375,6 +375,14 @@ DLLDECL int fgw_funlock(int fd)
    way winbase.h and windows.h are written, they are best left here */
 
 /*
+** sleep for ms milliseconds (avoid exposing windows.h / stdcall Sleep in coslc.h)
+*/
+DLLDECL void fgw_millisleep(int ms)
+{
+    Sleep(ms);
+}
+
+/*
 ** dlopen
 */
 DLLDECL void *fgw_dlopen(char *f)
@@ -409,6 +417,45 @@ DLLDECL char *fgw_dlerror()
     rc=GetLastError();
     sprintf((char *) &errbuf, "%d", rc);
     return (char *) &errbuf;
+}
+
+/*
+** free memory allocated by a vendor DLL using its CRT free()
+*/
+DLLDECL void fgw_vendorfree(const char *crt, void *ptr)
+{
+    static struct {
+	const char *crt;
+	void (*fn)(void *);
+    } cache[4];
+    int i;
+
+    if (!ptr)
+	return;
+    if (!crt)
+    {
+	free(ptr);
+	return;
+    }
+    for (i=0; i<4 && cache[i].crt; i++)
+	if (!strcmp(cache[i].crt, crt))
+	{
+	    cache[i].fn(ptr);
+	    return;
+	}
+    {
+	HMODULE mod=GetModuleHandleA(crt);
+	void (*fn)(void *)=mod? (void (*)(void *)) GetProcAddress(mod, "free"): NULL;
+
+	if (!fn)
+	    fn=free;
+	if (i<4)
+	{
+	    cache[i].crt=crt;
+	    cache[i].fn=fn;
+	}
+	fn(ptr);
+    }
 }
 
 /*

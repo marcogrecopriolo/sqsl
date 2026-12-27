@@ -76,16 +76,26 @@
 #include <sqltypes.h>
 #include <decimal.h>
 #include <datetime.h>
+#include <sqliapi.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "cosdc.h"
+#include "coslc.h"
 EXEC SQL include "crxuc.h";
 #include "crqfc.h"
 #include "csqrc.h"
 #include "crqxd.h"
 #include "cxslc.h"
+
+#ifdef FGW_VENDOR_CRT
+#define FGW_CRT_STR2(x) #x
+#define FGW_CRT_STR(x) FGW_CRT_STR2(x)
+#define FGW_VENDOR_CRT_NAME FGW_CRT_STR(FGW_VENDOR_CRT)
+#else
+#define FGW_VENDOR_CRT_NAME NULL
+#endif
 
 typedef struct sqlvar_struct sqlva;
 
@@ -278,8 +288,13 @@ EXEC SQL END DECLARE SECTION;
 		 i; i--, c++)
 		if ((c->sqltype==SQLTEXT || c->sqltype==SQLBYTES) &&
 		    c->sqldata && ((ifx_loc_t *) c->sqldata)->loc_buffer)
-			    free(((ifx_loc_t *)c->sqldata)->loc_buffer);
-	    free(st_p->sqlda_ptr);
+#ifdef SQLDA_FREE
+			    SqlFreeMem(((ifx_loc_t *)c->sqldata)->loc_buffer, LOC_BUFFER_FREE);
+	    SqlFreeMem(st_p->sqlda_ptr, SQLDA_FREE);
+#else
+			    XSL_CALL(fgw_vendorfree)(FGW_VENDOR_CRT_NAME, ((ifx_loc_t *)c->sqldata)->loc_buffer);
+	    XSL_CALL(fgw_vendorfree)(FGW_VENDOR_CRT_NAME, st_p->sqlda_ptr);
+#endif
 	}
 /*
 **  input sqlda: look for blob columns & free buffer

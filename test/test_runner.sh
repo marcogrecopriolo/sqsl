@@ -47,7 +47,9 @@ then
 fi
 
 ./$exe ${script}.sqsl > ${script}.res
-diff ${script}.out ${script}.res > ${script}.err
+tr -d '\r' < ${script}.res > ${script}.tmp
+diff ${script}.out ${script}.tmp > ${script}.err
+rm -f ${script}.tmp
 if test -s ${script}.err 
 then
     exit 1

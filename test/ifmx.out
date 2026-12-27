@@ -74,7 +74,7 @@ execute freed statement
 201
 prepare with placeholders
 execute w/o using
-clisdk defect - should be -254, get 100 instead: 100
+-254 or clisdk defect 100
 execute using
 1,systables
 2,syscolumns

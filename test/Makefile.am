@@ -52,7 +52,7 @@ $(top_builddir)/postgres/fgwpostgres$(DLLEXT):
 	cd $(top_builddir)/postgres && $(MAKE) $(AM_MAKEFLAGS) fgwpostgres$(DLLEXT)
 
 fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
-	ln -sf $< $@
+	cp $< $@
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
 

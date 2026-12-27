@@ -48,8 +48,8 @@ dist_noinst_DATA = cb.c cb.h decode.c
 
 #rats! only gmake supports $^
 #order is important!
-fgwcb$(DLLEXT): cb.o decode.o $(CBEXTRA)
-	$(LINKCMD) $(LD_SRC_EXTRA) -L $(CBLIBDIR) -lcouchbase -o $@ cb.o decode.o $(CBEXTRA)
+fgwcb$(DLLEXT): cb.$(OBJEXT) decode.$(OBJEXT) $(CBEXTRA)
+	$(LINKCMD) $(LD_SRC_EXTRA) -L $(CBLIBDIR) -lcouchbase -o $@ cb.$(OBJEXT) decode.$(OBJEXT) $(CBEXTRA)
 
 clean-local:
 	rm -f *$(DLLEXT) *.$(OBJEXT)

@@ -147,8 +147,14 @@ prepare b from select tabid, tabname from systables where tabid <=?;
 display "execute w/o using";
 whenever error continue;
 execute b;
+let rc = dbinfo("sqlca.sqlcode");
 whenever error stop;
-display dbinfo("sqlca.sqlcode") format full "clisdk defect - should be -254, get 100 instead: %i";
+if rc == -254 or rc == 100
+then
+    display "-254 or clisdk defect 100";
+else
+    display rc format full "unexpected sqlcode: %i";
+end if;
 
 { execute using }
 display "execute using";

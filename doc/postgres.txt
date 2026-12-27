@@ -27,6 +27,11 @@ are not implemented. Use ECPG's URI form to pass client connection options.
 See https://www.postgresql.org/docs/current/ecpg-connect.html for the target
 syntax.
 
+When a connection fails, ECPG only records a generic -402 / 08001 error in
+sqlca. Set the SQSL_POSTGRES_CONNECT_DEBUG environment variable to 1 to
+enable ECPG debug tracing on stderr during CONNECT and see the underlying
+libpq error message.
+
 SQL and transactions
 
 The driver passes SQL to PostgreSQL. Use question marks for SQSL placeholders

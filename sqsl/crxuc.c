@@ -1276,6 +1276,28 @@ fgw_dec_t *rxu_todecimal(exprstack_t *r, fgw_dec_t *b, int *n)
     return b;
 }
 
+#ifdef NT
+/*
+** Newer MinGW builds use -D__USE_MINGW_ANSI_STDIO=1 (also needed for %lld),
+** which produces 2-digit exponents. Older MinGW / MSVCRT (e.g. gcc 3.4.4)
+** ignores it and formats exponents with 3 digits (e+000); collapse a leading 0
+** so both paths stay consistent.
+*/
+static void rxu_fixexp(char *b)
+{
+    char *p=b;
+
+    while (*p)
+    {
+	if ((*p=='e' || *p=='E') && (p[1]=='+' || p[1]=='-') &&
+	    p[2]=='0' && p[3]>='0' && p[3]<='9' &&
+	    p[4]>='0' && p[4]<='9' && !(p[5]>='0' && p[5]<='9'))
+	    memmove(p+2, p+3, strlen(p+3)+1);
+	p++;
+    }
+}
+#endif
+
 /*
 ** converts stack entries to strings
 */
@@ -1309,6 +1331,9 @@ char *rxu_tostring(exprstack_t *r, char *b, int *n)
 	break;
       case CDOUBLETYPE:
 	sprintf(b, "%.6g", r->val.real);
+#ifdef NT
+	rxu_fixexp(b);
+#endif
 	break;
       case CDECIMALTYPE:
       case CMONEYTYPE:
@@ -1608,6 +1633,9 @@ char *rxu_tofmtstring(exprstack_t *r, char *b, int l, char *p, int t, int n)
 
       case CDOUBLETYPE:
 	sprintf(b, p, e->val.real);
+#ifdef NT
+	rxu_fixexp(b);
+#endif
 	break;
       case CDATETYPE:
 #if defined(HAS_DTFMT) || !defined(USE_INFORMIX)

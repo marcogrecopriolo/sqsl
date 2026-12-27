@@ -59,7 +59,9 @@ typedef struct {
     void (*fgw_move)(void *d, void *s, int c);
     void (*fgw_escmove)(void *d, void *s, int c, char e);
     int (*fgw_strcasecmp)(char *s1, char *s2);
+    int (*fgw_strncasecmp)(char *s1, char *s2, int l);
     char *(*fgw_strcasestr)(char *s1, char *s2);
+    void (*fgw_vendorfree)(const char *module, void *ptr);
 
 } xsl_t;
 #define XSL_EXPORTED static xsl_t xsl_exported = { 		\
@@ -92,11 +94,14 @@ typedef struct {
     fgw_move,							\
     fgw_escmove,						\
     fgw_strcasecmp,						\
-    fgw_strcasestr						\
+    fgw_strncasecmp,						\
+    fgw_strcasestr,						\
+    fgw_vendorfree						\
 };
 #define XSL_PARMS xsl_t *xsl_exported
 #define XSL_ARGS &xsl_exported
-#define XSL_STATE static xsl_t *xsl_imported;
+#define XSL_STATE xsl_t *xsl_imported;
+#define XSL_EXTERN extern xsl_t *xsl_imported;
 #define XSL_SETSTATE xsl_imported=xsl_exported;
 #define XSL_CALL(s) (xsl_imported->s)
 
@@ -105,6 +110,7 @@ typedef struct {
 #define XSL_PARMS
 #define XSL_ARGS
 #define XSL_STATE
+#define XSL_EXTERN
 #define XSL_SETSTATE
 #define XSL_CALL(s) s
 #endif

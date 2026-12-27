@@ -55,6 +55,7 @@ extern char *fgw_dlerror();
 #define fgw_rand lrand48
 #define fgw_srand srand48
 #define fgw_millisleep(ms) IGNORE usleep((ms)*1000)
+#define fgw_vendorfree(m, p) free(p)
 
 #else
 
@@ -91,12 +92,13 @@ extern int fgw_execl(char *c);
 
 extern void *fgw_dlopen(char *f);
 extern void *fgw_dlsym(void *h, char *s);
+extern void fgw_vendorfree(const char *module, void *ptr);
 
 /* we can afford ditching some blobs consistency checking on non 4gl ports */
 #define fgw_sbrk(i) ((void *) -1)
 #define fgw_rand rand
 #define fgw_srand srand
-#define fgw_millisleep(ms) Sleep(ms)
+extern void fgw_millisleep(int ms);
 
 #endif /* NT*/
 

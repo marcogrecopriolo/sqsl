@@ -28,6 +28,8 @@
 #include "crxuc.h"
 #include "cb.h"
 
+XSL_EXTERN
+
 
 /*
 **determine document type
@@ -762,7 +764,7 @@ int json_parsebool(char *buf, int *d, int *l, exprstack_t *retval)
     if (*l == 0)
 	return 0;
 
-    if (*l>=4 && !fgw_strncasecmp((buf+*d), "true", 4))
+    if (*l>=4 && !XSL_CALL(fgw_strncasecmp)((buf+*d), "true", 4))
     {
 	if (retval!=NULL)
 	{
@@ -773,7 +775,7 @@ int json_parsebool(char *buf, int *d, int *l, exprstack_t *retval)
 	(*l)-=4;
 	(*d)+=4;
     }
-    else if (*l>=5 && !fgw_strncasecmp((buf+*d), "false", 5))
+    else if (*l>=5 && !XSL_CALL(fgw_strncasecmp)((buf+*d), "false", 5))
     {
 	if (retval!=NULL)
 	{
@@ -800,7 +802,7 @@ int json_parsenull(char *buf, int *d, int *l, exprstack_t *retval)
     if (*l == 0)
 	return 0;
 
-    if (*l>=4 && !fgw_strncasecmp((buf+*d), "null", 4))
+    if (*l>=4 && !XSL_CALL(fgw_strncasecmp)((buf+*d), "null", 4))
     {
 	if (retval!=NULL)
 	{

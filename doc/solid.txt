@@ -1,4 +1,4 @@
-SQSL SolidDB data source V0.1 release notes			Dec 23, 2009
+SQSL SolidDB data source V0.1 release notes			Dec 27, 2026
 
 This data source ought to be considered alpha:- I really haven't tested it
 that much. This is my excuse for the sketchy documentation.
@@ -12,9 +12,6 @@ This said, the impression I get is that the Solid run-time libraries might have
 different names depending on the product version. If this is the case, you can
 quickly determine what to link from the makefile in samples/odbc found in  the
 SolidDB installation directory.
-As of this writing, on Windows ports, I haven't managed to properly convert
-the SolidDB ODBC library into an archive, hence it currently builds, but it's
-likely to segv your client.
 If you have a Microsoft Visual Studio installation lying around, there's a
 windows batch file in tools/mvs (aptly named solid.bat) that will build the
 solid source using it.

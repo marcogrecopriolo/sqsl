@@ -33,7 +33,7 @@
 # Have to pass along INFORMIXC and cater for all autoconf amenities...
 COMPILE = INFORMIXC="$(INFORMIXC)"; export INFORMIXC; \
 	  $(ESQL) $(SQSL_RUNTIME_DEFS) -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib \
-	  $(DNEED_XSL) $(DNT) $(CC_RELOC) $(CC_SRC_EXTRA)
+	  $(DNEED_XSL) $(DNT) $(CC_RELOC) $(CC_SRC_EXTRA) $(IFMX_CRT_DEFINE)
 LINK = INFORMIXC="$(INFORMIXC) $(CC_SO_FLAG)"; export INFORMIXC; \
 	  $(ESQL) $(DNT) $(LD_SRC_EXTRA)
 sqsldir = $(bindir)
