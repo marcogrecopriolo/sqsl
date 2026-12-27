@@ -191,9 +191,9 @@ case "$TARGET" in
 #  processes will segv right after the fork() call
 #
 	AC_SUBST(DNT, "-DNT -DCYGDYNAMIC")
-	AC_SUBST(CC_EXTRA, "-mno-cygwin")
+	AC_SUBST(CC_EXTRA, "-mno-cygwin -D__USE_MINGW_ANSI_STDIO=1")
 	AC_SUBST(LD_EXTRA, "-mno-cygwin -Wl[,]--wrap=main")
-	AC_SUBST(CC_SRC_EXTRA, "-mno-cygwin")
+	AC_SUBST(CC_SRC_EXTRA, "-mno-cygwin -D__USE_MINGW_ANSI_STDIO=1")
 	AC_SUBST(LD_SRC_EXTRA, "-mno-cygwin")
 	AC_SUBST(OSLIBD, 'libsqslos$(DLLEXT)')
 	AC_SUBST(OSLINK, '$(top_srcdir)/oslib/libsqslos$(DLLEXT)')
@@ -202,9 +202,9 @@ case "$TARGET" in
 
       *)
 	AC_SUBST(DNT, "-DNT")
-	AC_SUBST(CC_EXTRA, "-mno-cygwin")
+	AC_SUBST(CC_EXTRA, "-mno-cygwin -D__USE_MINGW_ANSI_STDIO=1")
 	AC_SUBST(LD_EXTRA, "-mno-cygwin -Wl[,]--wrap=main")
-	AC_SUBST(CC_SRC_EXTRA, "-mno-cygwin")
+	AC_SUBST(CC_SRC_EXTRA, "-mno-cygwin -D__USE_MINGW_ANSI_STDIO=1")
 	AC_SUBST(LD_SRC_EXTRA, "-mno-cygwin")
 	AC_SUBST(CC_OSL_EXTRA, "-mno-cygwin")
 	AC_SUBST(OSLIBS, 'libsqslos.a')
@@ -848,11 +848,23 @@ dnl that's right, twice!
 	echo "set SOLDIR=$soldir" > tools/mvs/solid.bat
 	cat tools/mvs/solid.bat.in >> tools/mvs/solid.bat
 	;;
-      MSVC|MinGW)
+      MSVC)
 	soliddir=`dirname "$(dirname "$(command -v solsql)")"`
 	AC_SUBST(SOLIDDIR, `cygpath -m "$soliddir"`)
 	AC_SUBST(SOLIDLINK, '$(CC) $(CC_SO_FLAG)')
 	AC_SUBST(SOLIDLIBS, '"$(SOLIDDIR)/lib/solidimpodbcu.lib"')
+	AC_SUBST(SOLIDDEFS, "-DSS_NT")
+	;;
+      MinGW)
+	soliddir=`dirname "$(dirname "$(command -v solsql)")"`
+	AC_SUBST(SOLIDDIR, `cygpath -m "$soliddir"`)
+	AC_SUBST(SOLIDLINK, '$(CC) $(CC_SO_FLAG)')
+	AC_SUBST(SOLIDEXTRA, '$(top_srcdir)/solidimpodbcu.a')
+	soliddll=`ls "$soliddir"/bin/soc*.dll 2>/dev/null | head -n 1`
+	if test -n "$soliddll"
+	then
+	    AC_SUBST(SOLIDDLL, `basename "$soliddll"`)
+	fi
 	AC_SUBST(SOLIDDEFS, "-DSS_NT")
 	;;
       *)
@@ -1000,6 +1012,36 @@ AS_IF([test -n "$POSTGRESSO"], [
     POSTGRESTEST=postgres.sqsl
     POSTGRES_TEST_MODULE='fgwpostgres$(DLLEXT)'
 ])
+AC_SUBST([IFMX_CRT_DEFINE])
+AC_SUBST([POSTGRES_CRT_DEFINE])
+if test -n "$DNT" && test "$msvc" = no; then
+    AC_CHECK_PROG([OBJDUMP], [objdump], [objdump])
+    if test -n "$OBJDUMP"; then
+	sqsl_detect_crt() {
+	    "$OBJDUMP" -p "$1" 2>/dev/null | $AWK '
+		/DLL Name:/ {
+		    d = tolower($NF)
+		    if (d ~ /^api-ms-win-crt-heap-/) { print "ucrtbase.dll"; exit }
+		    if (d ~ /^(ucrtbase|msvcr)[[0-9d]]*\.dll$/) { print d; exit }
+		}'
+	}
+	if test -n "$POSTGRESSO" && test -f "$postgres_bindir/libecpg.dll"; then
+	    pg_crt=`sqsl_detect_crt "$postgres_bindir/libecpg.dll"`
+	    AS_IF([test -n "$pg_crt"],
+		[POSTGRES_CRT_DEFINE="-DFGW_VENDOR_CRT=$pg_crt"])
+	fi
+	if test -n "$IFMXSO"; then
+	    for ifmx_dll in "$INFORMIXDIR"/bin/isqlt*.dll "$INFORMIXDIR"/bin/iclit*.dll; do
+		if test -f "$ifmx_dll"; then
+		    ifmx_crt=`sqsl_detect_crt "$ifmx_dll"`
+		    AS_IF([test -n "$ifmx_crt"],
+			[IFMX_CRT_DEFINE="-DFGW_VENDOR_CRT=$ifmx_crt"])
+		    break
+		fi
+	    done
+	fi
+    fi
+fi
 AC_SUBST([SQSL_SOURCE_MODULE], ["fgw${SQSL_DEFAULT_SOURCE}${DLLEXT}"])
 AC_MSG_NOTICE([using $SQSL_RUNTIME for the plain C runtime])
 

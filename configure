@@ -638,6 +638,9 @@ CBINCLDIR
 CBLIBDIR
 CBSO
 SQSL_SOURCE_MODULE
+OBJDUMP
+POSTGRES_CRT_DEFINE
+IFMX_CRT_DEFINE
 SQSL_CXXLD
 SQSL_CCLD
 SQSL_LINK_FLAGS
@@ -3166,7 +3169,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-24 16:56:23 +0000"
+PACKAGE_DATE="2026-12-27 16:29:18 +0000"
 
 
 
@@ -4874,11 +4877,11 @@ fi
 #
 	DNT="-DNT -DCYGDYNAMIC"
 
-	CC_EXTRA="-mno-cygwin"
+	CC_EXTRA="-mno-cygwin -D__USE_MINGW_ANSI_STDIO=1"
 
 	LD_EXTRA="-mno-cygwin -Wl,--wrap=main"
 
-	CC_SRC_EXTRA="-mno-cygwin"
+	CC_SRC_EXTRA="-mno-cygwin -D__USE_MINGW_ANSI_STDIO=1"
 
 	LD_SRC_EXTRA="-mno-cygwin"
 
@@ -4892,11 +4895,11 @@ fi
       *)
 	DNT="-DNT"
 
-	CC_EXTRA="-mno-cygwin"
+	CC_EXTRA="-mno-cygwin -D__USE_MINGW_ANSI_STDIO=1"
 
 	LD_EXTRA="-mno-cygwin -Wl,--wrap=main"
 
-	CC_SRC_EXTRA="-mno-cygwin"
+	CC_SRC_EXTRA="-mno-cygwin -D__USE_MINGW_ANSI_STDIO=1"
 
 	LD_SRC_EXTRA="-mno-cygwin"
 
@@ -7895,7 +7898,7 @@ then
 	echo "set SOLDIR=$soldir" > tools/mvs/solid.bat
 	cat tools/mvs/solid.bat.in >> tools/mvs/solid.bat
 	;;
-      MSVC|MinGW)
+      MSVC)
 	soliddir=`dirname "$(dirname "$(command -v solsql)")"`
 	SOLIDDIR=`cygpath -m "$soliddir"`
 
@@ -7903,6 +7906,23 @@ then
 
 	SOLIDLIBS='"$(SOLIDDIR)/lib/solidimpodbcu.lib"'
 
+	SOLIDDEFS="-DSS_NT"
+
+	;;
+      MinGW)
+	soliddir=`dirname "$(dirname "$(command -v solsql)")"`
+	SOLIDDIR=`cygpath -m "$soliddir"`
+
+	SOLIDLINK='$(CC) $(CC_SO_FLAG)'
+
+	SOLIDEXTRA='$(top_srcdir)/solidimpodbcu.a'
+
+	soliddll=`ls "$soliddir"/bin/soc*.dll 2>/dev/null | head -n 1`
+	if test -n "$soliddll"
+	then
+	    SOLIDDLL=`basename "$soliddll"`
+
+	fi
 	SOLIDDEFS="-DSS_NT"
 
 	;;
@@ -8241,6 +8261,74 @@ if test -n "$POSTGRESSO"; then :
     POSTGRESTEST=postgres.sqsl
     POSTGRES_TEST_MODULE='fgwpostgres$(DLLEXT)'
 
+fi
+
+
+if test -n "$DNT" && test "$msvc" = no; then
+    # Extract the first word of "objdump", so it can be a program name with args.
+set dummy objdump; ac_word=$2
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+$as_echo_n "checking for $ac_word... " >&6; }
+if ${ac_cv_prog_OBJDUMP+:} false; then :
+  $as_echo_n "(cached) " >&6
+else
+  if test -n "$OBJDUMP"; then
+  ac_cv_prog_OBJDUMP="$OBJDUMP" # Let the user override the test.
+else
+as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+for as_dir in $PATH
+do
+  IFS=$as_save_IFS
+  test -z "$as_dir" && as_dir=.
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir/$ac_word$ac_exec_ext"; then
+    ac_cv_prog_OBJDUMP="objdump"
+    $as_echo "$as_me:${as_lineno-$LINENO}: found $as_dir/$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+fi
+fi
+OBJDUMP=$ac_cv_prog_OBJDUMP
+if test -n "$OBJDUMP"; then
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: $OBJDUMP" >&5
+$as_echo "$OBJDUMP" >&6; }
+else
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+fi
+
+
+    if test -n "$OBJDUMP"; then
+	sqsl_detect_crt() {
+	    "$OBJDUMP" -p "$1" 2>/dev/null | $AWK '
+		/DLL Name:/ {
+		    d = tolower($NF)
+		    if (d ~ /^api-ms-win-crt-heap-/) { print "ucrtbase.dll"; exit }
+		    if (d ~ /^(ucrtbase|msvcr)[0-9d]*\.dll$/) { print d; exit }
+		}'
+	}
+	if test -n "$POSTGRESSO" && test -f "$postgres_bindir/libecpg.dll"; then
+	    pg_crt=`sqsl_detect_crt "$postgres_bindir/libecpg.dll"`
+	    if test -n "$pg_crt"; then :
+  POSTGRES_CRT_DEFINE="-DFGW_VENDOR_CRT=$pg_crt"
+fi
+	fi
+	if test -n "$IFMXSO"; then
+	    for ifmx_dll in "$INFORMIXDIR"/bin/isqlt*.dll "$INFORMIXDIR"/bin/iclit*.dll; do
+		if test -f "$ifmx_dll"; then
+		    ifmx_crt=`sqsl_detect_crt "$ifmx_dll"`
+		    if test -n "$ifmx_crt"; then :
+  IFMX_CRT_DEFINE="-DFGW_VENDOR_CRT=$ifmx_crt"
+fi
+		    break
+		fi
+	    done
+	fi
+    fi
 fi
 SQSL_SOURCE_MODULE="fgw${SQSL_DEFAULT_SOURCE}${DLLEXT}"
 
