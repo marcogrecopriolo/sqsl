@@ -42,10 +42,10 @@ nodist_sqsl_SCRIPTS = fgwifmx$(DLLEXT)
 dist_noinst_DATA = csqdc.c
 
 # rats! only gmake supports $^
-fgwifmx$(DLLEXT): csqdc.o
-	$(LINK) -o $@ csqdc.o
+fgwifmx$(DLLEXT): csqdc.$(OBJEXT)
+	$(LINK) -o $@ csqdc.$(OBJEXT)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-csqdc.o: Makefile
+csqdc.$(OBJEXT): Makefile

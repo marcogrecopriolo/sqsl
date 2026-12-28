@@ -41,15 +41,16 @@
 #ifdef CASTVALP
 #include <value.h>
 #endif
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "cosdc.h"
-#include "ccmnc.h"
-#include "chstc.h"
-#include "csqec.h"
-#include "csqoc.h"
+#include "crxuc.h"
+#include "crqfc.h"
 #include "csqrc.h"
-#include "crxcc.h"
-#include "csqsc.h"
+#include "crqxd.h"
+#include "cxslc.h"
 
 #define SQ_EXECPROC 56		/* not defined in 4.x */
 #ifndef MASKNONULL
@@ -66,7 +67,8 @@ typedef struct fgw_ifxstmt
     char *sqlbuf;		/* data returned from engine */
     struct sqlda *sqlda_ptr;	/* sqlda area */
     struct sqlda sqlda_in;	/* input sqlda area */
-    int sqlda_entries;		/* current # of allocated placeholder entries */`
+    int sqlda_entries;		/* current # of allocated placeholder entries */
+    int prepared;		/* _iqprepare succeeded */
     exprstack_t *exprlist;	/* stack containing one row of data */
 } fgw_ifxstmttype;
 
@@ -84,13 +86,13 @@ XSL_STATE
 DLLDECL int sqd_init(XSL_PARMS)
 {
     XSL_SETSTATE
-    return SO_MASK|SO_SRCFLG;
+    return SO_MASK|SO_SRCFLG|SO_TYPEABI;
 }
 
 /*
 **  connect to an engine
 */
-DLLDECL sqd_connect(host, as, user, passwd, opt, ca, private)
+DLLDECL void sqd_connect(host, as, user, passwd, opt, ca, private)
 char *host;
 char *as;
 char *user;
@@ -106,7 +108,7 @@ char **private;
 /*
 ** set current connection
 */
-DLLDECL sqd_setconnection(host, name,  ca, private)
+DLLDECL void sqd_setconnection(host, name,  ca, private)
 char *host, *name;
 ca_t *ca;
 char *private;
@@ -118,8 +120,8 @@ char *private;
 /*
 ** disconnect from engine
 */
-DLLDECL sqd_disconnect(host, name, ca, private)
-char *host, name;
+DLLDECL void sqd_disconnect(host, name, ca, private)
+char *host, *name;
 ca_t *ca;
 char *private;
 {
@@ -144,7 +146,7 @@ DLLDECL fgw_ifxstmttype *sqd_newstatement()
 /*
 **  free used resources
 */
-DLLDECL sqd_freestatement(st, clean)
+DLLDECL void sqd_freestatement(st, clean)
 fgw_stmttype *st;
 int clean;
 {
@@ -156,10 +158,10 @@ int clean;
     {
 	if (clean)
 	{
- 	    fgw_move((void *) &_SQ1, (void *) &st_p->_SQ1, sizeof(_SQCURSOR));
-	    if (st_p->curstate>=ST_NEWLYOPENED)
+	    memcpy((void *) &_SQ1, (void *) &st_p->_SQ1, sizeof(_SQCURSOR));
+	    if (st->curstate>=ST_NEWLYOPENED)
 		_iqclose(&_SQ1);
-	    if (st_p->curstate>=ST_PREPARED)
+	    if (st_p->prepared)
 		_iqfree(&_SQ1);
 	}
 /*
@@ -170,7 +172,7 @@ int clean;
 	    for (i=st_p->sqlda_ptr->sqld, c=st_p->sqlda_ptr->sqlvar;
 		 i; i--, c++)
 		if ((c->sqltype==SQLTEXT || c->sqltype==SQLBYTES) &&
-		    ((loc_t *) c->sqldata)->loc_buffer)
+		    c->sqldata && ((loc_t *) c->sqldata)->loc_buffer)
 		    free(((loc_t *) c->sqldata)->loc_buffer);
 	    free(st_p->sqlda_ptr);
 	}
@@ -191,6 +193,8 @@ int clean;
         }
 	if (st_p->sqlbuf)
 	    free(st_p->sqlbuf);
+	if (st_p->exprlist)
+	    free(st_p->exprlist);
 	free(st_p);
     }
 }
@@ -198,17 +202,15 @@ int clean;
 /*
 **  mark statement for later reuse
 */
-DLLDECL sqd_closestatement(st)
+DLLDECL void sqd_closestatement(st)
 fgw_stmttype *st;
 {
     fgw_ifxstmttype *st_p;
-    int i;
-    sqlva *c;
 
     if (st && (st_p=(fgw_ifxstmttype *) st->sqlstmt))
     {
- 	fgw_move((void *) &_SQ1, (void *) &st_p->_SQ1, sizeof(_SQCURSOR));
-	if (st_p->curstate>=ST_NEWLYOPENED)
+	memcpy((void *) &_SQ1, (void *) &st_p->_SQ1, sizeof(_SQCURSOR));
+	if (st->curstate>=ST_NEWLYOPENED)
 	{
 	    _iqclose(&_SQ1);
 	    st->curstate=ST_DECLARED;
@@ -219,7 +221,7 @@ fgw_stmttype *st;
 /*
 ** set cursor name
 */
-DLLDECL sqd_setcursor(st_p, curs)
+DLLDECL void sqd_setcursor(st_p, curs)
 fgw_stmttype *st_p;
 char *curs;
 {
@@ -252,8 +254,9 @@ char *b;
 	else
 	{
 	    c=b+s;
-	    while (*--c==' ');
-	    *++c='\0';
+	    while (c>b && c[-1]==' ')
+		c--;
+	    *c='\0';
 	}
 	break;
       case CDOUBLETYPE:
@@ -283,7 +286,7 @@ char *b;
 /*
 **  prepare statement
 */
-DLLDECL sqd_prepare(st, query)
+DLLDECL void sqd_prepare(st, query)
 struct fgw_stmt *st;
 char *query;
 {
@@ -293,11 +296,11 @@ char *query;
 	(st_p=(fgw_ifxstmttype *) st->sqlstmt))
     {
 	memset(st->ca, 0, sizeof(ca_t));
-	memset(_SQ1, 0, sizeof(_SQCURSOR));
+	memset(&_SQ1, 0, sizeof(_SQCURSOR));
 	_iqprepare(&_SQ1, query);
-        if (sqlca.sqlcode<0)
-           goto badexit;
-	st_p->curstate=ST_PREPARED;
+	if (sqlca.sqlcode<0)
+	    goto badexit;
+	st_p->prepared=1;
 	_iqdscribe(&_SQ1, &st_p->sqlda_ptr);
 	if (sqlca.sqlcode<0)
 	    goto badexit;
@@ -325,7 +328,7 @@ char *query;
 ** adjusting sizes if necessary, adding up the total memory required
 */
 	    for (i=st_p->sqlda_ptr->sqld, c=st_p->sqlda_ptr->sqlvar,
-		 e=st_p->exprlist; i; i--, c++)
+		 e=st_p->exprlist; i; i--, c++, e++)
 	    {
 		c->sqldata=NULL;
 		c->sqltype=MASKNONULL(c->sqltype);
@@ -406,18 +409,19 @@ doint:
 /*
 ** then we allocate memory & fixup the pointers
 */
-	    if (!(st_p->sqlbuf=(char *) malloc(bufsize)))
+	    if (!(st_p->sqlbuf=(char *) malloc(bufsize+
+					   st_p->sqlda_ptr->sqld*sizeof(int))))
 	    {
 		sqlca.sqlcode=RC_NOMEM;
 		goto badexit;
 	    }
 	    for (i=st_p->sqlda_ptr->sqld, c=st_p->sqlda_ptr->sqlvar,
 		 n=(short *) (st_p->sqlbuf+bufsize), e=st_p->exprlist;
-		 i; i--, c++, n++)
+		 i; i--, c++, e++, n++)
 	    {
 		if (!c->sqldata)
 		{
-		    e->val.string+=(long) (st_p->sqlbuf);
+		    e->val.string=st_p->sqlbuf+(ptrdiff_t) e->val.string;
 		    c->sqldata=e->val.string;
 		}
 		c->sqlind=n;
@@ -430,6 +434,7 @@ doint:
 		    ((loc_t *) c->sqldata)->loc_buffer=NULL;
 		    ((loc_t *) c->sqldata)->loc_indicator=0;
 		    ((loc_t *) c->sqldata)->loc_mflags=0;
+		    break;
 		  case SQLBYTES:
 		    e->type=FGWBYTETYPE;
 		    ((loc_t *) c->sqldata)->loc_loctype=LOCMEMORY;
@@ -448,15 +453,15 @@ doint:
 		}
 	    }
 	    if (!st_p->curname[0])
-		sprintf(st_p->curname, "fgwc%i", st_p->st_entry.int_id);
-	    _iqddclcur(&_SQ1, st_p->curname, st_p->options & SO_WITHHOLD?
+		sprintf(st_p->curname, "fgwc%i", st->st_entry.int_id);
+	    _iqddclcur(&_SQ1, st_p->curname, st->options & SO_WITHHOLD?
 				4096: 0);
-            if (sqlca.sqlcode!=0)
+	    if (sqlca.sqlcode!=0)
 	    {
 		st_p->curname[0]='\0';
- 		goto badexit;
+		goto badexit;
 	    }
-	    st_p->curstate=ST_DECLARED;
+	    st->curstate=ST_DECLARED;
 	    st->options|=SO_STATICBUF;
 	    sqlca.sqlcode=0;
 	}
@@ -465,17 +470,12 @@ doint:
 */
 	else
 	{
-	    if (sqlca.sqlcode==SQ_EXECPROC || st_p->sqlda_ptr->sqld)
-/*
-** either an insert statement, or a SP that returns nothing)
-*/
-		st->options=|SO_OUTPUT;
 	    st->curstate=ST_EXECUTABLE;
 	    sqlca.sqlcode=0;
 	}
 badexit:
 	if (st_p)
-	    fgw_move((void *) &st_p->_SQ1, (void *) &_SQ1, sizeof(_SQCURSOR));
+	    memcpy((void *) &st_p->_SQ1, (void *) &_SQ1, sizeof(_SQCURSOR));
 	st->ca->sqlcode=sqlca.sqlcode;
 	st->ca->sqlerrd1=sqlca.sqlerrd[1];
 	st->ca->sqlerrd2=sqlca.sqlerrd[2];
@@ -487,7 +487,7 @@ badexit:
 /*
 ** allocates input sqlda
 */
-DLLDECL sqd_allocateda(st, entries)
+DLLDECL void sqd_allocateda(st, entries)
 fgw_stmttype *st;
 int entries;
 {
@@ -498,7 +498,10 @@ int entries;
     short *n;
 
     if (st_p==NULL)
+    {
 	st->ca->sqlcode=RC_INSID;
+	return;
+    }
 /*
 ** free prexisting blobs
 */
@@ -508,8 +511,8 @@ int entries;
 	     i; i--, c++)
 	    if (c->sqltype==SQLTEXT || c->sqltype==SQLBYTES)
 	    {
-		if (((ifx_loc_t *) c->sqldata)->loc_mflags)
-		    free(((ifx_loc_t *) c->sqldata)->loc_buffer);
+		if (((loc_t *) c->sqldata)->loc_mflags)
+		    free(((loc_t *) c->sqldata)->loc_buffer);
 		free(c->sqldata);
 		c->sqltype=CINTTYPE;
 	    }
@@ -532,7 +535,7 @@ int entries;
 	    memset(sqlvar, 0, sizeof(struct sqlvar_struct));
 	    sqlvar->sqltype=CSTRINGTYPE;
 	    sqlvar->sqldata="";
-	    sqlvar->ind=n;
+	    sqlvar->sqlind=n;
 	}
     }
     else
@@ -542,7 +545,7 @@ int entries;
 /*
 ** sets next placeholder
 */
-DLLDECL sqd_bindda(st, entry, type, size, value)
+DLLDECL void sqd_bindda(st, entry, type, size, value)
 fgw_stmttype *st;
 int entry;
 int type;
@@ -572,7 +575,6 @@ char *value;
 ** we leave sqllen to 0 in most cases on purpose - the engine will
 ** truncate strings or extend datetimes/intervals if necessary
 */
-    memset(sqlvar, 0, sizeof(sqlvar));
     switch (type)
     {
       case FGWBYTETYPE:
@@ -609,7 +611,7 @@ char *value;
 	    if (sqlvar->sqltype==CSTRINGTYPE)
 	    {
 		blob->loc_buffer=value;
-		blob->loc_bufsize=stleng(value);
+		blob->loc_bufsize=strlen(value);
 		blob->loc_size=blob->loc_bufsize;
 		blob->loc_mflags=0;
 	    }
@@ -617,7 +619,7 @@ char *value;
 	    {
 		blob->loc_bufsize=MAXNUMLEN;
 		col2text(type, value, blob->loc_buffer);
-		blob->loc_size=stleng(blob->loc_buffer);
+		blob->loc_size=strlen(blob->loc_buffer);
 		blob->loc_mflags=LOC_ALLOC;
 	    }
 	    else
@@ -658,8 +660,8 @@ char *value;
 /*
 **  execute non select statement
 */
-DLLDECL sqd_immediate(st_p)
-fgw_stmttype *st_p;
+DLLDECL void sqd_immediate(st)
+fgw_stmttype *st;
 {
     struct fgw_ifxstmt *st_p;
 
@@ -671,10 +673,10 @@ fgw_stmttype *st_p;
 	st->ca->sqlcode=RC_NEXEC;
     else
     {
-	fgw_move((void *) &_SQ1, (void *) &st_p->_SQ1, sizeof(_SQCURSOR));
+	memcpy((void *) &_SQ1, (void *) &st_p->_SQ1, sizeof(_SQCURSOR));
 	_iqxecute(&_SQ1, 0, (struct sqlvar_struct *) 0,
 		  (struct sqlda *) /* &st_p->sqlda_in */ 0, (struct value *) 0);
-	fgw_move((void *) &st_p->_SQ1, (void *) &_SQ1, sizeof(_SQCURSOR));
+	memcpy((void *) &st_p->_SQ1, (void *) &_SQ1, sizeof(_SQCURSOR));
 	st->ca->sqlcode=sqlca.sqlcode;
 	st->ca->sqlerrd1=sqlca.sqlerrd[1];
 	st->ca->sqlerrd2=sqlca.sqlerrd[2];
@@ -684,7 +686,7 @@ fgw_stmttype *st_p;
 /*
 **  loads next row
 */
-DLLDECL sqd_nextrow(st)
+DLLDECL void sqd_nextrow(st)
 fgw_stmttype *st;
 {
     struct fgw_ifxstmt *st_p;
@@ -701,7 +703,7 @@ fgw_stmttype *st;
 	st->ca->sqlcode=RC_NDECL;
 	return;
     }
-    fgw_move((void *) &_SQ1, (void *) &st_p->_SQ1, sizeof(_SQCURSOR));
+    memcpy((void *) &_SQ1, (void *) &st_p->_SQ1, sizeof(_SQCURSOR));
     if (st->curstate==ST_DECLARED)
     {
 	_iqcopen(&_SQ1, 0, (struct sqlvar_struct *) 0,
@@ -709,17 +711,17 @@ fgw_stmttype *st;
 	     (struct value *) 0, 0);
 	if (sqlca.sqlcode!=0)
 	    goto badexit;
-	st_p->curstate=ST_NEWLYOPENED;
+	st->curstate=ST_NEWLYOPENED;
     }
     _iqnftch(&_SQ1, 0, (struct sqlvar_struct *) 0, st_p->sqlda_ptr,
 	     1, (long) 0, 0, (struct sqlvar_struct *) 0, (struct sqlda *) 0, 0);
-    fgw_move((void *) &st_p->_SQ1, (void *) &_SQ1, sizeof(_SQCURSOR));
     if (!sqlca.sqlcode)
 	st->curstate=ST_OPENED;
 badexit:
-    st_p->ca->sqlcode=sqlca.sqlcode;
-    st_p->ca->sqlerrd1=sqlca.sqlerrd[1];
-    st_p->ca->sqlerrd2=sqlca.sqlerrd[2];
+    memcpy((void *) &st_p->_SQ1, (void *) &_SQ1, sizeof(_SQCURSOR));
+    st->ca->sqlcode=sqlca.sqlcode;
+    st->ca->sqlerrd1=sqlca.sqlerrd[1];
+    st->ca->sqlerrd2=sqlca.sqlerrd[2];
 }
 
 /*
@@ -745,20 +747,22 @@ fgw_stmttype *st_p;
 	if (!b->loc_buffer || !b->loc_size || b->loc_indicator)
 	{
 	    e->length=-1;
-	    e->val.string=""
+	    e->val.string="";
 	}
 	else
 	{
-	    if (b->loc_bufsize==b->loc_size &&
-		(c=(char *) realloc(b->loc_buffer, b->loc_bufsize+1)))
+	    if (b->loc_bufsize==b->loc_size)
 	    {
-		b->loc_buffer=c;
-		b->loc_bufsize++;
+		if (c=(char *) realloc(b->loc_buffer, b->loc_bufsize+1))
+		{
+		    b->loc_buffer=c;
+		    b->loc_bufsize++;
+		}
+		else
+		    b->loc_size--;
 	    }
-	    else
-		b->loc_size--;
 	    *(b->loc_buffer+b->loc_size)='\0';
-	    e->val.string=c;
+	    e->val.string=b->loc_buffer;
 	    e->length=b->loc_size;
 	}
 	break;
@@ -788,7 +792,7 @@ fgw_stmttype *st_p;
 /*
 ** returns error message string
 */
-DLLDECL sqd_errmsg(err, buf, len)
+DLLDECL void sqd_errmsg(err, buf, len)
 int err;
 char *buf;
 int len;

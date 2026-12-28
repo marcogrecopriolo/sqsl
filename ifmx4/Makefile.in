@@ -625,13 +625,13 @@ uninstall-am: uninstall-nodist_sqslSCRIPTS
 
 
 # rats! only gmake supports $^
-fgwifmx$(DLLEXT): csqdc.o
-	$(LINK) -o $@ csqdc.o
+fgwifmx$(DLLEXT): csqdc.$(OBJEXT)
+	$(LINK) -o $@ csqdc.$(OBJEXT)
 
 clean-local:
-	rm -f *$(DLLEXT) *.o
+	rm -f *$(DLLEXT) *.$(OBJEXT)
 
-csqdc.o: Makefile
+csqdc.$(OBJEXT): Makefile
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.
