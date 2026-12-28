@@ -1,0 +1,68 @@
+{ basic get expansions }
+display "get";
+display "<+ get 'hello' +>" format full;
+display <+ get 2+3 +> format full;
+display "<+ get 'a', 'b', 'c' +>" format full;
+display "<+ g 'abbr' +>" format full;
+display "<+ GET 'upper' +>" format full;
+
+{ quotes, separator, and put }
+display "quotes, separator, put";
+display "<+ quotes '!' separator ',' get 'a', 'b', 'c' +>" format full;
+display "<+ quotes '[]' separator ', ' get 'x', 'y' +>" format full;
+display "<+ put gv get 'stored' +>" format full;
+display gv format full;
+display "<+ get gv +>" format full;
+
+{ nesting }
+display "nesting";
+display <+ get <+ get 40 +> + 2 +> format full;
+display "<+ get '<+ quotes '[]' get 'a', 'b' +>' +>" format full;
+
+{ escaping and expansion comments }
+display "escape and comments";
+display "\<+ not expanded \+>" format full;
+display "\<* not a comment \*>" format full;
+display "a<* comment *>b" format full;
+display "a<* outer <* inner *> still *>b" format full;
+display "a<* ignored <+ get 99 +> here *>b" format full;
+
+{ fixtures for read / exec / include }
+output to "expand-list.res";
+display "# comment line";
+display "";
+display "alpha";
+display "beta";
+display "gamma";
+output to "expand-f1.res";
+display "one";
+output to "expand-f2.res";
+display "two";
+output to "expand-inc2.res";
+display 'display "from-inc2";';
+output to "expand-inc1.res";
+display 'display "from-inc1";';
+display '\<+ include read expand-inc2.res \+>';
+output to "expand-inc-expr.res";
+display 'display "inc:\<+ get 6*7 \+>";';
+append to default;
+
+{ read silent }
+display "read silent";
+display "<+ silent single read expand-list.res +>" format full;
+display "<+ silent multiple read expand-list.res +>" format full;
+display "<+ silent multiple separator ',' quotes '!' read expand-list.res +>" format full;
+display "<+ silent multiple separator '-' quotes '()' read expand-list.res +>" format full;
+display "<+ silent put rv read expand-list.res +>" format full;
+display rv format full;
+display "<+ silent multiple separator ':' read expand-f1.res expand-f2.res +>" format full;
+
+{ read include (recursive) }
+display "read include";
+<+ include read expand-inc-expr.res +>
+<+ include read expand-inc1.res +>
+
+{ exec silent }
+display "exec silent";
+display "<+ silent single exec cat expand-list.res +>" format full;
+display "<+ silent multiple separator ',' exec cat expand-list.res +>" format full;

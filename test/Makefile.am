@@ -22,14 +22,14 @@
 #
 dist_noinst_DATA = test_runner.sh \
 		   arith.out arith.sqsl expr.out expr.sqsl \
-		   format.out format.sqsl \
+		   expand.out expand.sqsl format.out format.sqsl \
 		   control.out control.sqsl simple.out simple.sqsl \
 		   aggregate.out aggregate.sqsl pattern.sqsl pattern.out \
 		   clone.out clone.sqsl \
 		   regex.out regex.sqsl ifmx.out ifmx.sqsl \
 		   postgres.out postgres.sqsl
 				
-TESTS = arith.sqsl expr.sqsl format.sqsl control.sqsl simple.sqsl \
+TESTS = arith.sqsl expr.sqsl expand.sqsl format.sqsl control.sqsl simple.sqsl \
         aggregate.sqsl pattern.sqsl clone.sqsl $(REGEXTEST) $(IFMXTEST) \
         $(POSTGRESTEST)
 TEST_EXTENSIONS = .sqsl

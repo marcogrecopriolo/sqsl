@@ -407,7 +407,7 @@ int fgw_sqlexplode(char *src, int srclen, fgw_loc_t *vars, int verbose, int exps
 ** fix some defaults
 */
 	   if (tokid!=TOK_PROMPT && tokid!=TOK_PASSWD &&
-	       !(opts & MOD_ROWS))
+	       !(opts & (TOK_INCLUDE|MOD_ROWS)))
 	   {
 		if (expstate==ES_SILENT)
 		    opts|=TOK_SILENT;
@@ -1083,7 +1083,7 @@ static int fgw_streamsilent(fgw_fdesc *sd, expbuf_t *expbuf, char *quotes,
 /*
 ** if not first time round, then a comma is in order
 */
-	    if (expbuf->ep_len && loops && *separator &&
+	    if (expbuf->ep_len && *separator &&
 		(errno=appendstring_ep(expbuf, separator, sl)))
 		return -1;
 /*

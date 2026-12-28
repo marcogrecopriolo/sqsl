@@ -1,0 +1,36 @@
+get
+hello
+5
+abc
+abbr
+upper
+quotes, separator, put
+!a!,!b!,!c!
+[x], [y]
+stored
+stored
+stored
+nesting
+42
+[a][b]
+escape and comments
+<+ not expanded +>
+<* not a comment *>
+ab
+ab
+ab
+read silent
+alpha
+alphabetagamma
+!alpha!,!beta!,!gamma!
+(alpha)-(beta)-(gamma)
+alpha
+alpha
+one:two
+read include
+inc:42
+from-inc1
+from-inc2
+exec silent
+alpha
+alpha,beta,gamma

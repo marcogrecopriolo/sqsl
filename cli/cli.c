@@ -175,6 +175,11 @@ int main(int argc, char **argv)
 		    }
 		}
 	    }
+	    else
+	    {
+		fgw_sqlrelease(&vars);
+		exit(0);
+	    }
 	}
     }
 /*
