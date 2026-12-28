@@ -1,0 +1,61 @@
+{ string functions (ascii is in pattern.sqsl, match needs regex) }
+display "strings";
+display "[" || ("abc   " clipped) || "]" format full;
+display "[" || (4 spaces) || "]" format full;
+display length("abc   "), char_length("abc   "), character_length("abc   ") format full "%i %i %i";
+display index("abcdef", "cd"), index("abcdef", "zz") format full "%i %i";
+display pad("ab", 5) format full;
+display "[" || lpad("42", 5) || "]", lpad("42", 5, "0") format full;
+display "[" || rpad("42", 5) || "]", rpad("42", 5, ".") format full;
+display lpad("abcdef", 3), rpad("abcdef", 3) format full;
+display substr("abcdef", 2, 3), substr("abcdef", -3, 2) format full;
+display replace("ababa", "ba", "XY") format full;
+display replace("ababa", "ba") format full;
+display replace("ababa", "a", "Z", 2) format full;
+display lower("HeLLo"), upper("HeLLo"), initcap("hELLO wORLD") format full;
+display hex(0), hex(255) format full;
+
+{ null and conditional functions }
+display "null and conditional";
+display nvl(null, "fallback"), nvl("kept", "fallback") format full;
+display decode(2, 1, "one", 2, "two", "other") format full;
+display decode(9, 1, "one", 2, "two", "other") format full;
+display decode(9, 1, "one", 2, "two") format full;
+
+{ math functions (mod is in control.sqsl, sin is in simple.sqsl) }
+display "math";
+display abs(-3.5), abs(3.5) format full;
+display round(1.4), round(1.6), round(1.234, 2) format full;
+display trunc(1.9), trunc(1.239, 2) format full;
+display sqrt(9), pow(2, 10), root(27, 3) format full;
+display exp(0), log10(1000), round(logn(exp(2)), 4) format full;
+display cos(0), tan(0), round(acos(1), 4), round(asin(0), 4), round(atan(0), 4), round(atan2(0, 1), 4) format full;
+let rv = random(10, 1);
+display (rv >= 0 and rv < 10) format full;
+
+{ date / time / interval functions }
+display "datetime";
+let d = mdy(3, 15, 2024);
+display year(d), month(d), day(d), weekday(d) format full "%i %i %i %i";
+display date("15/03/2024", "dd/mm/yyyy") == d format full;
+display today is not null format full;
+display current is not null format full;
+display current year to day is not null format full;
+display datetime("2024-03-15 10:20:30") year to second format full;
+display timestamp("2024-03-15") year to day format full;
+display interval("10:20:30") hour to second is not null format full;
+display duration("5") day to day is not null format full;
+
+{ misc / environment / file functions (fopen/sclose/dbinfo/run in simple.sqsl, getpid in clone.sqsl) }
+display "misc";
+display eval('display 6*7;') format full;
+display (getenv("PATH") is not null and length(getenv("PATH")) > 0) format full;
+display (getenv("SQSL_DEFINITELY_NOT_SET_XYZ") == "") format full;
+display user is not null format full;
+display sqlcode, sqlerrd1, sqlerrd2, errno format full "%i %i %i %i";
+
+output to "funcs-file.res";
+display "file-data";
+append to default;
+display filetotext("funcs-file.res") format full;
+display filetoblob("funcs-file.res") is not null format full;

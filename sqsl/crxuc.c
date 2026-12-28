@@ -2746,7 +2746,7 @@ void rxu_mdy(exprstack_t *e, short mdy[3], int *isnull)
     int d;
 
     d=rxu_todate(e, isnull);
-    if (!isnull)
+    if (!*isnull)
 	rjulmdy(d, mdy);
 }
 

@@ -338,6 +338,7 @@ int rxf_filetotext(fgw_stacktype *s)
 	goto bad1;
     }
     fgw_move(o.val.string, fd->fd_buf, fd->fd_buflen);
+    *(o.val.string+fd->fd_buflen)='\0';
     o.length=fd->fd_buflen;
     (void) fgw_fdclose(fd);
     rxu_pushresult(s, &o);
@@ -379,6 +380,7 @@ int rxf_filetoblob(fgw_stacktype *s)
 	goto bad1;
     }
     fgw_move(o.val.string, fd->fd_buf, fd->fd_buflen);
+    *(o.val.string+fd->fd_buflen)='\0';
     o.length=fd->fd_buflen;
     (void) fgw_fdclose(fd);
     rxu_pushresult(s, &o);
@@ -472,12 +474,18 @@ static void rxf_dopadding(int cnt, char *ist, char *ost)
 {
     int l;
 
-    l=strlen(ist);
+    if (!(l=strlen(ist)))
+    {
+	memset(ost, ' ', cnt);
+	return;
+    }
     while (cnt>0)
     {
-	fgw_move(ost, ist, cnt);
-	cnt-=l;
-	ost+=l;
+	int n=cnt<l? cnt: l;
+
+	fgw_move(ost, ist, n);
+	cnt-=n;
+	ost+=n;
     }
 }
 
@@ -824,12 +832,15 @@ int rxf_eval(fgw_stacktype *s)
 {
 #ifdef PUREPARSER
     exprstack_t *i, o;
-    int n, l, rc;
+    int n, l, rc=0;
     char *e, ebuf[STRINGCONVSIZE];
     parserstate_t state;
     fgw_loc_t txtvar;
+    errorinfo_t errorinfo;
 
     memset(&o, 0, sizeof(o));
+    memset(&txtvar, 0, sizeof(txtvar));
+    memset(&errorinfo, 0, sizeof(errorinfo));
     l=0;
     i=rxu_arglist(s, NULL);
     e=rxu_tostring(i, (char *) &ebuf, &n);
@@ -856,6 +867,7 @@ int rxf_eval(fgw_stacktype *s)
 	state.flags=pstate->flags & ~(PF_QUIT|PF_VERBOSE);
 	state.expstate=pstate->expstate;
 	state.touch=pstate->touch;
+	state.errorinfo=&errorinfo;
 	memcpy(&state.errorlog, pstate->errorlog, sizeof(state.errorlog));
 	state.txtvar=&txtvar;
 	fgw_locatetext(state.txtvar);
@@ -1290,8 +1302,10 @@ static int fgw_round(fgw_stacktype *s, double r)
 	    d=pow(10.0, -k);
 	    if (f>0.0)
 		o.val.real=floor((f/d)+r)*d;
+	    else if (f<0.0)
+		o.val.real=ceil((f/d)-r)*d;
 	    else
-		o.val.real=floor((f/d)-r)*d;
+		o.val.real=0.0;
 	}
     }
     rxu_pushresult(s, &o);
@@ -2167,6 +2181,7 @@ static int rxf_dorlpad(fgw_stacktype *s, exprstack_t *o, char **c, char *cbuf,
     exprstack_t *i;
     int n1, n2, n3;
 
+    *il=0;
     memset(o, 0, sizeof(exprstack_t));
     i=rxu_arglist(s, pc);
     if (*pc!=2 && *pc!=3)
@@ -2185,10 +2200,15 @@ static int rxf_dorlpad(fgw_stacktype *s, exprstack_t *o, char **c, char *cbuf,
 	}
 	if (n2)
 	   *l=1;
+	else if (*l<0)
+	    return RC_BFINV;
 	if (!(o->val.string=fgw_smalloc(*l)))
 	    return RC_NOMEM;
 	else if (n1 || n2 || n3)
+	{
 	    rxu_setnull(o, CSTRINGTYPE);
+	    *il=*l;
+	}
 	else if (*l<=(*il=strlen(*c)))
 	{
 	    fgw_move(o->val.string, *c, *l);
@@ -2258,8 +2278,11 @@ int rxf_upper(fgw_stacktype *s)
 	if (n)
 	    rxu_setnull(&o, CSTRINGTYPE);
 	else
+	{
 	    for (ip=c, op=o.val.string; *ip; fgw_chrnext(ip), fgw_chrnext(op))
 		*op=fgw_toupper(*ip);
+	    *op='\0';
+	}
     }
     else
 	return RC_NOMEM;
@@ -2286,8 +2309,11 @@ int rxf_lower(fgw_stacktype *s)
 	if (n)
 	    rxu_setnull(&o, CSTRINGTYPE);
 	else
+	{
 	    for (ip=c, op=o.val.string; *ip; fgw_chrnext(ip), fgw_chrnext(op))
 		*op=fgw_tolower(*ip);
+	    *op='\0';
+	}
     }
     else
 	return RC_NOMEM;
@@ -2309,26 +2335,25 @@ int rxf_initcap(fgw_stacktype *s)
     i=rxu_arglist(s, NULL);
     c=rxu_tostring(i, (char *) &cbuf, &n);
     if (n)
-	o.val.intvalue=0;
+	rxu_setnull(&o, CSTRINGTYPE);
     else if (!(o.val.string=fgw_smalloc(strlen(c))))
 	return RC_NOMEM;
     else
     {
 	o.type=CSTRINGTYPE;
-	ip=c;
-	op=o.val.string;
 	notaletter=1;
 	for (ip=c, op=o.val.string; *ip; fgw_chrnext(ip), fgw_chrnext(op))
-	    if (fgw_islower(*ip) && notaletter)
+	    if (fgw_isalpha(*ip))
 	    {
-		*op=fgw_toupper(*ip);
+		*op=notaletter? fgw_toupper(*ip): fgw_tolower(*ip);
 		notaletter=0;
 	    }
 	    else
 	    {
-		notaletter=!fgw_isalpha(*ip);
 		*op=*ip;
+		notaletter=1;
 	    }
+	*op='\0';
     }
     rxu_pushresult(s, &o);
     return 0;
