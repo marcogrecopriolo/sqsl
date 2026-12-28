@@ -847,7 +847,7 @@ int rxo_assign(fgw_stacktype *s)
 {
     exprstack_t cv, *t, *e, *sub;
     int rs=-1, re, n1, n2;
-    int vl, el, ol, sp;
+    int vl, el, ol, tl, sp;
     int rc;
     char *tb, *eb, ebuf[STRINGCONVSIZE];
     char *v, vbuf[STRINGCONVSIZE];
@@ -894,7 +894,9 @@ int rxo_assign(fgw_stacktype *s)
 	return rc;
     v=rxu_tostring(&cv, (char *) &vbuf, &n1);
     vl=strlen(v);
-    if (!(tb=fgw_smalloc(ol=rs-re+1)))
+    ol=re-rs+1;
+    tl=(re>=vl)? re+1: vl;
+    if (!(tb=fgw_smalloc(tl)))
 	return RC_NOMEM;
     strcpy(tb, v);
     eb=rxu_tostring(e, (char *) &ebuf, &n2);

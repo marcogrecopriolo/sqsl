@@ -89,3 +89,77 @@ do
 		display i;
 	end if;
 end for;
+
+{ elif, else if, and fi }
+display "elif / else if / fi";
+for i in 1 to 4
+do
+    if i == 1
+    then
+        display "one";
+    elif i == 2
+    then
+        display "two";
+    else if i == 3
+    then
+        display "three";
+    else
+        display "other";
+    fi;
+done;
+
+{ break and continue in for }
+display "for break / continue";
+for i in 1 to 10
+do
+    if i == 3
+    then
+        continue;
+    fi;
+    if i == 6
+    then
+        break;
+    fi;
+    display i;
+done;
+
+{ break and continue in while with done }
+display "while break / continue / done";
+let i = 0;
+while i < 10
+do
+    let i = i + 1;
+    if mod(i, 2) == 0
+    then
+        continue;
+    fi;
+    if i > 7
+    then
+        break;
+    fi;
+    display i;
+done;
+
+{ break and continue in foreach }
+display "foreach break / continue";
+foreach input from "foreach.res" pattern delimited into c1, c2, c3
+do
+    if c1 == 20
+    then
+        continue;
+    fi;
+    if c1 == 40
+    then
+        break;
+    fi;
+    display c1, c2, c3 format delimited;
+end foreach;
+
+{ error log to }
+display "error log to";
+output to "control-err.res";
+append to default;
+whenever error continue;
+let er = eval('error log to "control-err.res"; whenever error stop; let z = 1/0;');
+whenever error stop;
+display length(filetotext("control-err.res")) > 0 format full;

@@ -64,3 +64,23 @@ nested for / if / for 11,12,2,31,32,4,51...
 91
 92
 10
+elif / else if / fi
+one
+two
+three
+other
+for break / continue
+1
+2
+4
+5
+while break / continue / done
+1
+3
+5
+7
+foreach break / continue
+10|11|12|
+30|31|32|
+error log to
+1

@@ -23,16 +23,16 @@
 dist_noinst_DATA = test_runner.sh \
 		   arith.out arith.sqsl expr.out expr.sqsl \
 		   expand.out expand.sqsl funcs.out funcs.sqsl \
-		   format.out format.sqsl \
+		   hash.out hash.sqsl format.out format.sqsl \
 		   control.out control.sqsl simple.out simple.sqsl \
 		   aggregate.out aggregate.sqsl pattern.sqsl pattern.out \
 		   clone.out clone.sqsl \
 		   regex.out regex.sqsl ifmx.out ifmx.sqsl \
 		   postgres.out postgres.sqsl
 				
-TESTS = arith.sqsl expr.sqsl expand.sqsl funcs.sqsl format.sqsl control.sqsl \
-        simple.sqsl aggregate.sqsl pattern.sqsl clone.sqsl $(REGEXTEST) \
-        $(IFMXTEST) $(POSTGRESTEST)
+TESTS = arith.sqsl expr.sqsl expand.sqsl funcs.sqsl hash.sqsl format.sqsl \
+        control.sqsl simple.sqsl aggregate.sqsl pattern.sqsl clone.sqsl \
+        $(REGEXTEST) $(IFMXTEST) $(POSTGRESTEST)
 TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
 AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)

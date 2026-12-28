@@ -1,0 +1,19 @@
+subscripts
+a c f
+bcd abcdef
+aXcdef
+aXYZef
+hashes
+3
+10 20 30
+10 30
+30 10
+10||30|
+nested hash
+1 2
+xy xz
+dispose hash entry
+2
+1 1 1
+dispose whole hash
+1
