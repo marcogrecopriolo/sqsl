@@ -1,4 +1,4 @@
-SQSL PostgreSQL data source release notes
+SQSL PostgreSQL data source V0.1 release notes              Dec 01, 2026
 
 Building hints
 

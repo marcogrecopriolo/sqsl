@@ -24,6 +24,6 @@ docdir = $(exec_prefix)/doc
 
 dist_doc_DATA = sqslref.md \
 		db2sqc.txt db2cli.txt solid.txt \
-		clients.md demo.md postgres.txt \
+		clients.md demo.md postgres.txt ifmx.txt \
 		cb.txt json.txt net.txt
 dist_noinst_DATA = fglpp.txt

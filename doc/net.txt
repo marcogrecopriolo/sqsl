@@ -1,5 +1,4 @@
-
-SQSL network data streams  V0.1 release notes			Mar 31, 2017
+SQSL network data streams V0.1 release notes			Mar 31, 2017
 
 This library provides a mechanism to open, read from and write to from network
 connections.

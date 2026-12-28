@@ -1,0 +1,90 @@
+SQSL Informix data source V0.9 release notes                     Dec 28, 2026
+
+SQSL ships two Informix dynamic SQL drivers:
+
+- ifmx   (ifmx/csqdc.ec)  - Informix ESQL/C 5+ / ClientSDK, or c4gl 6+
+- ifmx4  (ifmx4/csqdc.c)  - legacy driver for environments with only c4gl 4.x
+
+Both build a module named fgwifmx and are selected with SOURCE ifmx.
+
+Building hints
+
+Configure detects esql (ESQLVER) and c4gl (I4GLVER). Pass --enable-c4gl=no to
+skip c4gl detection if you want to avoid it.
+
+- If esql is present, configure selects ifmx and includes $INFORMIXDIR/incl/esql.
+- If only c4gl is present, configure uses c4gl with $INFORMIXDIR/incl/tools and
+  selects ifmx4 for I4GLVER < 600, or ifmx for I4GLVER >= 600.
+
+The Informix and PostgreSQL runtimes use different SQSL value layouts, even
+though the module is called fgwifmx in both builds. Use the module built for
+the runtime your SQSL client uses.
+
+On Windows:
+
+- MSVC builds fgwifmx.dll directly via esql /MT -target:dll. A standalone
+  batch file is also provided in tools/mvs/ifmx.bat.
+- Cygwin/MinGW builds invoke tools/esqlcyg and pass -D"__int64=long long".
+- Because the Informix ESQL/C DLL typically links a different C runtime than
+  MinGW, ifmx/csqdc.ec frees output sqlda and locator buffers with SqlFreeMem
+  (SQLDA_FREE / LOC_BUFFER_FREE) when available, falling back to
+  fgw_vendorfree (using FGW_VENDOR_CRT detected at configure time via objdump).
+
+Connection options
+
+Use SOURCE ifmx to select the driver. It is the initial source when SQSL is
+built with the Informix runtime, though there is no default connection.
+
+    CONNECT TO "mydb" SOURCE ifmx;
+
+AS supplies a connection alias, and USER and USING supply login credentials.
+Connections are opened WITH CONCURRENT TRANSACTION. Trailing options after the
+connection clauses are not implemented and fail with a syntax error (RC_PSNTX).
+
+Named connections (CONNECT TO, SET CONNECTION and DISCONNECT with a host or
+connection name) are enabled when I4GLVER > 699, ESQLVER < 500 or
+ESQLVER > 600. On 5.x/6.x ESQL/C builds, passing a host or connection name
+returns RC_NIMPL.
+
+Further features
+
+ifmx supports Informix DECIMAL, MONEY, DATE, DATETIME, INTERVAL, TEXT and
+BYTES values. On the Informix runtime these pass through natively; on the
+PostgreSQL runtime they are converted to and from the SQSL PostgreSQL types.
+
+WITH HOLD cursors and insert cursors (SO_INSCURS) are supported in ifmx.
+Error messages are retrieved via rgetlmsg(), and interrupts are forwarded to
+the engine via sqlbreak().
+
+Limitations
+
+DBMONEY formatting is not implemented yet.
+
+DATABASE statements cannot be prepared, so exclusive locking via connection
+options is not supported.
+
+Some newer Informix ClientSDK releases return 100 (SQLNOTFOUND) rather than
+-254 when executing a prepared statement with unbound placeholders without
+USING. Earlier Informix releases return -254. test/ifmx.sqsl accepts both.
+
+ifmx/csqdc.ec is also shared with the db2esql source (symlinking to it for
+ClientSDK 2.90 to 3.50). Because esql often emits identical symbol names in
+Informix and DB2 modes, db2esql is built but not installed by default. DB2 mode
+in esql/c has been broken since roughly ClientSDK 3.50 anyway.
+
+ifmx4 status
+
+ifmx4 exists solely to cover old environments where only Informix-4GL (c4gl)
+4.x is available and there is no ESQL/C 5+ / ClientSDK compiler.
+
+Warning: ifmx4 is untested and was last compiled around 2000. In particular:
+
+- It does not support named connections (host/name arguments to connect, set
+  connection and disconnect return RC_NIMPL).
+- Because ESQL/C 4 segfaults on heap-allocated _SQCURSOR structs, it copies
+  statement cursors to and from a static _SQCURSOR _SQ1 workaround.
+- Input placeholder descriptors are currently commented out in _iqxecute()
+  and _iqcopen() (passing 0 instead of &st_p->sqlda_in).
+
+Treat ifmx4 as historical, untested code that may still need adjustments on a
+real c4gl 4.x installation.
