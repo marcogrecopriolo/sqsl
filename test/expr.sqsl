@@ -1,0 +1,96 @@
+{ unary and literals }
+display "unary and literals";
+display -5, +5, -(-5) format full "%i %i %i";
+display 0x1a, 0XFF, 017 format full "%i %i %i";
+display 1.5e2, 2.5e-1 format full;
+
+{ comparisons }
+display "comparisons";
+display 2=2, 2==2, 2=3 format full "%i %i %i";
+display 2!=3, 2<>3, 2!=2, 2<>2 format full "%i %i %i %i";
+display 2<=2, 2<=1, 2>=2, 1>=2 format full "%i %i %i %i";
+display 1=null format full;
+display 1!=null format full;
+
+{ boolean logic and null checks }
+display "logic and null";
+display (1=1) and (2=2), (1=1) and (2=3) format full "%i %i";
+display (1=1) or (2=3), (1=2) or (2=3) format full "%i %i";
+display (1=1) or null format full;
+display (1=2) or null format full;
+display (1=1) and null format full;
+display not (1=1), not (1=2) format full "%i %i";
+display not null format full;
+display null is null, 1 is null, null is not null, 1 is not null format full "%i %i %i %i";
+
+{ in / not in }
+display "in / not in";
+display 2 in (1, 2, 3), 4 in (1, 2, 3) format full "%i %i";
+display 4 not in (1, 2, 3), 2 not in (1, 2, 3) format full "%i %i";
+display "b" in ("a", "b", "c"), "z" in ("a", "b", "c") format full "%i %i";
+display null in (1, 2, 3) format full;
+display 4 not in (1, null, 3) format full;
+display 1 not in (1, null, 3) format full;
+
+{ between / not between }
+display "between";
+display 2 between 1 and 3, 4 between 1 and 3 format full "%i %i";
+display 1 between 1 and 3, 3 between 1 and 3 format full "%i %i";
+display 4 not between 1 and 3, 2 not between 1 and 3 format full "%i %i";
+display null between 1 and 3 format full;
+display 2 between null and 3 format full;
+
+{ like / matches / escape }
+display "like / matches";
+display "abcdef" like "a%f", "abcdef" like "a_cdef", "abcdef" like "a_f" format full "%i %i %i";
+display "abcdef" not like "z%" format full;
+display "a%b" like "a!%b" escape "!", "axb" like "a!%b" escape "!" format full "%i %i";
+display "a_b" like "a!_b" escape "!", "axb" like "a!_b" escape "!" format full "%i %i";
+display "abcdef" matches "a*f", "abcdef" matches "a?cdef", "abcdef" matches "a[abc]cdef" format full "%i %i %i";
+display "abcdef" matches "a[~b]cdef", "axcdef" matches "a[~b]cdef" format full "%i %i";
+display "abcdefghijklmnopqr" like "abc%opq_" format full;
+display "abcdef" not matches "z*" format full;
+display "a*b" matches "a!*b" escape "!", "axb" matches "a!*b" escape "!" format full "%i %i";
+display null like "a%" format full;
+display "abc" matches null format full;
+
+{ case expressions }
+display "case";
+display case 2 when 1 then "one" when 2 then "two" else "other" end format full;
+display case 9 when 1 then "one" when 2 then "two" else "other" end format full;
+display case 9 when 1 then "one" when 2 then "two" end format full;
+display case when 1 > 2 then "gt" when 1 = 1 then "eq" else "other" end format full;
+display case when 1 > 2 then "gt" when 2 > 3 then "gt2" end format full;
+
+{ picture }
+display "picture";
+display 0 picture "&&&&" format full;
+display 1.1 picture "###.##" format full;
+display 123.45 picture "####.##" format full;
+display null picture "####" format full;
+
+{ casts and concat }
+display "casts and concat";
+display cast(2.9, int) format full;
+display cast("42", int) + 8 format full;
+display "3"::float + 0.5 format full;
+display cast("12.34", decimal) format full;
+display cast("12.34", money) format full;
+display (123::string) || "!" format full;
+display cast(123, string) || "!" format full;
+display cast("abc", byte) is not null, cast(null, byte) is null format full "%i %i";
+display cast("2024-03-15 10:20:30", datetime year to second) format full;
+display (cast("2024-03-15 10:20:30", datetime year to second))::datetime year to day format full;
+display (cast("2024-03-15 10:20:30", datetime year to second))::date is not null format full;
+display (5 units day) is not null format full;
+display (3 units hour) is not null format full;
+display (null units day) is null format full;
+display (cast("10:20:30", interval hour to second)) is not null format full;
+
+{ decimal arithmetic and division by zero }
+display "decimal and errors";
+display cast("10.25", decimal) + cast("2.11", decimal) format full;
+whenever error continue;
+let z = 1/0;
+display "survived div zero";
+whenever error stop;

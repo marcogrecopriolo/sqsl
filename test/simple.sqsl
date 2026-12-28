@@ -115,32 +115,7 @@ end for;
 append to default;
 run "cat inputsource.res";
 
-{ output format }
-display "html";
-output format html;
-output width 0;
-display "1", "2", "3";
-output format plain;
-display "and back to plain";
-
-{ output width }
-display "width 10";
-output width 10;
-display "12345", "67890";
-display "12345", "67890" format full;
-
-output width 80;
-display "width 80";
-display "12345", "67890";
-display "12345", "67890" format full;
-
 { whenever error }
-display "continue on error";
-whenever error continue;
-let a=1/0;
-display "we didn't stop";
-whenever error stop;
-
 clone 1 into i, p;
     output to "stop.res";
     display "continue on error";

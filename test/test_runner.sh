@@ -46,6 +46,7 @@ then
     echo "missing script name or shared object type"
 fi
 
+rm -f ${script}.err ${script}.res
 ./$exe ${script}.sqsl > ${script}.res
 tr -d '\r' < ${script}.out > ${script}.out.tmp
 tr -d '\r' < ${script}.res > ${script}.res.tmp

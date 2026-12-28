@@ -1,0 +1,74 @@
+unary and literals
+-5 5 5
+26 255 15
+150 0.25
+comparisons
+1 1 0
+1 1 0 0
+1 0 1 0
+
+
+logic and null
+1 0
+1 0
+1
+
+
+0 1
+
+1 0 0 1
+in / not in
+1 0
+1 0
+1 0
+
+
+0
+between
+1 0
+1 1
+1 0
+
+
+like / matches
+1 1 0
+1
+1 0
+1 0
+1 1 1
+0 1
+1
+1
+1 0
+
+
+case
+two
+other
+
+eq
+
+picture
+0000
+  1.10
+ 123.45
+
+casts and concat
+2
+50
+3.5
+12.34
+12.34
+123!
+123!
+1 1
+2024-03-15 10:20:30
+2024-03-15
+1
+1
+1
+1
+1
+decimal and errors
+12.36
+survived div zero

@@ -1545,16 +1545,18 @@ int rxo_units(fgw_stacktype *s)
     int n, rc=0;
 
     memset(&r, 0, sizeof(r));
-    rxu_setnull(&r, CINVTYPE);
     o=(exprstack_t *) fgw_stackpop(s);
 /*
 **  we complicate things a bit to have units behave as in the engine
 **  rather than an interval shorthand
 */
+    memset(&i, 0, sizeof(i));
     i.type=CINTTYPE;
-    i.val.intvalue=rxu_toint(o, NULL);
+    i.val.intvalue=rxu_toint(o, &n);
     r.type=CINVTYPE;
-    if (!(r.val.interval=(fgw_intrvl_t *) fgw_smalloc(sizeof(fgw_intrvl_t))))
+    if (n)
+	rxu_setnull(&r, CINVTYPE);
+    else if (!(r.val.interval=(fgw_intrvl_t *) fgw_smalloc(sizeof(fgw_intrvl_t))))
     {
 	rxu_setnull(&r, CINVTYPE);
 	rc=RC_NOMEM;
@@ -2151,7 +2153,7 @@ static int rxo_execmatches(char *source, char *pattern, int *res)
 
 	  /* match one of these characters */
 	  case 'm':
-	    if (fgw_strchr(p, s))
+	    if (!*s || !fgw_strchr(p, s))
 		break;
 	    fgw_chrnext(s);
 	    p+=fgw_strlen(p)+1;
@@ -2160,7 +2162,7 @@ static int rxo_execmatches(char *source, char *pattern, int *res)
 
 	  /* make sure that none of these characters is matched */
 	  case 'M':
-	    if (!fgw_strchr(p, s))
+	    if (!*s || fgw_strchr(p, s))
 		break;
 	    fgw_chrnext(s);
 	    p+=fgw_strlen(p)+1;
@@ -2224,7 +2226,7 @@ static int rxo_addtopattern(char *what, char **which, char **where,
 {
     if (!*which || *left<=1)
     {
-	char *b=realloc(*which, PATSTEP);
+	char *b=realloc(*which, *size+PATSTEP);
 
 	if (!b)
 	    return RC_NOMEM;
@@ -2239,7 +2241,7 @@ static int rxo_addtopattern(char *what, char **which, char **where,
     **where=*what;	/* FIXME: GLS */
     (*where)++;
     **where='\0';
-    *left--;
+    (*left)--;
     return 0;
 }
 
@@ -2254,7 +2256,7 @@ static int inttopattern_sqt(int what, char **which, char **where,
 
     if (!*which || *left<=i)
     {
-	char *b=realloc(*which, PATSTEP);
+	char *b=realloc(*which, *size+PATSTEP);
 
 	if (!b)
 	    return RC_NOMEM;
@@ -2266,7 +2268,7 @@ static int inttopattern_sqt(int what, char **which, char **where,
 	    *size+=PATSTEP;
 	}
     }
-    for (;i; (*where)++, i--, *left--, m-=8)
+    for (;i; (*where)++, i--, (*left)--, m-=8)
         **where=(what>>m) & 0xff;
     **where='\0';
     return 0;
@@ -2353,15 +2355,16 @@ static int rxo_domatches(char *source, char *pattern, exprstack_t *escape,
 	    if ((state & DM_FOUNDMANY) &&
 		(rc=inttopattern_sqt(minlen, &cp, &cpp, &cpl, &cps)))
 		return rc;
-	    state&=~DM_FOUNDMANY;
+	    state&=~(DM_FOUNDMANY|DM_ADDTOSTRING);
 
 	    /* FIXME: complete */
-	    while (*p!=']')
+	    while (*p && *p!=']')
 		if ((rc=rxo_addtopattern(p++, &cp, &cpp, &cpl, &cps)))
 		    return rc;
 	    if ((rc=rxo_addtopattern("", &cp, &cpp, &cpl, &cps)))
 		return rc;
-	    p++;
+	    if (*p==']')
+		p++;
 	}
 	else
 	{
