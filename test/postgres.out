@@ -111,3 +111,34 @@ redirection with prepared target
 22 beta
 31 alpha
 32 beta
+connect as alias
+1,alias
+2,alias
+update
+11 updated
+12 beta
+delete
+22 beta
+prepare update
+11 updated
+12 prepared
+prepare delete
+autocommit
+41 ac
+bad autocommit error
+begin immediate
+61 imm
+begin compound
+62 cmp
+create function
+5
+transaction rollback
+transaction commit
+72 cm
+postgres booleans
+t,f
+postgres bigint
+9000000000
+postgres bytea
+6869
+<BYTE value>

@@ -485,7 +485,8 @@ void rqx_disconnect(parserstate_t *pstate, char *cname, char *source)
 /*
 ** avoid affecting the current source if at all possible
 */
-	    src->currcon=NULL;
+	    if (src->currcon==c)
+		src->currcon=NULL;
 	    src->lastcon=(fgw_conntype *) -1;
 	    if (c)
 		if (c->refcnt)
@@ -1011,6 +1012,28 @@ void rqx_move(stmtstack_t *ss_1, stmtstack_t *ss_2, errorinfo_t *ei)
 	    if (st_1->ca->sqlcode==RC_NOTFOUND)
 	    {
 		st_1->ca->sqlcode=0;		/* order is important */
+		if (st_2->autocommit && nrows &&
+		    (nrows % st_2->autocommit) && src2->sqd_autocommit)
+		{
+		    if (src2->lastcon!=st_2->con)
+		    {
+			sqd_break=src2->sqd_break;
+			(src2->sqd_setconnection)(
+				st_2->con? st_2->con->host: NULL,
+				st_2->con? st_2->con->cn_entry.char_id: NULL,
+				st_2->ca,
+				st_2->con? st_2->con->private_area: NULL);
+			sqd_break=NULL;
+			if (st_2->ca->sqlcode)
+			    goto badexit2;
+			src2->lastcon=st_2->con;
+		    }
+		    sqd_break=src2->sqd_break;
+		    (src2->sqd_autocommit)(st_2);
+		    sqd_break=NULL;
+		    if (st_2->ca->sqlcode)
+			goto badexit2;
+		}
 		st_2->ca->sqlcode=RC_NROWS;
 		st_2->ca->sqlerrd2=nrows;
 		return;
@@ -1093,6 +1116,15 @@ void rqx_move(stmtstack_t *ss_1, stmtstack_t *ss_2, errorinfo_t *ei)
 	if (st_2->ca->sqlcode)
 	    goto badexit2;
 	nrows++;
+	if (st_2->autocommit && !(nrows % st_2->autocommit) &&
+	    src2->sqd_autocommit)
+	{
+	    sqd_break=src2->sqd_break;
+	    (src2->sqd_autocommit)(st_2);
+	    sqd_break=NULL;
+	    if (st_2->ca->sqlcode)
+		goto badexit2;
+	}
     }
 /*
 ** one ought to be enough, but for completeness...

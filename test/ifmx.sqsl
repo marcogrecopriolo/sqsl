@@ -211,3 +211,62 @@ display "redirection with prepared target";
 select tabid+30, tabname from systables where tabid <=2 connection "sysmaster"
     execute d;
 select id, name from dest format full "[##] %s";
+
+{ connection alias and set connection }
+display "connect as alias";
+connect to "sysmaster" source ifmx as "alias1";
+set connection "alias1";
+select tabid, tabname from systables where tabid <=1;
+select tabid, tabname from systables where tabid <=1 connection "alias1";
+set connection "sysmaster";
+disconnect "alias1";
+
+{ update, delete, prepare DML }
+display "update";
+update dest set name = 'updated' where id = 11;
+select id, name from dest where id in (11, 12) order by id format full "[##] %s";
+
+display "delete";
+delete from dest where id = 21;
+select id, name from dest where id in (21, 22) order by id format full "[##] %s";
+
+display "prepare update";
+prepare u from update dest set name = ? where id = ?;
+execute u using 'prepared', 12;
+free u;
+select id, name from dest where id in (11, 12) order by id format full "[##] %s";
+
+display "prepare delete";
+prepare del from delete from dest where id = ?;
+execute del using 22;
+free del;
+select id, name from dest where id in (21, 22) order by id format full "[##] %s";
+
+{ autocommit clause }
+display "autocommit";
+select tabid+40, tabname from systables where tabid <=1
+    insert into dest values(?, ?) autocommit 1;
+select id, name from dest where id = 41 format full "[##] %s";
+whenever error continue;
+select tabid+50, tabname from systables where tabid <=1
+    insert into dest values(?, ?) autocommit 0;
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "bad autocommit error";
+else
+    display "unexpected autocommit success";
+end if;
+whenever error stop;
+
+{ begin immediate and begin compound }
+display "begin immediate";
+begin immediate;
+insert into dest values(61, 'imm');
+end immediate;
+select id, name from dest where id = 61 format full "[##] %s";
+
+display "begin compound";
+begin compound;
+insert into dest values(62, 'cmp');
+end compound;
+select id, name from dest where id = 62 format full "[##] %s";

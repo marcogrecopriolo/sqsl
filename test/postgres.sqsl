@@ -196,5 +196,95 @@ select tabid+30, tabname from (values (1, 'alpha'), (2, 'beta')) as t(tabid, tab
     execute d;
 select id, name from dest order by id format full "[##] %s";
 
+{ connection alias and set connection }
+display "connect as alias";
+connect to "postgres" source postgres as "alias1";
+set connection "alias1";
+select 1, 'alias';
+select 2, 'alias' connection "alias1";
+set connection "postgres";
+disconnect "alias1";
+
+{ update, delete, prepare DML }
+display "update";
+update dest set name = 'updated' where id = 11;
+select id, name from dest where id in (11, 12) order by id format full "[##] %s";
+
+display "delete";
+delete from dest where id = 21;
+select id, name from dest where id in (21, 22) order by id format full "[##] %s";
+
+display "prepare update";
+prepare u from update dest set name = ? where id = ?;
+execute u using 'prepared', 12;
+free u;
+select id, name from dest where id in (11, 12) order by id format full "[##] %s";
+
+display "prepare delete";
+prepare del from delete from dest where id = ?;
+execute del using 22;
+free del;
+select id, name from dest where id in (21, 22) order by id format full "[##] %s";
+
+{ autocommit clause }
+display "autocommit";
+select 41, 'ac' insert into dest values(?, ?) autocommit 1;
+select id, name from dest where id = 41 format full "[##] %s";
+whenever error continue;
+select 51, 'ac' insert into dest values(?, ?) autocommit 0;
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "bad autocommit error";
+else
+    display "unexpected autocommit success";
+end if;
+whenever error stop;
+
+{ begin immediate and begin compound }
+display "begin immediate";
+begin immediate;
+insert into dest values(61, 'imm');
+end immediate;
+select id, name from dest where id = 61 format full "[##] %s";
+
+display "begin compound";
+begin compound;
+insert into dest values(62, 'cmp');
+end compound;
+select id, name from dest where id = 62 format full "[##] %s";
+
+{ create function and call }
+display "create function";
+begin immediate;
+create function pg_temp.sqsl_add(a int, b int) returns int language sql as 'select a + b';
+end immediate;
+select pg_temp.sqsl_add(2, 3);
+
+{ transactions }
+display "transaction rollback";
+begin;
+insert into dest values(71, 'rb');
+rollback;
+select id, name from dest where id = 71 format full "[##] %s";
+
+display "transaction commit";
+begin;
+insert into dest values(72, 'cm');
+commit;
+select id, name from dest where id = 72 format full "[##] %s";
+
+{ postgres types: boolean, bigint, bytea }
+display "postgres booleans";
+select true, false;
+
+display "postgres bigint";
+select 9000000000::bigint;
+
+display "postgres bytea";
+create temp table btest(b bytea);
+insert into btest values (decode('6869', 'hex'));
+select encode(b, 'hex') from btest;
+select b from btest;
+
 { cleanup }
 disconnect "postgres";

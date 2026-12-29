@@ -113,3 +113,22 @@ redirection with prepared target
  2 syscolumns
 31 systables
 32 syscolumns
+connect as alias
+1,systables
+1,systables
+update
+11 updated
+12 syscolumns
+delete
+22 syscolumns
+prepare update
+11 updated
+12 prepared
+prepare delete
+autocommit
+41 systables
+bad autocommit error
+begin immediate
+61 imm
+begin compound
+62 cmp

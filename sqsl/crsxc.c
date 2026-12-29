@@ -1411,7 +1411,8 @@ int rsx_nonredirected(pcode_t *fmt)
     if (pstate->ssp->stmt->curstate==ST_EXECUTABLE)
     {
         if (!pstate->ssp->stmt->intovars.pcodehead &&
-            (pstate->ssp->stmt->options & SO_NOFMT))
+            (!pstate->ssp->stmt->fmt_type ||
+             (pstate->ssp->stmt->options & SO_NOFMT)))
         {
             rqx_run("", pstate->ssp->stmt, pstate->touch, pstate->execinfo);
             status=pstate->ssp->stmt->ca->sqlcode;
@@ -1479,7 +1480,10 @@ int rsx_redirected(pcode_t *fmt)
     /* set up input streams, etc */
     /* TODO whenever error continue for file open */
     if ((status=rxx_execute(NULL, NULL)))
+    {
+	pstate->ca.sqlcode=status;
 	goto bad;
+    }
     if (pstate->stmtstack[1].stmt->phcount==0)
     {
 	status=RC_NOSTR;
@@ -1489,6 +1493,10 @@ int rsx_redirected(pcode_t *fmt)
         query="";
     else
         query=TOKPTR(pstate->stmtstack[0].sqlstart);
+    if (pstate->stmtstack[1].stmt->autocommit &&
+	pstate->stmtstack[0].stmt->con==pstate->stmtstack[1].stmt->con &&
+	pstate->stmtstack[0].stmt->source==pstate->stmtstack[1].stmt->source)
+	pstate->stmtstack[0].stmt->options|=SO_WITHHOLD;
     if (pstate->stmtstack[0].stmt->curstate==ST_UNINITIALIZED)
     {
         rqx_prepare(pstate->stmtstack[0].stmt, query);

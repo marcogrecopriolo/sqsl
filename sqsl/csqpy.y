@@ -1480,6 +1480,7 @@ dstcl3:	  _empty_
 	| KW_AUTOCOMMIT t_exp {
                             instruction_t *i;
 
+			    markend_sql($<tstart>1);
                             i=rxx_newinstr(pstate);
                             FAILCHECK
                             i->func=rsx_autocommit;
@@ -3920,6 +3921,7 @@ static int yylex()
 		/* if not using the using clause in dml, remove SQLHACK for USING */
 	      case KW_USING:
 	      case KW_CONNECTION:
+	      case KW_AUTOCOMMIT:
 		pstate->parseroptions&=~(DMLHACK | SELECTHACK | SQLHACK);
 		return t;
 	      case ';':
@@ -4005,6 +4007,11 @@ redirhack:
 	    if (pstate->prevtoken!=KW_IMMEDIATE && pstate->prevtoken!=KW_COMPOUND)
 	    {
 		t=KW_SQLTOK;
+		if (pstate->prevtoken==';' || pstate->prevtoken==0)
+		{
+		    pstate->ibufp=pstate->tokstart;
+		    pstate->tokstart=pstate->prevtokstart;
+		}
 		pstate->prevtoken=-1;
 	    }
 	    break;

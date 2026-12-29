@@ -579,6 +579,28 @@ EXEC SQL END DECLARE SECTION;
 	st->ca->sqlcode=0;
 }
 
+/*
+** commit current batch for autocommit
+*/
+DLLDECL void sqd_autocommit(fgw_stmttype *st)
+{
+EXEC SQL BEGIN DECLARE SECTION;
+    char *connection;
+EXEC SQL END DECLARE SECTION;
+    PGconn *session;
+
+    memset(st->ca, 0, sizeof(*st->ca));
+    if (!(connection=pg_connection(st)))
+	return;
+    session=ECPGget_PGconn(connection);
+    if (!session || PQtransactionStatus(session)==PQTRANS_IDLE)
+	return;
+    pg_begin_call(connection);
+    EXEC SQL AT :connection COMMIT;
+    pg_end_call();
+    pg_status(st->ca);
+}
+
 static int pg_open_cursor(fgw_stmttype *st, pg_statement *stmt, char *conn)
 {
     char generated[PG_STMT_NAME_SIZE];

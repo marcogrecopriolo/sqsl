@@ -926,6 +926,41 @@ EXEC SQL END DECLARE SECTION;
 }
 
 /*
+** flush and commit current batch for autocommit
+*/
+DLLDECL void sqd_autocommit(st)
+fgw_stmttype *st;
+{
+EXEC SQL BEGIN DECLARE SECTION;
+    struct fgw_ifxstmt *st_p;
+EXEC SQL END DECLARE SECTION;
+
+    if (!st)
+	return;
+    if (!(st_p=(fgw_ifxstmttype *) st->sqlstmt))
+    {
+	st->ca->sqlcode=RC_INSID;
+	return;
+    }
+    if (st->options & SO_INSCURS)
+    {
+	EXEC SQL FLUSH :st_p->curname;
+	if (st->ca->sqlcode=sqlca.sqlcode)
+	    return;
+    }
+    EXEC SQL COMMIT WORK;
+    if (sqlca.sqlcode==0)
+    {
+	EXEC SQL BEGIN WORK;
+	if (sqlca.sqlcode==0 && (st->options & SO_INSCURS))
+	    EXEC SQL OPEN :st_p->curname;
+    }
+    else if (sqlca.sqlcode==-255 || sqlca.sqlcode==-256)
+	sqlca.sqlcode=0;
+    st->ca->sqlcode=sqlca.sqlcode;
+}
+
+/*
 **  loads next row
 */
 DLLDECL void sqd_nextrow(st)
