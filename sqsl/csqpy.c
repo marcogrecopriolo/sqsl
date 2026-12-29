@@ -6993,6 +6993,7 @@ static int getdir_sql(char *s, char *e)
 	    else
 		break;
     }
+    return 0;
 }
 
 #ifdef PUREPARSER

@@ -1,0 +1,69 @@
+-- full line dash comment
+display "dash comment"; -- inline dash comment
+-- { unclosed brace inside dash comment is ignored
+display "after brace in dash";
+
+{ single line block comment }
+{ multi-line
+  block comment }
+display "after block comments";
+
+{ directives: esc / escape / ign / ignore }
+display "esc/escape";
+let {esc} display = 42;
+display {escape} display;
+
+display "ign/ignore";
+let {ign} select = 7;
+display {ignore} select;
+
+display "dash directive";
+let -- esc
+from = 13;
+display -- ign
+from;
+
+{ directive: ident }
+display "ident";
+let {ident} "myvar" = 99;
+display {ident} "myvar";
+let {ident} "display" = 123;
+display {ident} "display";
+
+{ negative scanner and parser error paths }
+display "unbalanced comment";
+output to "scanner-bad.res";
+display "display 1; { unclosed";
+append to default;
+run "./cli scanner-bad.res >/dev/null 2>&1";
+display dbinfo("$?") != 0 format full;
+
+display "unbalanced single quote";
+output to "scanner-bad.res";
+display "display 'unclosed";
+append to default;
+run "./cli scanner-bad.res >/dev/null 2>&1";
+display dbinfo("$?") != 0 format full;
+
+display "unbalanced double quote";
+output to "scanner-bad.res";
+display 'display "unclosed';
+append to default;
+run "./cli scanner-bad.res >/dev/null 2>&1";
+display dbinfo("$?") != 0 format full;
+
+display "unbalanced if block";
+output to "scanner-bad.res";
+display "if 1 then display 1;";
+append to default;
+run "./cli scanner-bad.res >/dev/null 2>&1";
+display dbinfo("$?") != 0 format full;
+
+display "syntax error";
+output to "scanner-bad.res";
+display "display ;";
+append to default;
+run "./cli scanner-bad.res >/dev/null 2>&1";
+display dbinfo("$?") != 0 format full;
+
+display "done";

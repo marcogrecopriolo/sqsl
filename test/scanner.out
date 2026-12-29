@@ -1,0 +1,23 @@
+dash comment
+after brace in dash
+after block comments
+esc/escape
+42
+ign/ignore
+7
+dash directive
+13
+ident
+99
+123
+unbalanced comment
+1
+unbalanced single quote
+1
+unbalanced double quote
+1
+unbalanced if block
+1
+syntax error
+1
+done

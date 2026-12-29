@@ -1,0 +1,6 @@
+{ DELIMIDENT=1 treats double-quoted strings as identifiers }
+let "myvar" = 77;
+display "myvar";
+let "display" = 88;
+display "display";
+display 'single quoted string';

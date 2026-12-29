@@ -35,5 +35,6 @@ qtdemo/*.sqsl
 qtdemo/*.html
 test/*.res
 test/*.err
-test/*.trs
 test/cli
+test/injection
+test/*.trs
