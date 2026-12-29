@@ -556,6 +556,7 @@ top_srcdir = @top_srcdir@
 #
 dist_noinst_DATA = test_runner.sh testext.c injection.c \
 		   delimident.sh delimident.sqsl delimident.out \
+		   net.sqsl net.out \
 		   arith.out arith.sqsl expr.out expr.sqsl \
 		   expand.out expand.sqsl funcs.out funcs.sqsl \
 		   hash.out hash.sqsl format.out format.sqsl \
@@ -570,7 +571,7 @@ dist_noinst_DATA = test_runner.sh testext.c injection.c \
 
 TESTS = arith.sqsl expr.sqsl expand.sqsl funcs.sqsl hash.sqsl format.sqsl \
         control.sqsl simple.sqsl aggregate.sqsl pattern.sqsl clone.sqsl \
-        scanner.sqsl delimident.sh injection$(EXEEXT) \
+        scanner.sqsl delimident.sh injection$(EXEEXT) net.sqsl \
         $(REGEXTEST) $(IFMXTEST) $(POSTGRESTEST)
 
 TEST_EXTENSIONS = .sqsl
@@ -584,7 +585,8 @@ INJ_COMPILE = $(CC) $(CC_EXTRA) $(SQSL_RUNTIME_CPPFLAGS) $(DNT) \
 	      -I$(sqslsrcdir)/sqsl -I$(sqslsrcdir)/oslib
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
-	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) fgwcb$(DLLEXT)
+	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) fgwcb$(DLLEXT) \
+	     fgwnet$(DLLEXT)
 
 all: all-am
 
@@ -948,7 +950,7 @@ uninstall-am:
 .PRECIOUS: Makefile
 
 
-test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT) fgwtestext$(DLLEXT) injection$(EXEEXT)
+test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT) fgwnet$(DLLEXT) fgwtestext$(DLLEXT) injection$(EXEEXT)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
@@ -971,11 +973,17 @@ fgwsolid$(DLLEXT): $(top_builddir)/solid/fgwsolid$(DLLEXT)
 fgwcb$(DLLEXT): $(top_builddir)/cb/fgwcb$(DLLEXT)
 	cp $< $@
 
+fgwnet$(DLLEXT): $(top_builddir)/net/fgwnet$(DLLEXT)
+	cp $< $@
+
 $(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT):
 	cd $(top_builddir)/$(IFMXSO) && $(MAKE) $(AM_MAKEFLAGS) fgwifmx$(DLLEXT)
 
 $(top_builddir)/postgres/fgwpostgres$(DLLEXT):
 	cd $(top_builddir)/postgres && $(MAKE) $(AM_MAKEFLAGS) fgwpostgres$(DLLEXT)
+
+$(top_builddir)/net/fgwnet$(DLLEXT):
+	cd $(top_builddir)/net && $(MAKE) $(AM_MAKEFLAGS) fgwnet$(DLLEXT)
 
 fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
 	cp $< $@

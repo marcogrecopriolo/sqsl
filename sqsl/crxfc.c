@@ -341,6 +341,7 @@ int rxf_filetotext(fgw_stacktype *s)
     *(o.val.string+fd->fd_buflen)='\0';
     o.length=fd->fd_buflen;
     (void) fgw_fdclose(fd);
+    pstate->oserr.sqlcode=0;
     rxu_pushresult(s, &o);
     return 0;
 
@@ -383,6 +384,7 @@ int rxf_filetoblob(fgw_stacktype *s)
     *(o.val.string+fd->fd_buflen)='\0';
     o.length=fd->fd_buflen;
     (void) fgw_fdclose(fd);
+    pstate->oserr.sqlcode=0;
     rxu_pushresult(s, &o);
     return 0;
 
@@ -409,7 +411,7 @@ int rxf_ascii(fgw_stacktype *s)
     memset(&o, 0, sizeof(o));
     i=rxu_arglist(s, NULL);
 /* FIXME: not GLS aware */
-    if (!(o.val.string=fgw_smalloc(1)))
+    if (!(o.val.string=fgw_smalloc(2)))
 	 return RC_NOMEM;
     else
     {

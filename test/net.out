@@ -1,0 +1,15 @@
+bad port zero
+error
+bad port range
+error
+bad service
+error
+bad arg count
+error
+bad accept
+error
+wait
+0
+echo
+10,11,12
+20,21,22

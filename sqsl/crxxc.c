@@ -3,10 +3,10 @@
 
         The 4glWorks application framework
         The Structured Query Scripting Language
-        Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+        Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
         Initial release: May 00
-        Current release: Sep 16
+        Current release: Dec 26
 
         This library is free software; you can redistribute it and/or
         modify it under the terms of the GNU Lesser General Public
@@ -26,6 +26,7 @@
 #include <string.h>
 #include "coslc.h"
 #include "csqpc.h"
+#include "csqrc.h"
 #include "crqxd.h"
 #include "crqxp.h"
 #include "crxoc.h"
@@ -162,10 +163,15 @@ int rxx_execute(pcode_t *pcode, fgw_stmttype *stmt)
     while (pstate->instrp!=last)
     {
 	if (rc=pstate->instrp->func(stack))
-	    {
+	{
 	    pstate->runneroptions&=~RT_CONSTOPT;
-	    return rqx_rc(rc, pstate->instrp->src_id) ;
-	    }
+	    rc=rqx_rc(rc, pstate->instrp->src_id);
+	    if (RC_ERRSKIP(rc))
+		pstate->ca.sqlcode=rc;
+	    return rc;
+	}
+	else if (pstate->instrp->src_id)
+	    pstate->ca.sqlcode=0;
 	pstate->instrp++;
     }
     if (pcode)

@@ -118,7 +118,7 @@ static int fromsqlcode(int c, int d)
 */
 int rqx_rc(int rc, int src_id)
 {
-    if (src_id==0)
+    if (src_id==0 || rc==RC_NOTFOUND || SQ_ISPARSER(SQ_TOSRC(rc)))
 	return rc;
     return SQ_FROMSQLCODE(rc, src_id);
 }

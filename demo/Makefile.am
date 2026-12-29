@@ -1,10 +1,10 @@
 #	MAKEFILE.am - Demos
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2008 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Apr 08
-#	Current release: May 08
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public
@@ -23,4 +23,5 @@
 demodir = $(exec_prefix)/demo
 
 dist_demo_DATA = database.sqsl columns.sqsl indexes.sqsl users.sqsl \
-		 tables.sqsl migrate.sqsl workload1.sqsl workload2.sqsl
+		 tables.sqsl migrate.sqsl workload1.sqsl workload2.sqsl \
+		 httpd.sqsl

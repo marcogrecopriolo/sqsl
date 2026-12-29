@@ -1,17 +1,21 @@
-SQSL network data streams V0.1 release notes			Mar 31, 2017
+SQSL network data streams V0.1 release notes			Dec 29, 2026
 
-This library provides a mechanism to open, read from and write to from network
-connections.
+This library provides a mechanism to open, accept, read from and write to
+network connections.
 
-At this moment in time, it only allows streams via sockets.
-This is done by means of a function named 'tcp' that connects to a specific
-host (ip address or FQDN) and port (service or number) and returns a (SQSL)
-file descriptor from which is then possible to read from and write to, in 
-the usual fashion. 
+At this moment in time, it only allows streams via TCP sockets:
+
+- tcp(host, port): connects to a host (IP address or FQDN) and port (service
+  name or number) and returns a SQSL file descriptor.
+- listen_sock([host,] port): binds and listens on a TCP port (0 selects an
+  ephemeral port) and returns a listener descriptor.
+- port(lfd): returns the bound port number of a listener descriptor.
+- accept_sock(lfd): accepts an incoming connection on a listener descriptor
+  and returns a SQSL file descriptor.
 
 Usage example
 
-LET fd = socket:tcp(host, port);
+LET fd = net:tcp(host, port);
 READ FROM fd PATTERN DELIMITED;
 
 Building hints

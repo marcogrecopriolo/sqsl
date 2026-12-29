@@ -22,6 +22,7 @@
 #
 dist_noinst_DATA = test_runner.sh testext.c injection.c \
 		   delimident.sh delimident.sqsl delimident.out \
+		   net.sqsl net.out \
 		   arith.out arith.sqsl expr.out expr.sqsl \
 		   expand.out expand.sqsl funcs.out funcs.sqsl \
 		   hash.out hash.sqsl format.out format.sqsl \
@@ -36,13 +37,13 @@ dist_noinst_DATA = test_runner.sh testext.c injection.c \
 				
 TESTS = arith.sqsl expr.sqsl expand.sqsl funcs.sqsl hash.sqsl format.sqsl \
         control.sqsl simple.sqsl aggregate.sqsl pattern.sqsl clone.sqsl \
-        scanner.sqsl delimident.sh injection$(EXEEXT) \
+        scanner.sqsl delimident.sh injection$(EXEEXT) net.sqsl \
         $(REGEXTEST) $(IFMXTEST) $(POSTGRESTEST)
 TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
 AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)
 
-test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT) fgwtestext$(DLLEXT) injection$(EXEEXT)
+test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT) fgwnet$(DLLEXT) fgwtestext$(DLLEXT) injection$(EXEEXT)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
@@ -65,11 +66,17 @@ fgwsolid$(DLLEXT): $(top_builddir)/solid/fgwsolid$(DLLEXT)
 fgwcb$(DLLEXT): $(top_builddir)/cb/fgwcb$(DLLEXT)
 	cp $< $@
 
+fgwnet$(DLLEXT): $(top_builddir)/net/fgwnet$(DLLEXT)
+	cp $< $@
+
 $(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT):
 	cd $(top_builddir)/$(IFMXSO) && $(MAKE) $(AM_MAKEFLAGS) fgwifmx$(DLLEXT)
 
 $(top_builddir)/postgres/fgwpostgres$(DLLEXT):
 	cd $(top_builddir)/postgres && $(MAKE) $(AM_MAKEFLAGS) fgwpostgres$(DLLEXT)
+
+$(top_builddir)/net/fgwnet$(DLLEXT):
+	cd $(top_builddir)/net && $(MAKE) $(AM_MAKEFLAGS) fgwnet$(DLLEXT)
 
 fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
 	cp $< $@
@@ -94,7 +101,8 @@ injection$(EXEEXT): injection.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a
 	$(SQSL_CCLD) $(SQSL_LINK_FLAGS) -o $@ injection.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS) $(READLINE_LIBRARY) $(REGEX_LIBRARY)
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
-	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) fgwcb$(DLLEXT)
+	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) fgwcb$(DLLEXT) \
+	     fgwnet$(DLLEXT)
 
 .PHONY: check-all
 

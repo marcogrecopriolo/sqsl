@@ -17,6 +17,9 @@ expansion facility.
 [migrate.sqsl](#migrate) demontrates parallel data transfer across two engines using
 output redirection.
 
+[httpd.sqsl](#httpd) demonstrates a pre-forking HTTP/1.1 server built on the `net`
+stream library.
+
 All scripts are fully functional, with the exception of migrate.sqsl which requires
 specifying a few items like source and target instance, database and tables before it
 can be used.
@@ -368,3 +371,25 @@ while (i);
     let i=i-1;
 done
 ```
+
+<a name="httpd"></a>
+
+## httpd.sqsl
+
+A small pre-forking HTTP/1.1 server using `net:listen_sock`, `net:port`, and
+`net:accept_sock`.
+
+Environment variables (all optional):
+
+- `SQSL_HTTP_HOST`: bind address (default `127.0.0.1`)
+- `SQSL_HTTP_PORT`: listen port (default `8080`, `0` chooses an ephemeral port)
+- `SQSL_HTTP_ROOT`: directory for static files (default `.`)
+- `SQSL_HTTP_WORKERS`: number of worker processes (default `4`)
+
+Built-in routes:
+
+- `/`: HTML landing page with server info rendered via `output format html` / `output width null`
+- `/time`: plain text current timestamp
+- `/status`: JSON status object
+- `/headers`: HTML page echoing the request line and headers via `output format html` / `output width 0`
+- other `GET`/`HEAD` paths: serves files under `SQSL_HTTP_ROOT` (rejecting `..`)

@@ -1,0 +1,87 @@
+{ error paths }
+display "bad port zero";
+whenever error continue;
+let f = net:tcp("127.0.0.1", 0);
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "error";
+else
+    display "unexpected success";
+fi;
+
+display "bad port range";
+let f = net:tcp("127.0.0.1", 70000);
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "error";
+else
+    display "unexpected success";
+fi;
+
+display "bad service";
+let f = net:tcp("127.0.0.1", "nosuchsqslsvc");
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "error";
+else
+    display "unexpected success";
+fi;
+
+display "bad arg count";
+let f = net:tcp("127.0.0.1");
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "error";
+else
+    display "unexpected success";
+fi;
+
+display "bad accept";
+let f = net:accept_sock(9999);
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "error";
+else
+    display "unexpected success";
+fi;
+whenever error stop;
+
+{ pure SQSL parent/child TCP echo over loopback }
+let lfd = net:listen_sock("127.0.0.1", 0);
+let port = net:port(lfd);
+
+clone 1 into i, p(i);
+    let rc = sclose(lfd);
+    let cfd = net:tcp("127.0.0.1", port);
+    write to cfd;
+    display 10, 11, 12 format delimited;
+    display 20, 21, 22 format delimited;
+    display "quit", 0, 0 format delimited;
+    append to default;
+    output to "netchild.res";
+    read from cfd pattern delimited;
+    append to default;
+    let rc = sclose(cfd);
+parent
+    let cfd = net:accept_sock(lfd);
+    write to cfd;
+    foreach read from cfd pattern delimited into a, b, c
+    do
+	if a == "quit"
+	then
+	    break;
+	fi;
+	display a, b, c format delimited;
+    end foreach;
+    append to default;
+    let rc = sclose(cfd);
+    let rc = sclose(lfd);
+end clone;
+
+display "wait";
+wait for p.* into pid, r;
+    display r;
+end wait;
+
+display "echo";
+input from "netchild.res" pattern delimited;
