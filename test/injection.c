@@ -1,11 +1,8 @@
 /*
-	injection.c  -  C test for PF_INJECTION / RC_EXPINJ
+	injection.c  -  C test for K_injection / PF_INJECTION / RC_EXPINJ
 
 	The Structured Query Scripting Language
 	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
-
-	Initial release: Dec 26
-	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -26,13 +23,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "coslc.h"
-#include "cascc.h"
 #include "cfioc.h"
-#include "chstc.h"
 #include "csqpc.h"
 #include "csqrc.h"
-#include "crqfc.h"
-#include "crqxp.h"
 
 /* host callbacks required by libsqsl */
 void sqsl_getmessage(int e, char *b, int l)
@@ -63,12 +56,10 @@ int sqsl_picklist(int tok, int opts, char *txt, char *e_buf,
 
 static int run_query(const char *query, int flags)
 {
-    parserstate_t state;
     execinfo_t execinfo;
     fgw_loc_t vars, txtvar;
     int rc;
 
-    memset(&state, 0, sizeof(state));
     memset(&execinfo, 0, sizeof(execinfo));
     memset(&vars, 0, sizeof(vars));
     memset(&txtvar, 0, sizeof(txtvar));
@@ -77,31 +68,8 @@ static int run_query(const char *query, int flags)
     txtvar.loc_loctype=LOCMEMORY;
     txtvar.loc_indicator=-1;
 
-    state.execinfo=&execinfo;
-    state.errorinfo=&execinfo.errorinfo;
-    state.i_query=(char *) query;
-    state.i_size=(int) strlen(query);
-    state.vars=&vars;
-    state.flags=flags;
-    state.expstate=ES_SILENT;
-    state.def_fd=FD_TOBLOB;
-    state.curr_fd=state.def_fd;
-    state.txtvar=&txtvar;
-
-    if ((rc=rqx_init(&state, 0)))
-	return rc;
-    fgw_locatehash(&vars, 32);
-    fgw_locatetext(state.txtvar);
-    rqf_openfile(state.txtvar, state.curr_fd);
-    fgw_stackinit(&state.exprlist, sizeof(exprstack_t));
-    fgw_stackinit(&state.control, sizeof(controlstack_t));
-    sql_parserinit(&state);
-    rc=sql_execcmd(&state);
-    fgw_stackfree(&state.control, NULL);
-    fgw_stackfree(&state.exprlist, NULL);
-    fgw_tssdrop(&state.exphead);
-    fgw_freetext(&txtvar);
-    sql_parserfree(&state);
+    rc=fgw_sqlexec((char *) query, (int) strlen(query), 0, flags,
+		   WIDTH_NOWRAP, &vars, &txtvar, &execinfo);
     fgw_sqlrelease(&vars);
     return rc;
 }
@@ -122,29 +90,29 @@ int main(void)
     fputs("1; display 99;\n", fp);
     fclose(fp);
 
-    /* without PF_INJECTION, ';' from expansion is allowed */
-    rc=run_query(exp_query, 0);
+    /* without K_injection, ';' from expansion is allowed */
+    rc=run_query(exp_query, K_isbatch);
     if (rc!=0)
     {
-	fprintf(stderr, "expected 0 without PF_INJECTION, got 0x%x\n",
+	fprintf(stderr, "expected 0 without K_injection, got 0x%x\n",
 		(unsigned) rc);
 	return 1;
     }
 
-    /* with PF_INJECTION, ';' from expansion must return RC_EXPINJ */
-    rc=run_query(exp_query, PF_INJECTION);
+    /* with K_injection, ';' from expansion must return RC_EXPINJ */
+    rc=run_query(exp_query, K_isbatch|K_injection);
     if (rc!=(int) RC_EXPINJ)
     {
-	fprintf(stderr, "expected RC_EXPINJ (0x%x) with PF_INJECTION, got 0x%x\n",
+	fprintf(stderr, "expected RC_EXPINJ (0x%x) with K_injection, got 0x%x\n",
 		(unsigned) RC_EXPINJ, (unsigned) rc);
 	return 1;
     }
 
-    /* with PF_INJECTION, literal ';' inside quotes is still allowed */
-    rc=run_query(lit_query, PF_INJECTION);
+    /* with K_injection, literal ';' inside quotes is still allowed */
+    rc=run_query(lit_query, K_isbatch|K_injection);
     if (rc!=0)
     {
-	fprintf(stderr, "expected 0 for quoted ';' with PF_INJECTION, got 0x%x\n",
+	fprintf(stderr, "expected 0 for quoted ';' with K_injection, got 0x%x\n",
 		(unsigned) rc);
 	return 1;
     }

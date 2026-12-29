@@ -276,6 +276,7 @@ typedef struct parserstate
 #define K_isbatch		    0x0100
 #define K_plain			    0x0200 /* start in plain text even if HTML was preserved */
 #define K_width			    0x0400 /* use the supplied width even if a width was preserved */
+#define K_injection		    0x0800 /* reject statement terminators from expansions */
 
 /*
 ** query access

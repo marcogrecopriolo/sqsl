@@ -548,6 +548,8 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
 	state.flags|=PF_ERRORCONT;
     if (flags & K_quit)
 	state.flags|=PF_QUIT;
+    if (flags & K_injection)
+	state.flags|=PF_INJECTION;
     state.expstate=(flags & K_isbatch? ES_SILENT: ES_VERBOSE);
     state.touch=flags & (K_dml+K_noconf);
     if (state.touch==K_noconf || 
