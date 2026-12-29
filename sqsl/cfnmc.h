@@ -3,10 +3,10 @@
 
 	The Structured Query Scripting Language
 	The 4glWorks application framework
-	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
-	Current release: May 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public

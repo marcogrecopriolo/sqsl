@@ -1,10 +1,10 @@
 #	MAKEFILE.am - Master automake defs
 #
 #	The Structured Query Scripting Language
-#	Copyright (C) 1992-2021 Marco Greco (marcogrecopriolo@gmail.com)
+#	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 #
 #	Initial release: Feb 05
-#	Current release: Aug 21
+#	Current release: Dec 26
 #
 #	This library is free software; you can redistribute it and/or
 #	modify it under the terms of the GNU Lesser General Public

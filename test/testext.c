@@ -5,7 +5,7 @@
 	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
         Initial release: Dec 66
-        Current release: Dec 66
+        Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
