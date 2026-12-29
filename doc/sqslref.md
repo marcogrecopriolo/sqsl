@@ -699,12 +699,16 @@ This is used as either part of the `LET` statement or the
 
 <pre>PATTERN [ <a href="#clause_expr">&lt;expression&gt;</a> |
         DELIMITED [ BY <a href="#clause_expr">&lt;expression&gt;</a> [ ESCAPE <a href="#clause_expr">&lt;expression&gt;</a> ] ] |
-        REGEXP DELIMITED BY <a href="#clause_expr">&lt;expression&gt;</a> |
-	EXTRACTOR <a href="#clause_ext_function">&lt;external function call&gt;</a> ]</pre>
+        REGEXP DELIMITED BY <a href="#clause_expr">&lt;expression&gt;</a> ] |
+        EXTRACTOR <a href="#clause_identifier">&lt;module&gt;</a>:<a href="#clause_identifier">&lt;function&gt;</a></pre>
 
-The `PATTERN` clause is used to specify the format of the data read by the `READ`,
-`INPUT` and `PIPE FROM` commands. It's use is similar to the [`FORMAT`](#clause_format)
+The `PATTERN` / `EXTRACTOR` clause specifies the format of the data read by `READ`,
+`INPUT`, `PIPE FROM`, and `SPLIT`. Its use is similar to the [`FORMAT`](#clause_format)
 clause.
+
+`EXTRACTOR <module>:<function>` delegates field extraction to an external function
+loaded from `<module>`, returning one field per call (of any supported scalar type)
+until the end of a row or input.
 
 <a name="clause_using"></a>
 
@@ -754,7 +758,9 @@ denoting the field number.
 
 <pre>[ &lt;insert statement&gt; [ <a href="#clause_conn">&lt;connection clause&gt;</a> ] |
   &lt;execute procedure statement&gt; [ <a href="#clause_conn">&lt;connection clause&gt;</a> ] |
-  EXECUTE <a href="#clause_expr">&lt;expression&gt;</a> ]</pre>
+  &lt;call statement&gt; [ <a href="#clause_conn">&lt;connection clause&gt;</a> ] |
+  EXECUTE <a href="#clause_expr">&lt;expression&gt;</a> ]
+[ <a href="#clause_using">&lt;using clause&gt;</a> ] [ AUTOCOMMIT <a href="#clause_expr">&lt;expression&gt;</a> ]</pre>
 
 Besides storing data, or writing it in a formatted manner, data retrieval statements can
 redirect it to a table, or can execute a stored procedure for each row retrieved.
@@ -766,6 +772,16 @@ There are a few limitations on the statements that can be executed:
 - Prepared statements can only be of the two types above
 - The statements must have placeholders to match the fields/columns in the input data
   row
+
+### Autocommit clause
+
+`AUTOCOMMIT <expression>` commits redirected inserts in batches to avoid long
+transactions. `<expression>` must evaluate to a positive integer `N`.
+
+The target database commits every `N` rows, and commits any remaining partial batch
+when all input rows have been processed. Behavior depends on the database source:
+sources without transaction-batching support accept and ignore the clause, and
+databases not currently in a transaction continue without error.
 
 <a name="clause_storage"></a>
 
