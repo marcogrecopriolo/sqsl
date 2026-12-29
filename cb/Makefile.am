@@ -44,12 +44,12 @@ dist_noinst_DATA = cb.c cb.h decode.c
 
 # FIXME - work out dependencies
 .c.$(OBJEXT):
-	$(COMPILE) -I $(CBINCLDIR) -c -o $@ $<
+	$(COMPILE) -I"$(CBINCLDIR)" -c -o $@ $<
 
 #rats! only gmake supports $^
 #order is important!
 fgwcb$(DLLEXT): cb.$(OBJEXT) decode.$(OBJEXT) $(CBEXTRA)
-	$(LINKCMD) $(LD_SRC_EXTRA) -L $(CBLIBDIR) -lcouchbase -o $@ cb.$(OBJEXT) decode.$(OBJEXT) $(CBEXTRA)
+	$(LINKCMD) $(LD_SRC_EXTRA) $(CBLIBS) -o $@ cb.$(OBJEXT) decode.$(OBJEXT) $(CBEXTRA)
 
 clean-local:
 	rm -f *$(DLLEXT) *.$(OBJEXT)

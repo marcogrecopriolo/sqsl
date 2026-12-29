@@ -29,11 +29,11 @@
 /* FIXME displayheaders only evaluated with first row */
 
 #include <errno.h>
+#include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <libcouchbase/couchbase.h>
-#include <libcouchbase/n1ql.h>
 #include "cosdc.h"
 #include "ccmnc.h"
 #include "chstc.h"
@@ -78,12 +78,13 @@ typedef struct cbconn
     char *passwd;
     storage_t write_options;
     storage_t read_options;
-    lcb_t instance;
+    lcb_INSTANCE *instance;
 } cbconn_t;
 
 typedef struct fgw_cbstmt
 {
-    lcb_CMDN1QL command;	/* cb command structure */
+    lcb_QUERY_HANDLE *qhandle;
+    int prepped;
     int phcount;
     enum { RUNNING, PAUSING, COMPLETE } runstate;
     lenstring_t meta;		/* request results */
@@ -102,7 +103,8 @@ typedef struct fgw_cbstmt
 } fgw_cbstmttype;
 
 #define ERRBUFLEN 256
-static lcb_N1QLHANDLE handle=NULL;
+static lcb_QUERY_HANDLE *handle=NULL;
+static lcb_INSTANCE *handle_inst=NULL;
 
 XSL_STATE
 
@@ -139,9 +141,67 @@ int sqd_pushstring(storage_t *store, const char *data, int len, int term, int es
 	len=strlen(data);
     if (len==0 && !term)
 	return retval;
+    if (escape)
+    {
+	int l;
+	const unsigned char *s=(const unsigned char *) data;
+
+	for (l=len; l; l--, s++)
+	{
+	    int rc=0;
+
+	    switch (*s)
+	    {
+	      case '\"':
+		rc=sqd_pushstring(store, "\\\"", 2, 0, 0);
+		break;
+	      case '\\':
+		rc=sqd_pushstring(store, "\\\\", 2, 0, 0);
+		break;
+	      case '\b':
+		rc=sqd_pushstring(store, "\\b", 2, 0, 0);
+		break;
+	      case '\f':
+		rc=sqd_pushstring(store, "\\f", 2, 0, 0);
+		break;
+	      case '\n':
+		rc=sqd_pushstring(store, "\\n", 2, 0, 0);
+		break;
+	      case '\r':
+		rc=sqd_pushstring(store, "\\r", 2, 0, 0);
+		break;
+	      case '\t':
+		rc=sqd_pushstring(store, "\\t", 2, 0, 0);
+		break;
+	      default:
+		if (*s<0x20)
+		{
+		    static const char hex[]="0123456789abcdef";
+		    char esc[6];
+
+		    esc[0]='\\';
+		    esc[1]='u';
+		    esc[2]='0';
+		    esc[3]='0';
+		    esc[4]=hex[*s>>4];
+		    esc[5]=hex[*s&0xF];
+		    rc=sqd_pushstring(store, esc, 6, 0, 0);
+		}
+		else
+		    rc=sqd_pushbyte(store, (char) *s);
+	    }
+	    if (rc<0)
+		return -1;
+	}
+	if (term && sqd_pushbyte(store, '\0')<0)
+	    return -1;
+	return retval;
+    }
     if (store->buflen+len+1>store->bufmax)
     {
 	char *newbuf;
+	ptrdiff_t off=(store->buf && data>=store->buf &&
+		       data<store->buf+store->bufmax)? data-store->buf: -1;
 
 	size=(len+1>DOCBUFINC)? len+1: DOCBUFINC;
 	newbuf=realloc(store->buf, store->bufmax+size);
@@ -150,35 +210,10 @@ int sqd_pushstring(storage_t *store, const char *data, int len, int term, int es
 	    return -1;
 	store->buf=newbuf;
 	store->bufmax+=size;
+	if (off>=0)
+	    data=store->buf+off;
     }
-    if (escape)
-    {
-	int l;
-	char *d;
-	const char *s;
-
-	for (l=len, s=data, d=store->buf+store->buflen;
-	     l; l--)
-	{
-	     if (*s=='\"')
-	     {
-		len++;
-		size++;
-		if (store->buflen+len+1>store->bufmax)
-		{
-		    char *newbuf=realloc(store->buf, store->bufmax+size);
-
-		    if (newbuf==NULL)
-		        return -1;
-		    store->buf=newbuf;
-		    store->bufmax+=size;
-		}
-		*d++='\\';
-	     }
-	     *d++=*s++;
-	}
-    }
-    else
+    if (len)
 	memcpy(store->buf+store->buflen, data, len);
     store->buflen+=len;
     if (term)
@@ -231,7 +266,7 @@ static void freeconn(cbconn_t *cbconn)
 }
 
 /* dummy callback to test connections */
-static void sqd_concallback(lcb_t instance, int cbtype, const lcb_RESPN1QL *resp)
+static void sqd_concallback(lcb_INSTANCE *instance, int cbtype, const lcb_RESPQUERY *resp)
 {
 }
 
@@ -243,8 +278,8 @@ DLLDECL void sqd_connect(char *host, char *as, char *user, char *passwd, char *o
 {
     char *h;
     cbconn_t *cbconn;
-    struct lcb_create_st crst;
-    lcb_CMDN1QL command;
+    lcb_CREATEOPTS *crst=NULL;
+    lcb_CMDQUERY *command=NULL;
     storage_t storage;
     int set_scan = 1;
 
@@ -262,7 +297,6 @@ DLLDECL void sqd_connect(char *host, char *as, char *user, char *passwd, char *o
     if ((cbconn=(cbconn_t *)malloc(sizeof(cbconn_t)))==NULL)
         goto bad;
     memset(cbconn, 0, sizeof(cbconn_t));
-    memset(&crst, 0, sizeof(crst));
     if ((cbconn->connection=(char *)malloc(strlen(h)+1))==NULL)
 	goto bad;
     strcpy(cbconn->connection, h);
@@ -273,21 +307,27 @@ DLLDECL void sqd_connect(char *host, char *as, char *user, char *passwd, char *o
 	if ((cbconn->user=(char *)malloc(strlen(user)+1))==NULL)
 	    goto bad;
 	strcpy(cbconn->user, user);
-	crst.v.v3.username=cbconn->user;
     }
     if (passwd)
     {
 	if ((cbconn->passwd=(char *)malloc(strlen(passwd)+1))==NULL)
 	    goto bad;
 	strcpy(cbconn->passwd, passwd);
-	crst.v.v3.passwd=cbconn->passwd;
     }
-    crst.version=3;
-    crst.v.v3.connstr=h;
-    if ((ca->sqlcode=lcb_create(&cbconn->instance, &crst))==0 &&
-	(ca->sqlcode=lcb_connect(cbconn->instance))==0)
+    if ((ca->sqlcode=lcb_createopts_create(&crst, LCB_TYPE_CLUSTER))!=0)
+	goto bad1;
+    lcb_createopts_connstr(crst, h, strlen(h));
+    if (cbconn->user || cbconn->passwd)
+	lcb_createopts_credentials(crst,
+		cbconn->user? cbconn->user: "",
+		cbconn->user? strlen(cbconn->user): 0,
+		cbconn->passwd? cbconn->passwd: "",
+		cbconn->passwd? strlen(cbconn->passwd): 0);
+    ca->sqlcode=lcb_create(&cbconn->instance, crst);
+    lcb_createopts_destroy(crst);
+    if (ca->sqlcode==0 && (ca->sqlcode=lcb_connect(cbconn->instance))==0)
     {
-	lcb_wait(cbconn->instance);
+	lcb_wait(cbconn->instance, LCB_WAIT_DEFAULT);
 	ca->sqlcode=lcb_get_bootstrap_status(cbconn->instance);
     }
 
@@ -321,17 +361,19 @@ DLLDECL void sqd_connect(char *host, char *as, char *user, char *passwd, char *o
 	l=storage.buflen;
 	if (!json_parseobject(storage.buf, &d, &l, NULL, NULL, NULL, NULL, NULL))
 	{
-	    ca->sqlcode=LCB_EINVAL;
+	    ca->sqlcode=LCB_ERR_INVALID_ARGUMENT;
 	    goto bad1;
 	}
 
-	command.query=storage.buf;
-	command.nquery=storage.buflen;
-	command.content_type="application/json";
-	command.callback=sqd_concallback;
-	ca->sqlcode=lcb_n1ql_query(cbconn->instance, NULL, &command);
-	if (ca->sqlcode==0)
-	    lcb_wait(cbconn->instance);
+	if ((ca->sqlcode=lcb_cmdquery_create(&command))==0)
+	{
+	    lcb_cmdquery_payload(command, storage.buf, storage.buflen-1);
+	    lcb_cmdquery_callback(command, sqd_concallback);
+	    ca->sqlcode=lcb_query(cbconn->instance, NULL, command);
+	    lcb_cmdquery_destroy(command);
+	    if (ca->sqlcode==0)
+		lcb_wait(cbconn->instance, LCB_WAIT_DEFAULT);
+	}
 	free(storage.buf);
 	if (ca->sqlcode!=0)
 	    goto bad1;
@@ -416,22 +458,26 @@ static void sqd_popstore(storage_t *store, storage_t *save)
 /*
 ** lcb N1QL callback
 */
-static void sqd_callback(lcb_t instance, int cbtype, lcb_RESPN1QL *resp)
+static void sqd_callback(lcb_INSTANCE *instance, int cbtype, const lcb_RESPQUERY *resp)
 {
-    fgw_stmttype *st=(fgw_stmttype *) resp->cookie;
+    fgw_stmttype *st=NULL;
     fgw_cbstmttype *st_p;
+    const char *row=NULL;
+    size_t nrow=0;
 
+    lcb_respquery_cookie(resp, (void **) &st);
     /* not sure what to do! */
     if (!st || !(st_p=(fgw_cbstmttype *) st->sqlstmt))
 	return;
 
-    if (resp->rflags & LCB_RESP_F_FINAL)
+    lcb_respquery_row(resp, &row, &nrow);
+    if (lcb_respquery_is_final(resp))
     {
-	st->ca->sqlcode=resp->rc;
+	st->ca->sqlcode=lcb_respquery_status(resp);
 	st_p->runstate=COMPLETE;
-	if ((st_p->meta.data=sqd_pushstring(&st_p->docbuf, resp->row, resp->nrow, 1, 0))<0)
+	if ((st_p->meta.data=sqd_pushstring(&st_p->docbuf, row, (int) nrow, 1, 0))<0)
 	    goto oopsie;
-	st_p->meta.len=resp->nrow;
+	st_p->meta.len=(int) nrow;
 	return;
     }
     if (st_p->doccount==st_p->maxdocs)
@@ -445,10 +491,10 @@ static void sqd_callback(lcb_t instance, int cbtype, lcb_RESPN1QL *resp)
 	st_p->maxdocs+=ROWBUFINC;
     }
     st->ca->sqlcode=0;
-    if ((st_p->docs[st_p->doccount].data=sqd_pushstring(&st_p->docbuf, resp->row,
-						   resp->nrow, 1, 0))<0)
+    if ((st_p->docs[st_p->doccount].data=sqd_pushstring(&st_p->docbuf, row,
+						   (int) nrow, 1, 0))<0)
 	goto oopsie;
-    st_p->docs[st_p->doccount++].len=resp->nrow;
+    st_p->docs[st_p->doccount++].len=(int) nrow;
 
     /* for cursory statements, try to pause every so often */
     if (st->curstate!=ST_EXECUTABLE && st_p->runstate==RUNNING)
@@ -460,9 +506,8 @@ static void sqd_callback(lcb_t instance, int cbtype, lcb_RESPN1QL *resp)
 
 oopsie:
     st->ca->sqlcode=RC_NOMEM;
-
-    /* hara kiri, you've seen right! */
-    lcb_n1ql_cancel(NULL, (lcb_N1QLHANDLE) st_p->command.handle);
+    if (st_p->qhandle)
+	lcb_query_cancel(instance, st_p->qhandle);
 }
 
 /*
@@ -473,10 +518,7 @@ DLLDECL fgw_cbstmttype *sqd_newstatement()
     fgw_cbstmttype *st;
 
     if ((st=(fgw_cbstmttype *) malloc(sizeof(fgw_cbstmttype)))!=NULL)
-    {
 	memset(st, 0, sizeof(fgw_cbstmttype));
-	st->command.callback=sqd_callback;
-    }
     return st;
 }
 
@@ -552,12 +594,19 @@ static void sqd_describe(fgw_stmttype *st)
 DLLDECL void sqd_prepare(fgw_stmttype *st, char *query)
 {
     struct fgw_cbstmt *st_p;
-    cbconn_t *cbconn=(cbconn_t *) st->con->private_area;
+    cbconn_t *cbconn;
     char *nono, **cur_cursory;
     int declared=0;
     int rc;
 
-    if (st && st->curstate==ST_UNINITIALIZED &&
+    if (!st)
+	return;
+    if (!st->con || !(cbconn=(cbconn_t *) st->con->private_area))
+    {
+	st->ca->sqlcode=RC_INCON;
+	return;
+    }
+    if (st->curstate==ST_UNINITIALIZED &&
 	(st_p=(fgw_cbstmttype *) st->sqlstmt))
     {
 	sqd_zeroca(st);
@@ -625,7 +674,7 @@ DLLDECL void sqd_prepare(fgw_stmttype *st, char *query)
 		*nono=' ';
 
 	if (st->options & (SO_REALPREPARED | SO_INSCURS))
-	    st_p->command.cmdflags|=LCB_CMDN1QL_F_PREPCACHE;
+	    st_p->prepped=1;
 	st->options |= SO_LATE_DESCRIBE;
     }
     else if (st)
@@ -735,26 +784,53 @@ oopsie:
 */
 static void sqd_doexec(fgw_stmttype *st, fgw_cbstmttype *st_p, cbconn_t *cbconn)
 {
+    storage_t payload;
+    lcb_CMDQUERY *command=NULL;
+
+    memset(&payload, 0, sizeof(payload));
     /* prone to race conditions, but... */
-    handle=(lcb_N1QLHANDLE) st_p->command.handle;
     st_p->runstate=RUNNING;
 
-    /* populate the command structure */
-    if ((st_p->phcount>0 && sqd_pushstring(&st_p->inbuf, "],", 2, 0, 0)<0) ||
-        sqd_pushstring(&st_p->inbuf, st_p->stmttext.buf, st_p->stmttext.buflen-1, 0, 0)<0)
+    /* build request payload without mutating inbuf across re-executions */
+    if (st_p->phcount>0)
+    {
+	if (sqd_pushstring(&payload, st_p->inbuf.buf, st_p->inbuf.buflen, 0, 0)<0 ||
+	    sqd_pushstring(&payload, "],", 2, 0, 0)<0)
+	{
+	    st->ca->sqlcode=RC_NOMEM;
+	    goto done;
+	}
+    }
+    else if (sqd_pushstring(&payload, "{", 1, 0, 0)<0)
     {
 	st->ca->sqlcode=RC_NOMEM;
-	return;
+	goto done;
     }
-    st_p->command.query=st_p->inbuf.buf;
-    st_p->command.nquery=st_p->inbuf.buflen;
-    st_p->command.content_type="application/json";
-
-    if ((st->ca->sqlcode=lcb_n1ql_query(cbconn->instance, st, &st_p->command))==0)
-	lcb_wait(cbconn->instance);
+    if (sqd_pushstring(&payload, st_p->stmttext.buf, st_p->stmttext.buflen-1, 0, 0)<0)
+    {
+	st->ca->sqlcode=RC_NOMEM;
+	goto done;
+    }
+    if ((st->ca->sqlcode=lcb_cmdquery_create(&command))!=0)
+	goto done;
+    lcb_cmdquery_payload(command, payload.buf, payload.buflen);
+    lcb_cmdquery_callback(command, sqd_callback);
+    lcb_cmdquery_adhoc(command, !st_p->prepped);
+    lcb_cmdquery_handle(command, &st_p->qhandle);
+    handle_inst=cbconn->instance;
+    if ((st->ca->sqlcode=lcb_query(cbconn->instance, st, command))==0)
+    {
+	handle=st_p->qhandle;
+	lcb_wait(cbconn->instance, LCB_WAIT_DEFAULT);
+    }
+    lcb_cmdquery_destroy(command);
+done:
     handle=NULL;
-    st_p->command.query=NULL;
-    st_p->command.content_type="NULL";
+    handle_inst=NULL;
+    if (st_p->runstate!=PAUSING)
+	st_p->qhandle=NULL;
+    if (payload.buf)
+	free(payload.buf);
 }
 
 /*
@@ -767,6 +843,8 @@ static void sqd_handlemeta(fgw_stmttype *st)
     enum objtype t;
     exprstack_t retval;
 
+    if (!st_p->docbuf.buf || !st_p->meta.len)
+	return;
     /* do we have mutations? */
     d=st_p->meta.data;
     l=st_p->meta.len;
@@ -805,12 +883,21 @@ static void sqd_handlemeta(fgw_stmttype *st)
 	    if (t==T_NUM && json_parsenum(st_p->docbuf.buf, &d, &l, &retval))
 		st->ca->sqlcode=(int) retval.val.real;
 	    t=json_searchobject("msg", st_p->docbuf.buf, &d1, &l1);
-	    if (t==T_STRING && json_parsestring(st_p->docbuf.buf, &d1, &l1, NULL, &name, NULL))
+	    if (t==T_STRING)
 	    {
-		int max=name.sqllen<ERRMSGLEN? name.sqllen: ERRMSGLEN-1;
+		storage_t msgbuf;
 
-		strncpy(st->sqltxt, st_p->docbuf.buf+name.sqldata, max);
-		st->sqltxt[max]=0;
+		memset(&msgbuf, 0, sizeof(msgbuf));
+		if (json_parsestring(st_p->docbuf.buf, &d1, &l1, NULL, &name, &msgbuf) &&
+		    msgbuf.buf)
+		{
+		    int max=name.sqllen<ERRMSGLEN? name.sqllen: ERRMSGLEN-1;
+
+		    strncpy(st->sqltxt, msgbuf.buf+name.sqldata, max);
+		    st->sqltxt[max]=0;
+		}
+		if (msgbuf.buf)
+		    free(msgbuf.buf);
 	    }
 	}
     }
@@ -823,11 +910,13 @@ DLLDECL void sqd_immediate(fgw_stmttype *st)
 {
     struct fgw_cbstmt *st_p;
     int i, r=0;
-    cbconn_t *cbconn=(cbconn_t *) st->con->private_area;
+    cbconn_t *cbconn;
 
-    sqd_zeroca(st);
     if (!st)
 	return;
+    sqd_zeroca(st);
+    if (!st->con || !(cbconn=(cbconn_t *) st->con->private_area))
+	st->ca->sqlcode=RC_INCON;
     else if (!(st_p=(fgw_cbstmttype *) st->sqlstmt))
 	st->ca->sqlcode=RC_INSID;
     else if (st->curstate!=ST_EXECUTABLE)
@@ -852,10 +941,15 @@ DLLDECL void sqd_nextrow(fgw_stmttype *st)
     storage_t docbuf_save;
     int r, d, l;
     enum objtype t;
-    cbconn_t *cbconn=(cbconn_t *) st->con->private_area;
+    cbconn_t *cbconn;
 
     if (!st)
 	return;
+    else if (!st->con || !(cbconn=(cbconn_t *) st->con->private_area))
+    {
+	st->ca->sqlcode=RC_INCON;
+	return;
+    }
     else if (!(st_p=(fgw_cbstmttype *) st->sqlstmt))
     {
 	st->ca->sqlcode=RC_INSID;
@@ -877,7 +971,10 @@ DLLDECL void sqd_nextrow(fgw_stmttype *st)
 	if (st->ca->sqlcode==0)
 	    st->curstate=ST_OPENED;
 	else
+	{
+	    sqd_handlemeta(st);
 	    return;
+	}
     }
     else if (st_p->runstate==PAUSING && st_p->curdoc==st_p->doccount)
     {
@@ -886,10 +983,12 @@ DLLDECL void sqd_nextrow(fgw_stmttype *st)
 	st_p->doccount=0;
 	st_p->curdoc=0;
 	st_p->processed_length=0;
-*/	handle=(lcb_N1QLHANDLE) st_p->command.handle;
+*/	handle=st_p->qhandle;
+	handle_inst=cbconn->instance;
 	st_p->runstate=RUNNING;
-	lcb_wait(cbconn->instance);
+	lcb_wait(cbconn->instance, LCB_WAIT_DEFAULT);
 	handle=NULL;
+	handle_inst=NULL;
     }
 
     if (st_p->curdoc>=st_p->doccount)
@@ -1024,9 +1123,19 @@ DLLDECL int sqd_counttokens(fgw_stmttype *st_p)
 */
 DLLDECL void sqd_errmsg(int err, char *buf, int len)
 {
-    const char *errstr=lcb_strerror(NULL, err);
-    int l=strlen(errstr);
+    const char *errstr=lcb_strerror_short((lcb_STATUS) err);
+    int l;
 
+    if (!buf || len<=0)
+	return;
+    if (!errstr)
+    {
+	buf[0]='\0';
+	return;
+    }
+    l=strlen(errstr);
+    if (l>=len)
+	l=len-1;
     if (l>0)
 	memcpy(buf, errstr, l);
     buf[l]='\0';
@@ -1043,8 +1152,9 @@ DLLDECL void sqd_break()
        prone to race conditions...
      */
     if (handle!=NULL)
-	lcb_n1ql_cancel(NULL, handle);
+	lcb_query_cancel(handle_inst, handle);
     handle=NULL;
+    handle_inst=NULL;
 }
 
 /*

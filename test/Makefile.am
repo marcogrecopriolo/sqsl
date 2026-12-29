@@ -30,7 +30,9 @@ dist_noinst_DATA = test_runner.sh testext.c injection.c \
 		   clone.out clone.sqsl \
 		   scanner.out scanner.sqsl \
 		   regex.out regex.sqsl ifmx.out ifmx.sqsl \
-		   postgres.out postgres.sqsl
+		   postgres.out postgres.sqsl \
+		   db2cli.out db2cli.sqsl db2sqc.out db2sqc.sqsl \
+		   solid.out solid.sqsl cb.out cb.sqsl
 				
 TESTS = arith.sqsl expr.sqsl expand.sqsl funcs.sqsl hash.sqsl format.sqsl \
         control.sqsl simple.sqsl aggregate.sqsl pattern.sqsl clone.sqsl \
@@ -49,6 +51,18 @@ fgwifmx$(DLLEXT): $(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT)
 	cp $< $@
 
 fgwpostgres$(DLLEXT): $(top_builddir)/postgres/fgwpostgres$(DLLEXT)
+	cp $< $@
+
+fgwdb2cli$(DLLEXT): $(top_builddir)/db2cli/fgwdb2cli$(DLLEXT)
+	cp $< $@
+
+fgwdb2sqc$(DLLEXT): $(top_builddir)/db2sqc/fgwdb2sqc$(DLLEXT)
+	cp $< $@
+
+fgwsolid$(DLLEXT): $(top_builddir)/solid/fgwsolid$(DLLEXT)
+	cp $< $@
+
+fgwcb$(DLLEXT): $(top_builddir)/cb/fgwcb$(DLLEXT)
 	cp $< $@
 
 $(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT):
@@ -79,7 +93,38 @@ injection.$(OBJEXT): injection.c
 injection$(EXEEXT): injection.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a
 	$(SQSL_CCLD) $(SQSL_LINK_FLAGS) -o $@ injection.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a $(OSLINK) $(SQSL_RUNTIME_LIBS) $(READLINE_LIBRARY) $(REGEX_LIBRARY)
 
-CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
+	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) fgwcb$(DLLEXT)
+
+.PHONY: check-all
+
+check-all:
+	@extra_tests=""; \
+	if test -f $(top_builddir)/db2cli/fgwdb2cli$(DLLEXT); then \
+	    cp $(top_builddir)/db2cli/fgwdb2cli$(DLLEXT) fgwdb2cli$(DLLEXT) || exit 1; \
+	    extra_tests="$$extra_tests db2cli.sqsl"; \
+	fi; \
+	if test -f $(top_builddir)/db2sqc/fgwdb2sqc$(DLLEXT); then \
+	    cp $(top_builddir)/db2sqc/fgwdb2sqc$(DLLEXT) fgwdb2sqc$(DLLEXT) || exit 1; \
+	    extra_tests="$$extra_tests db2sqc.sqsl"; \
+	fi; \
+	if test -f $(top_builddir)/solid/fgwsolid$(DLLEXT); then \
+	    if test -n "$$SQSL_SOLID_DSN"; then \
+		cp $(top_builddir)/solid/fgwsolid$(DLLEXT) fgwsolid$(DLLEXT) || exit 1; \
+		extra_tests="$$extra_tests solid.sqsl"; \
+	    else \
+		echo "SKIP: solid.sqsl (SQSL_SOLID_DSN not set)"; \
+	    fi; \
+	fi; \
+	if test -f $(top_builddir)/cb/fgwcb$(DLLEXT); then \
+	    if test -n "$$SQSL_CB_CONN"; then \
+		cp $(top_builddir)/cb/fgwcb$(DLLEXT) fgwcb$(DLLEXT) || exit 1; \
+		extra_tests="$$extra_tests cb.sqsl"; \
+	    else \
+		echo "SKIP: cb.sqsl (SQSL_CB_CONN not set)"; \
+	    fi; \
+	fi; \
+	$(MAKE) $(AM_MAKEFLAGS) check TESTS="$(TESTS) $$extra_tests"
 
 clean-local:
 	rm -f *.res cli$(EXEEXT) fgwjson$(DLLEXT) fgwtestext$(DLLEXT) testext.$(OBJEXT) injection$(EXEEXT) injection.$(OBJEXT)

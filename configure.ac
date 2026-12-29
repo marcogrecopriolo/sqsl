@@ -1045,31 +1045,126 @@ fi
 AC_SUBST([SQSL_SOURCE_MODULE], ["fgw${SQSL_DEFAULT_SOURCE}${DLLEXT}"])
 AC_MSG_NOTICE([using $SQSL_RUNTIME for the plain C runtime])
 
-# look for libcouchbase
+# look for libcouchbase (>= 3.0)
+AC_ARG_WITH([couchbase],
+    [AS_HELP_STRING([--with-couchbase=DIR], [Couchbase C SDK (>= 3.0) installation prefix])],
+    [CBDIR="$withval"],
+    [test -z "$CBDIR" && CBDIR=""])
 AC_MSG_CHECKING(for a couchbase library)
 
-# there seems to be nothing wrong with linking the couchbase driver with DLLs, even on windows
-# for now we only support standard locations
-cb=`find /usr/lib /usr/lib64 /usr/local/lib /usr/local/lib64 /usr/bin /usr/local/bin -name 'libcouchbase*' -print 2>&-`
-echo 'int main(int argc, char **argv){int i=lcb_n1ql_query(); }' > /tmp/cb$$.c
-for l in $cb
-do
-    res=`$CC $noimpl $l /tmp/cb$$.c -o /tmp/cb$$ 2>&1`
-    if test -z "$res"
-    then
-	AC_SUBST(CBSO, cb)
-	AC_SUBST(CBLIBDIR, `dirname $l`)
-	AC_SUBST(CBINCLDIR, `dirname $CBLIBDIR`/include)
-	break
+AC_SUBST([CBSO], [""])
+AC_SUBST([CBLIBDIR], [""])
+AC_SUBST([CBINCLDIR], [""])
+AC_SUBST([CBLIBS], [""])
+
+if test "$CBDIR" != "no"; then
+    cb_search=""
+    if test -n "$CBDIR" && test "$CBDIR" != "yes"; then
+	for cb_d in "$CBDIR/lib" "$CBDIR/lib64" "$CBDIR/bin"; do
+	    test -d "$cb_d" && cb_search="$cb_search '$cb_d'"
+	done
+    else
+	case "$TARGET" in
+	  MSVC|MinGW|CYGWIN*)
+	    for cb_d in /usr/lib /usr/lib64 /usr/local/lib /usr/local/lib64 \
+			/usr/bin /usr/local/bin \
+			"/cygdrive/c/Program Files/libcouchbase/lib" \
+			"/cygdrive/c/Program Files/libcouchbase/bin" \
+			"/c/Program Files/libcouchbase/lib" \
+			"/c/Program Files/libcouchbase/bin" \
+			"/c/libcouchbase/lib" "/c/libcouchbase/bin"; do
+		test -d "$cb_d" && cb_search="$cb_search '$cb_d'"
+	    done
+	    ;;
+	  *)
+	    for cb_d in /usr/lib /usr/lib64 /usr/local/lib /usr/local/lib64 \
+			/opt/homebrew/lib /opt/homebrew/opt/libcouchbase/lib \
+			/usr/local/opt/libcouchbase/lib; do
+		test -d "$cb_d" && cb_search="$cb_search '$cb_d'"
+	    done
+	    ;;
+	esac
     fi
-done
-if test -z $CBSO
-then
+    cat << 'EOF' > conftest_cb.c
+#include <libcouchbase/couchbase.h>
+#if !defined(LCB_VERSION) || LCB_VERSION < 0x030000
+#error libcouchbase 3.0 or newer required
+#endif
+int main(void) { lcb_CMDQUERY *c = 0; return lcb_cmdquery_create(&c) != 0; }
+EOF
+    cb_candidates=""
+    if test -n "$cb_search"; then
+	case "$TARGET" in
+	  MSVC)
+	    cb_candidates=`eval find $cb_search '\(' -type f -o -type l '\)' -name libcouchbase.lib -print 2>/dev/null`
+	    ;;
+	  MinGW|CYGWIN*)
+	    cb_candidates=`eval find $cb_search '\(' -type f -o -type l '\)' '\(' -name libcouchbase.dll.a -o -name libcouchbase.a -o -name libcouchbase.dll -o -name libcouchbase.lib '\)' -print 2>/dev/null`
+	    ;;
+	  *)
+	    cb_candidates=`eval find $cb_search '\(' -type f -o -type l '\)' '\(' -name libcouchbase.so -o -name 'libcouchbase.so.*' -o -name libcouchbase.dylib -o -name 'libcouchbase.*.dylib' '\)' -print 2>/dev/null`
+	    ;;
+	esac
+    fi
+    cb_found=no
+    while IFS= read -r l; do
+	test -n "$l" || continue
+	cb_libdir=`dirname "$l"`
+	cb_incldir=`dirname "$cb_libdir"`/include
+	cb_lib_arg="$l"
+	cb_inc_arg="$cb_incldir"
+	case "$TARGET" in
+	  MSVC)
+	    cb_libdir=`cygpath -m "$cb_libdir"`
+	    cb_incldir=`cygpath -m "$cb_incldir"`
+	    cb_lib_arg=`cygpath -m "$l"`
+	    cb_inc_arg="$cb_incldir"
+	    if $CC -nologo -I"$cb_inc_arg" conftest_cb.c "$cb_lib_arg" -Fe:conftest_cb.exe >/dev/null 2>&1; then
+		cb_found=yes
+		CBSO=cb
+		CBLIBDIR="$cb_libdir"
+		CBINCLDIR="$cb_incldir"
+		CBLIBS="\"$cb_lib_arg\""
+		break
+	    fi
+	    ;;
+	  MinGW|CYGWIN*)
+	    if test "$TARGET" = "MinGW"; then
+		cb_libdir=`cygpath -m "$cb_libdir"`
+		cb_incldir=`cygpath -m "$cb_incldir"`
+		cb_lib_arg=`cygpath -m "$l"`
+		cb_inc_arg="$cb_incldir"
+	    fi
+	    if $CC -I"$cb_inc_arg" conftest_cb.c "$cb_lib_arg" -o conftest_cb.exe >/dev/null 2>&1; then
+		cb_found=yes
+		CBSO=cb
+		CBLIBDIR="$cb_libdir"
+		CBINCLDIR="$cb_incldir"
+		CBLIBS="\"$cb_lib_arg\""
+		break
+	    fi
+	    ;;
+	  *)
+	    if $CC -I"$cb_inc_arg" conftest_cb.c "$cb_lib_arg" -o conftest_cb >/dev/null 2>&1; then
+		cb_found=yes
+		CBSO=cb
+		CBLIBDIR="$cb_libdir"
+		CBINCLDIR="$cb_incldir"
+		CBLIBS="-L\"$cb_libdir\" -Wl,-rpath,\"$cb_libdir\" -lcouchbase"
+		break
+	    fi
+	    ;;
+	esac
+    done <<EOF
+$cb_candidates
+EOF
+    rm -f conftest_cb.c conftest_cb.obj conftest_cb.exe conftest_cb
+fi
+if test -z "$CBSO"; then
     AC_MSG_RESULT(no)
 else
-    AC_MSG_RESULT($CBLIBDIR)
+    AC_MSG_RESULT([$CBLIBDIR])
 fi
-rm /tmp/cb$$*
 
 
 # Here's the thing - i4gl and aubit4gl share source files with sqsl

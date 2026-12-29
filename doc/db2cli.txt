@@ -29,3 +29,7 @@ Limitations
 As stated earlier, EXCLUSIVE connections are not implemented at this time.
 DB2 has a limit of one connection per database per process, although,
 unlike the db2 clp, connections can be renamed.
+
+Testing
+To run the optional DB2 CLI test via make check-all, the user must have access
+to the sample database.

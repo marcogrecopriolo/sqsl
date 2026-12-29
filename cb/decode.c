@@ -66,7 +66,7 @@ enum objtype json_doctype(char *buf, int *d, int *l)
 	  case '[':
 	    return T_ARRAY;
 	  default:
-	    if (c>='0' && c<='9')
+	    if (c=='-' || (c>='0' && c<='9'))
 		return T_NUM;
 	    return T_UNKNOWN;
 	}
@@ -135,6 +135,7 @@ enum objtype json_searchobject(char *field, char *buf, int *d, int *l)
 	    {
 		(*l)--;
 		(*d)++;
+		continue;
 	    }
 	    break;
 	}
@@ -327,6 +328,7 @@ int json_parseobject(char *buf, int *d, int *l, exprstack_t **retval, sqslda_t *
 	    {
 		(*l)--;
 		(*d)++;
+		continue;
 	    }
 	    break;
 	}
@@ -373,21 +375,59 @@ int json_parseobject(char *buf, int *d, int *l, exprstack_t **retval, sqslda_t *
 	switch (t)
 	{
 	  case T_OBJECT:
+	  {
+	    int start=*d;
+
 	    if (!json_parseobject(buf, d, l, NULL, NULL, NULL, NULL, NULL))
 		return 0;
 	    if (colexpr!=NULL)
 		colexpr->type=CSTRINGTYPE;
 	    if (colda!=NULL)
-		colda->sqllen=*d-colda->sqllen;
+	    {
+		int slen=*d-start;
+
+		if (docbuf!=NULL)
+		{
+		    int same=(buf==docbuf->buf);
+		    int off=sqd_pushstring(docbuf, buf+start, slen, 1, 0);
+
+		    if (off<0)
+			return 0;
+		    if (same)
+			buf=docbuf->buf;
+		    colda->sqldata=off;
+		}
+		colda->sqllen=slen;
+	    }
 	    break;
+	  }
 	  case T_ARRAY:
+	  {
+	    int start=*d;
+
 	    if (!json_parsearray(buf, d, l, NULL, NULL, NULL, NULL, NULL))
 		return 0;
 	    if (colexpr!=NULL)
 		colexpr->type=CSTRINGTYPE;
 	    if (colda!=NULL)
-		colda->sqllen=*d-colda->sqllen;
+	    {
+		int slen=*d-start;
+
+		if (docbuf!=NULL)
+		{
+		    int same=(buf==docbuf->buf);
+		    int off=sqd_pushstring(docbuf, buf+start, slen, 1, 0);
+
+		    if (off<0)
+			return 0;
+		    if (same)
+			buf=docbuf->buf;
+		    colda->sqldata=off;
+		}
+		colda->sqllen=slen;
+	    }
 	    break;
+	  }
 	  case T_STRING:
 	    if (!json_parsestring(buf, d, l, colexpr, colda, docbuf))
 		return 0;
@@ -489,21 +529,59 @@ int json_parsearray(char *buf, int *d, int *l, exprstack_t **retval, sqslda_t **
 	switch (t)
 	{
 	  case T_OBJECT:
+	  {
+	    int start=*d;
+
 	    if (!json_parseobject(buf, d, l, NULL, NULL, NULL, NULL, NULL))
 		return 0;
 	    if (colexpr!=NULL)
 		colexpr->type=CSTRINGTYPE;
 	    if (colda!=NULL)
-		colda->sqllen=*d-colda->sqllen;
+	    {
+		int slen=*d-start;
+
+		if (docbuf!=NULL)
+		{
+		    int same=(buf==docbuf->buf);
+		    int off=sqd_pushstring(docbuf, buf+start, slen, 1, 0);
+
+		    if (off<0)
+			return 0;
+		    if (same)
+			buf=docbuf->buf;
+		    colda->sqldata=off;
+		}
+		colda->sqllen=slen;
+	    }
 	    break;
+	  }
 	  case T_ARRAY:
+	  {
+	    int start=*d;
+
 	    if (!json_parsearray(buf, d, l, NULL, NULL, NULL, NULL, NULL))
 		return 0;
 	    if (colexpr!=NULL)
 		colexpr->type=CSTRINGTYPE;
 	    if (colda!=NULL)
-		colda->sqllen=*d-colda->sqllen;
+	    {
+		int slen=*d-start;
+
+		if (docbuf!=NULL)
+		{
+		    int same=(buf==docbuf->buf);
+		    int off=sqd_pushstring(docbuf, buf+start, slen, 1, 0);
+
+		    if (off<0)
+			return 0;
+		    if (same)
+			buf=docbuf->buf;
+		    colda->sqldata=off;
+		}
+		colda->sqllen=slen;
+	    }
 	    break;
+	  }
 	  case T_STRING:
 	    if (!json_parsestring(buf, d, l, colexpr, colda, docbuf))
 		return 0;
@@ -576,7 +654,7 @@ int json_parsestring(char *buf, int *d, int *l, exprstack_t *retval, sqslda_t *s
 		if (sqd_pushstring(docbuf, "", -1, 1, 0) < 0)
 		    return 0;
 		sqslda->sqldata=string_start;
-		sqslda->sqllen=string_len;
+		sqslda->sqllen=docbuf->buflen-string_start-1;
 	    }
 	    else if (sqslda!=NULL)
 	    {
@@ -593,7 +671,7 @@ int json_parsestring(char *buf, int *d, int *l, exprstack_t *retval, sqslda_t *s
 		return 0;
 
 	    /* copy outstanding string */
-	    if (sqslda!=NULL && surrogate<0 &&
+	    if (docbuf!=NULL && sqslda!=NULL && surrogate<0 &&
 		copy_from>0 && sqd_pushstring(docbuf, buf+copy_from, *d-copy_from, 0, 0) < 0)
 		return 0;
 
@@ -607,22 +685,27 @@ int json_parsestring(char *buf, int *d, int *l, exprstack_t *retval, sqslda_t *s
 		copy_from = *d;
 		break;
 	      case 'b':
-		if (sqslda!=NULL && sqd_pushstring(docbuf, "\b", 1, 0, 0) < 0)
+		if (docbuf!=NULL && sqslda!=NULL && sqd_pushstring(docbuf, "\b", 1, 0, 0) < 0)
 		    return 0;
 		copy_from = *d+1;
 		break;
 	      case 'f':
-		if (sqslda!=NULL && sqd_pushstring(docbuf, "\f", 1, 0, 0) < 0)
+		if (docbuf!=NULL && sqslda!=NULL && sqd_pushstring(docbuf, "\f", 1, 0, 0) < 0)
 		    return 0;
 		copy_from = *d+1;
 		break;
 	      case 'n':
-		if (sqslda!=NULL && sqd_pushstring(docbuf, "\n", 1, 0, 0) < 0)
+		if (docbuf!=NULL && sqslda!=NULL && sqd_pushstring(docbuf, "\n", 1, 0, 0) < 0)
+		    return 0;
+		copy_from = *d+1;
+		break;
+	      case 'r':
+		if (docbuf!=NULL && sqslda!=NULL && sqd_pushstring(docbuf, "\r", 1, 0, 0) < 0)
 		    return 0;
 		copy_from = *d+1;
 		break;
 	      case 't':
-		if (sqslda!=NULL && sqd_pushstring(docbuf, "\t", 1, 0, 0) < 0)
+		if (docbuf!=NULL && sqslda!=NULL && sqd_pushstring(docbuf, "\t", 1, 0, 0) < 0)
 		    return 0;
 		copy_from = *d+1;
 		break;
@@ -672,7 +755,7 @@ int json_parsestring(char *buf, int *d, int *l, exprstack_t *retval, sqslda_t *s
 		    if (*d!=surrogate_start+6)
 			return 0;
 		}
-		if (sqslda!=NULL)
+		if (docbuf!=NULL && sqslda!=NULL)
 		{
 		    if (surrogate>=0)
 		    {
@@ -689,7 +772,7 @@ int json_parsestring(char *buf, int *d, int *l, exprstack_t *retval, sqslda_t *s
 	      default:
 
 		/* no control characters */
-		if (c<' ')
+		if ((unsigned char) *(buf+*d)<' ')
 		    return 0;
 	    }
 	    break;
@@ -720,7 +803,7 @@ int json_encodeunicode(storage_t *docbuf, int u)
     /* two bytes */
     else if (u<0x800)
     {
-	c[1]=(u&0xBF)|0x80;
+	c[1]=(u&0x3F)|0x80;
 	u >>=6;
         c[0]=(u&0x1F)|0xC0;
 	l=2;
@@ -729,9 +812,9 @@ int json_encodeunicode(storage_t *docbuf, int u)
     /* three */
     else if (u<0x10000)
     {
-	c[2]=(u&0xBF)|0x80;
+	c[2]=(u&0x3F)|0x80;
 	u >>=6;
-	c[1]=(u&0xBF)|0x80;
+	c[1]=(u&0x3F)|0x80;
 	u >>=6;
         c[0]=(u&0x0F)|0xE0;
 	l=3;
@@ -740,11 +823,11 @@ int json_encodeunicode(storage_t *docbuf, int u)
     /* four */
     else if (u <= 0x1FFFFF)
     {
-	c[3]=(u&0xBF)|0x80;
+	c[3]=(u&0x3F)|0x80;
 	u >>=6;
-	c[2]=(u&0xBF)|0x80;
+	c[2]=(u&0x3F)|0x80;
 	u >>=6;
-	c[1]=(u&0xBF)|0x80;
+	c[1]=(u&0x3F)|0x80;
 	u >>=6;
         c[0]=(u&0x07)|0xF0;
 	l=4;
@@ -769,7 +852,7 @@ int json_parsebool(char *buf, int *d, int *l, exprstack_t *retval)
 	if (retval!=NULL)
 	{
 	    retval->type=CINTTYPE;
-	    retval->val.intvalue=0;
+	    retval->val.intvalue=1;
 	    retval->length=sizeof(int);
 	}
 	(*l)-=4;
@@ -805,10 +888,7 @@ int json_parsenull(char *buf, int *d, int *l, exprstack_t *retval)
     if (*l>=4 && !XSL_CALL(fgw_strncasecmp)((buf+*d), "null", 4))
     {
 	if (retval!=NULL)
-	{
-	    retval->type=CINTTYPE;
-	    retval->length=-1;
-	}
+	    XSL_CALL(rxu_setnull)(retval, CINTTYPE);
 	(*l)-=4;
 	(*d)+=4;
     }

@@ -1,0 +1,40 @@
+connect
+simple select
+1,alpha
+select with using
+1,alpha
+select with format
+ 1 alpha
+select with into
+ 1 alpha
+ 1 alpha
+foreach into
+ 1 alpha
+prepare
+execute
+1,alpha
+free
+numbers
+-42,3.5,100
+booleans
+1,0
+null
+1
+escaped string
+a"b
+a\x
+nested object
+{"k":1}
+nested array
+[1,2]
+empty object
+{}
+empty array
+[]
+raw values
+42
+-7
+hi
+1
+1
+disconnect

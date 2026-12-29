@@ -1,0 +1,17 @@
+connect
+simple select
+1.0,alpha
+select with using
+1.0,alpha
+select with format
+ 1 alpha
+select with into
+ 1 alpha
+ 1 alpha
+foreach into
+ 1 alpha
+prepare
+execute
+1.0,alpha
+free
+disconnect

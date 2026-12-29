@@ -28,3 +28,8 @@ selecting any of the above in anything other that character buffers.
 Limitations
 As stated earlier, EXCLUSIVE connections are not implemented at this time.
 Nor I have found a way to implement with hold cursors.
+
+Testing
+To run the optional SolidDB test via make check-all, set SQSL_SOLID_DSN to the
+configured DSN (and SQSL_USER / SQSL_PASSWORD if required). If SQSL_SOLID_DSN
+is not set, the test is skipped.

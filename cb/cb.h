@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jun 16
-	Current release: Jul 20
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -31,7 +31,6 @@
 #include <stdlib.h>
 #include <sys/types.h>
 #include <libcouchbase/couchbase.h>
-#include <libcouchbase/n1ql.h>
 #include "cosdc.h"
 #include "ccmnc.h"
 #include "chstc.h"

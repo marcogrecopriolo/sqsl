@@ -1,0 +1,87 @@
+{ connect }
+let conn = getenv("SQSL_CB_CONN");
+let u = getenv("SQSL_USER");
+let p = getenv("SQSL_PASSWORD");
+if conn is null or conn == ""
+then
+    display "SQSL_CB_CONN not set";
+    exit 1;
+fi;
+display "connect";
+if u is null or u == ""
+then
+    connect to conn source cb;
+else
+    connect to conn source cb user u using p;
+fi;
+
+{ simple select }
+display "simple select";
+select 1 as tabid, 'alpha' as tabname;
+
+{ select with using }
+display "select with using";
+select 1 as tabid, 'alpha' as tabname where 1 <= ? using 2;
+
+{ select with format }
+display "select with format";
+select 1 as tabid, 'alpha' as tabname format full "[##] %s";
+
+{ select with into }
+display "select with into";
+select 1 as tabid, 'alpha' as tabname into i, n format full "[##] %s";
+display i, n format full "[##] %s";
+
+{ foreach }
+display "foreach into";
+foreach select 1 as tabid, 'alpha' as tabname into i, n
+do
+    display i, n format full "[##] %s";
+end foreach;
+
+{ prepare / execute / free }
+display "prepare";
+prepare a from select 1 as tabid, 'alpha' as tabname;
+display "execute";
+execute a;
+display "free";
+free a;
+
+{ json projection tests }
+display "numbers";
+select -42 as a, 3.5 as b, 100 as c;
+
+display "booleans";
+select true as a, false as b;
+
+display "null";
+select null as a into x;
+display x is null format full;
+
+display "escaped string";
+select 'a"b' as s;
+select 'a\\\x' as s;
+
+display "nested object";
+select {"k": 1} as obj;
+
+display "nested array";
+select [1, 2] as arr;
+
+display "empty object";
+select {} as obj;
+
+display "empty array";
+select [] as arr;
+
+display "raw values";
+select raw 42;
+select raw -7;
+select raw "hi";
+select raw true;
+select raw null into x;
+display x is null format full;
+
+{ disconnect }
+display "disconnect";
+disconnect conn;

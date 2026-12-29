@@ -88,3 +88,8 @@ Warning: ifmx4 is untested and was last compiled around 2000. In particular:
 
 Treat ifmx4 as historical, untested code that may still need adjustments on a
 real c4gl 4.x installation.
+
+Testing
+
+test/ifmx.sqsl connects to the sysmaster database without explicit credentials.
+The user running make check or make check-all must have access to sysmaster.

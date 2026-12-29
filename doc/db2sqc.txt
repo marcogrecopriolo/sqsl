@@ -52,3 +52,7 @@ converting, and have to take care of the conversion yourself.
 
 DB2 has a limit of one connection per database per process, although,
 unlike the db2 clp, connections can be renamed.
+
+Testing
+To run the optional DB2 ESQL/C test via make check-all, the user must have
+access to the sample database.

@@ -30,3 +30,8 @@ topdir = $(exec_prefix)
 
 dist_noinst_DATA = linkslist configure configure.ac INSTALL README.md share/getopt.c share/getopt.h
 dist_top_DATA = COPYING README
+
+.PHONY: check-all
+
+check-all:
+	cd test && $(MAKE) $(AM_MAKEFLAGS) check-all

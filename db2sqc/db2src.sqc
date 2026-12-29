@@ -242,8 +242,8 @@ DLLDECL int sqd_init(XSL_PARMS)
 */
 static int sqd_bindop()
 {
-    struct sqlopt *o;
-    struct sqlchar *n, *p;
+    struct sqlopt *o=NULL;
+    struct sqlchar *n=NULL, *p=NULL;
     char fname[513], *c;
     int i, l, r=0;
 
@@ -262,8 +262,8 @@ static int sqd_bindop()
 	strncat((char *) &fname, "fgwdb2.bnd", (l>0? l: 0));
 	strcpy((char *) &p->data, "public");
 	p->length=strlen((char *) &p->data);
-	o->header.allocated=2;
-	o->header.used=2;
+	o->header.allocated=3;
+	o->header.used=3;
 	o->option[0].type=SQL_COLLECTION_OPT;
 	o->option[0].val=(sqluintptr) n;
 	o->option[1].type=SQL_ISO_OPT;
@@ -285,7 +285,7 @@ static int sqd_bindop()
     }
     if (o)
 	 free(o);
-    if (n);
+    if (n)
 	free(n);
     if (p)
 	free(p);
@@ -545,7 +545,8 @@ int clean;
     struct fgw_db2stmt *st_p;
     int i;
     struct sqlvar *c;
-    fgw_stmtmasktype *stmtmask=(fgw_stmtmasktype *) st->con->private_area;
+    fgw_stmtmasktype *stmtmask=(st && st->con)?
+	(fgw_stmtmasktype *) st->con->private_area: NULL;
 
     if (st && (st_p=(fgw_db2stmttype *) st->sqlstmt))
     {
@@ -665,7 +666,8 @@ char *query;
 {
     struct fgw_db2stmt *st_p;
     char *nq=query;
-    fgw_stmtmasktype *stmtmask=(fgw_stmtmasktype *) st->con->private_area;
+    fgw_stmtmasktype *stmtmask=(st && st->con)?
+	(fgw_stmtmasktype *) st->con->private_area: NULL;
 
 /*
 ** ditto
@@ -687,16 +689,19 @@ char *query;
 /*
 ** set cursor id
 */
-	if (st->options | SO_WITHHOLD)
+	if (!stmtmask)
+	{
+	    st->ca->sqlcode=RC_INCON;
+	    return;
+	}
+	if (st->options & SO_WITHHOLD)
 	    st_p->maskoff++;
 	if (st_p->stmtid)
 	{
-	    st_p->maskoff=2;
-	    st_p->stmtmask=(1<<st_p->stmtid);
+	    st_p->maskoff+=2;
+	    st_p->stmtmask=(1<<(st_p->stmtid-1));
 
-/* FIXME we should have errored earlier on if we weren't able to allocate
-   memory for this connection statement mask, but this is good enough */
-	    if (!stmtmask || stmtmask->mask[st_p->maskoff] & st_p->stmtmask)
+	    if (stmtmask->mask[st_p->maskoff] & st_p->stmtmask)
 	    {
 		st->ca->sqlcode=RC_USCUR;
 		return;
@@ -718,7 +723,7 @@ char *query;
 	    }
 	}
 	stmtmask->mask[st_p->maskoff]|=st_p->stmtmask;
-	st_p->stmtid*=st_p->maskoff*32;
+	st_p->stmtid+=st_p->maskoff*32;
 	if (sqlca.sqlcode=init_da(&st_p->sqlda_out, 1))
 	    goto badexit;
 /*
@@ -953,15 +958,25 @@ int entries;
     char *s, *inbuf;
 
     if (st_p==NULL)
+    {
 	st->ca->sqlcode=RC_INSID;
-    st_p->sqlda_in->sqld=0;
+	return;
+    }
+    if (st_p->sqlda_in)
+	st_p->sqlda_in->sqld=0;
     if (st_p->sqlda_entries>=entries)
         return;
-    if (!st_p->sqlda_in && !init_da(&st_p->sqlda_in, entries))
+    if (st_p->sqlda_in)
+    {
+	free(st_p->sqlda_in);
+	st_p->sqlda_in=NULL;
+    }
+    if (init_da(&st_p->sqlda_in, entries))
     {
 	st->ca->sqlcode=RC_NOMEM;
 	return;
     }
+    st_p->sqlda_in->sqld=0;
     if (inbuf=(st_p->inbuf=(char *) realloc(st_p->inbuf, entries*(CNVSTRSIZE+sizeof(int)))))
     {
 	st_p->inbuf=inbuf;
@@ -1029,11 +1044,15 @@ char *value;
 	break;
       case CINTTYPE:
 	sqlvar->sqltype=SQL_TYP_NINTEGER;
+	sqlvar->sqllen=sizeof(int);
 	sqlvar->sqldata=value;
+	e.val.intvalue=*(int *) value;
 	break;
       case CDOUBLETYPE:
 	sqlvar->sqltype=SQL_TYP_NFLOAT;
+	sqlvar->sqllen=sizeof(double);
 	sqlvar->sqldata=value;
+	e.val.real=*(double *) value;
 	break;
       case CDECIMALTYPE:
       case CMONEYTYPE:
@@ -1374,8 +1393,8 @@ fgw_stmttype *st_p;
 DLLDECL void sqd_errmsg(int err, char *buf, int len)
 {
     sqlca.sqlcode=err;
-    if (sqlaintp(buf, len, (len<78? len: 78), &sqlca))
-	buf='\0';
+    if (sqlaintp(buf, len, (len<78? len: 78), &sqlca)<0)
+	*buf='\0';
 }
 
 /*

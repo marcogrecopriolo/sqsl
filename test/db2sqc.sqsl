@@ -1,0 +1,39 @@
+{ connect }
+display "connect";
+connect to "sample" source db2sqc;
+
+{ simple select }
+display "simple select";
+select 1, 'alpha' from sysibm.sysdummy1;
+
+{ select with using }
+display "select with using";
+select 1, 'alpha' from sysibm.sysdummy1 where 1 <= ? using 2;
+
+{ select with format }
+display "select with format";
+select 1, 'alpha' from sysibm.sysdummy1 format full "[##] %s";
+
+{ select with into }
+display "select with into";
+select 1, 'alpha' from sysibm.sysdummy1 into i, n format full "[##] %s";
+display i, n format full "[##] %s";
+
+{ foreach }
+display "foreach into";
+foreach select 1, 'alpha' from sysibm.sysdummy1 into i, n
+do
+    display i, n format full "[##] %s";
+end foreach;
+
+{ prepare / execute / free }
+display "prepare";
+prepare a from select 1, 'alpha' from sysibm.sysdummy1;
+display "execute";
+execute a;
+display "free";
+free a;
+
+{ disconnect }
+display "disconnect";
+disconnect "sample";

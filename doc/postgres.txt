@@ -77,3 +77,10 @@ When SQSL uses the Informix runtime, timestamp conversion is limited to
 five fractional digits. Intervals that mix months with days or time cannot
 be converted on that runtime. Select the value as text if you need to keep
 the PostgreSQL representation.
+
+Testing
+
+test/postgres.sqsl connects to the postgres database without explicit
+credentials. The user running make check or make check-all must have access
+to the postgres database (and the TEMPORARY privilege if it was revoked from
+PUBLIC).

@@ -449,7 +449,7 @@ int rxf_clipped(fgw_stacktype *s)
 	while (*p--==' ')
 	    l--;
     }
-    if (!(o.val.string=fgw_smalloc(l)))
+    if (!(o.val.string=fgw_smalloc(l+1)))
 	return RC_NOMEM;
     else
     {
@@ -807,7 +807,7 @@ int rxf_getenv(fgw_stacktype *s)
     e=rxu_tostring(i, (char *) &ebuf, &n);
     if (!n && (v=getenv(e)))
 	l=strlen(v);
-    if (!(o.val.string=fgw_smalloc(l)))
+    if (!(o.val.string=fgw_smalloc(l+1)))
 	return RC_NOMEM;
     else
     {
@@ -889,7 +889,7 @@ int rxf_eval(fgw_stacktype *s)
 	memcpy(&pstate->oserr, &state.oserr, sizeof(state.oserr));
 	if (!rc && (l=txtvar.loc_size))
 	{
-	    if (!(o.val.string=fgw_smalloc(l)))
+	    if (!(o.val.string=fgw_smalloc(l+1)))
 		rc=RC_NOMEM;
 	    else
 	    {

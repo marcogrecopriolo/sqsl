@@ -205,6 +205,7 @@ AWKDEL = @AWKDEL@
 C4GL = @C4GL@
 CBINCLDIR = @CBINCLDIR@
 CBLIBDIR = @CBLIBDIR@
+CBLIBS = @CBLIBS@
 CBSO = @CBSO@
 CC = @CC@
 CCDEPMODE = @CCDEPMODE@
@@ -626,12 +627,12 @@ uninstall-am: uninstall-nodist_sqslSCRIPTS
 
 # FIXME - work out dependencies
 .c.$(OBJEXT):
-	$(COMPILE) -I $(CBINCLDIR) -c -o $@ $<
+	$(COMPILE) -I"$(CBINCLDIR)" -c -o $@ $<
 
 #rats! only gmake supports $^
 #order is important!
 fgwcb$(DLLEXT): cb.$(OBJEXT) decode.$(OBJEXT) $(CBEXTRA)
-	$(LINKCMD) $(LD_SRC_EXTRA) -L $(CBLIBDIR) -lcouchbase -o $@ cb.$(OBJEXT) decode.$(OBJEXT) $(CBEXTRA)
+	$(LINKCMD) $(LD_SRC_EXTRA) $(CBLIBS) -o $@ cb.$(OBJEXT) decode.$(OBJEXT) $(CBEXTRA)
 
 clean-local:
 	rm -f *$(DLLEXT) *.$(OBJEXT)

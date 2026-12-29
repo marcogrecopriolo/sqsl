@@ -1,4 +1,4 @@
-SQSL N1QL data source V0.9 release notes			Jul 13, 2019
+SQSL N1QL data source V0.9 release notes			Dec 29, 2026
 
 The couchbase N1QL data source is fairly stable, but probably not production
 ready.
@@ -8,8 +8,10 @@ json in / json out nature of the product.
 I believe I have covered most things.
 
 Building hints
-As long the configure script can locate libcouchbase, the source should build
-out of the box.
+libcouchbase 3.0 or newer is required (2.x is no longer supported). As long as
+the configure script can locate libcouchbase 3.x, the source should build out
+of the box. On Unix, configure adds an rpath for the detected library directory
+so non-default locations (such as /usr/local/lib64) work at runtime.
 On windows, the build process will only work with the dynamically linked
 version on libcouchbase.
 This gets chosen automatially and there no action required on your part.
@@ -17,4 +19,9 @@ This gets chosen automatially and there no action required on your part.
 Limitations
 DML performance might not be great - this has more to do with N1QL
 than this source.
-Unicode sequences are not implemented.
+Unicode escape decoding (\uXXXX and surrogate pairs) is present but untested.
+
+Testing
+To run the optional Couchbase test via make check-all, set SQSL_CB_CONN to the
+connection string (and SQSL_USER / SQSL_PASSWORD if required). If SQSL_CB_CONN
+is not set, the test is skipped.
