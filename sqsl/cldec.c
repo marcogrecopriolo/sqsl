@@ -30,8 +30,11 @@
 #include <string.h>
 #include "ccmnc.h"
 #include "cfioc.h"
+#include "csqpc.h"
 #include "csqrc.h"
 #include "crqxp.h"
+
+extern TGLOB parserstate_t *pstate;
 
 static void lde_setconnection(char *host, char *name, ca_t *ca, char *private_area);
 static void lde_freestatement(fgw_stmttype *st, int clean);
@@ -46,6 +49,7 @@ typedef struct fgw_stream
     int fields, max;
     int eof;
     int scanstart;
+    int (*ext)(char *, int *, exprstack_t *, fgw_tsstype **);
 } fgw_streamtype;
 
 /*
@@ -78,14 +82,6 @@ static fgw_sourcetype ldesrc = {
     NULL,
     NULL
 };
-
-/*
-** decode binary format row
-*/
-int lde_decode(char *source, int *currfield, exprstack_t *expr, fgw_tsstype **tss)
-{
-    return RC_NIMPL;
-}
 
 /*
 ** just in case the dynamic loader code erroneusly decides to set a connection
@@ -141,10 +137,14 @@ static int lde_counttokens(fgw_stmttype *st_p)
 int lde_newstatement(fgw_stmttype *st, char *m, char *e)
 {
     fgw_streamtype *st_p;
- 
+    fgw_objtype *obj;
+
+    if (!(obj=rqx_getobject(pstate, m, e)))
+	return pstate->ca.sqlcode? pstate->ca.sqlcode: RC_INOBJ;
     if ((st_p=(fgw_streamtype *) malloc(sizeof(fgw_streamtype)))!=NULL)
     {
 	memset(st_p, 0, sizeof(fgw_streamtype));
+	st_p->ext=(int (*)(char *, int *, exprstack_t *, fgw_tsstype **)) obj->obj;
 	st->sqlstmt=st_p;
 	st->source=&ldesrc;
 	return 0;
@@ -229,7 +229,9 @@ static void lde_nextrow(fgw_stmttype *st)
 ** look for next field
 */
 	    lastmatch=NEXTMATCH;
-	    if (!(r=lde_decode(fd_p->fd_buf, &NEXTMATCH, &expr, NULL)))
+	    memset(&expr, 0, sizeof(expr));
+	    if (!(r=(*st_p->ext)(fd_p->fd_buf, &NEXTMATCH, &expr,
+				 &pstate->exphead)))
 	    {
 		fieldcount++;
 /*
@@ -252,14 +254,21 @@ static void lde_nextrow(fgw_stmttype *st)
 		memcpy(e, &expr, sizeof(exprstack_t));
 /*
 ** automatic reallocation means that the buffer can change as we are processing 
-** fields hence we only store an offset initially
+** fields hence we only store an offset initially for strings inside fd_buf
 */
 		if (e->type==CSTRINGTYPE)
 		{
-		    e->flags|=EF_RELADDR;
-		    e->val.string=(char *) (e->val.string-fd_p->fd_buf);
+		    if (e->val.string>=fd_p->fd_buf &&
+			e->val.string<=fd_p->fd_buf+fd_p->fd_buflen)
+		    {
+			e->flags|=EF_RELADDR;
+			e->val.string=(char *) ((ptrdiff_t) (e->val.string-fd_p->fd_buf));
+		    }
+		    else
+			e->flags|=EF_NOTONTSS;
 		}
 		rqx_rejcopy(st, fd_p->fd_buf+lastmatch, NEXTMATCH-lastmatch);
+		continue;
 	    }
 /*
 ** we're done
@@ -268,10 +277,15 @@ static void lde_nextrow(fgw_stmttype *st)
 	    {
 		if (fieldcount)
 		{
+		    if (NEXTMATCH>lastmatch)
+			rqx_rejcopy(st, fd_p->fd_buf+lastmatch,
+				    NEXTMATCH-lastmatch);
 		    st->curstate=ST_OPENED;
 		    st_p->fields=fieldcount;
 		    return;
 		}
+		else if (NEXTMATCH>lastmatch)
+		    continue;
 		else if (st_p->eof)
 		{
 		    st->ca->sqlcode=RC_NOTFOUND;
@@ -306,6 +320,11 @@ static void lde_nextrow(fgw_stmttype *st)
 	{
 	    if (needmore)
 		st->ca->sqlcode=RC_NOMTC;
+	    else if (fieldcount)
+	    {
+		st->curstate=ST_OPENED;
+		st_p->fields=fieldcount;
+	    }
 	    else
 		st->ca->sqlcode=RC_NOTFOUND;
 	    return;
@@ -326,12 +345,15 @@ static exprstack_t *lde_nexttoken(int field, fgw_stmttype *st_p)
 /*
 ** fixup pointer and length
 */
-    if (e->flags & EF_RELADDR)
-	e->val.string=st_p->stream->fd_buf+(ptrdiff_t) e->val.string;
-    e->flags &=~ EF_RELADDR;
-    if (!*e->val.string)
-	e->length=-1;
-    else
-	e->length=0;
+    if (e->type==CSTRINGTYPE)
+    {
+	if (e->flags & EF_RELADDR)
+	    e->val.string=st_p->stream->fd_buf+(ptrdiff_t) e->val.string;
+	e->flags &=~ EF_RELADDR;
+	if (!*e->val.string)
+	    e->length=-1;
+	else
+	    e->length=0;
+    }
     return e;
 }

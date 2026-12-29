@@ -205,6 +205,7 @@ typedef struct tokenlist
 
 #define AGGREGATEHACK	0x2000
 #define VALUESHACK	0x4000
+#define REJECTHACK	0x8000
 
 /*
 ** parser and scanner state
@@ -261,7 +262,7 @@ static void yyerror(char *s);
 static int yylex();
 
 
-#line 265 "csqpy.c" /* yacc.c:339  */
+#line 266 "csqpy.c" /* yacc.c:339  */
 
 # ifndef YY_NULLPTR
 #  if defined __cplusplus && 201103L <= __cplusplus
@@ -449,7 +450,7 @@ extern int csqpydebug;
 
 union YYSTYPE
 {
-#line 192 "csqpy.y" /* yacc.c:355  */
+#line 193 "csqpy.y" /* yacc.c:355  */
 
 char		*var;		/* variable names */
 tokenlist_t	*fntok;		/* function descriptors */
@@ -461,7 +462,7 @@ exprstack_t	stack;		/* expression result */
 int 		tstart;		/* token start in source - for sql hacks */
 fgw_fdesc	*fd;		/* output statements */
 
-#line 465 "csqpy.c" /* yacc.c:355  */
+#line 466 "csqpy.c" /* yacc.c:355  */
 };
 
 typedef union YYSTYPE YYSTYPE;
@@ -478,7 +479,7 @@ int csqpyparse (void);
 
 /* Copy the second part of user declarations.  */
 
-#line 482 "csqpy.c" /* yacc.c:358  */
+#line 483 "csqpy.c" /* yacc.c:358  */
 
 #ifdef short
 # undef short
@@ -790,49 +791,49 @@ static const yytype_uint8 yytranslate[] =
   /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint16 yyrline[] =
 {
-       0,   290,   290,   290,   302,   314,   326,   338,   338,   347,
-     347,   372,   386,   386,   412,   412,   438,   439,   439,   475,
-     481,   481,   499,   523,   523,   536,   537,   542,   542,   579,
-     612,   620,   612,   624,   624,   634,   644,   644,   661,   661,
-     671,   672,   673,   674,   675,   676,   678,   679,   681,   682,
-     687,   695,   687,   700,   700,   716,   716,   720,   729,   740,
-     720,   750,   752,   760,   750,   768,   768,   773,   774,   776,
-     777,   784,   787,   789,   793,   794,   798,   802,   813,   817,
-     819,   822,   824,   825,   831,   835,   839,   848,   848,   854,
-     855,   856,   860,   861,   865,   866,   867,   868,   883,   898,
-     902,   906,   908,   909,   913,   917,   921,   925,   930,   932,
-     939,   946,   954,   959,   961,   962,   964,   965,   967,   968,
-     970,   995,  1012,  1030,  1031,  1033,  1034,  1036,  1037,  1039,
-    1040,  1042,  1043,  1045,  1049,  1057,  1058,  1066,  1066,  1073,
-    1079,  1080,  1081,  1082,  1085,  1087,  1088,  1095,  1096,  1097,
-    1099,  1101,  1102,  1102,  1113,  1114,  1116,  1117,  1119,  1119,
-    1136,  1138,  1139,  1141,  1142,  1144,  1145,  1147,  1147,  1165,
-    1166,  1168,  1169,  1171,  1180,  1190,  1191,  1197,  1198,  1205,
-    1205,  1221,  1229,  1229,  1237,  1244,  1244,  1259,  1276,  1276,
-    1292,  1304,  1306,  1309,  1312,  1315,  1318,  1322,  1323,  1333,
-    1341,  1351,  1351,  1358,  1362,  1367,  1370,  1370,  1381,  1391,
-    1391,  1407,  1419,  1429,  1434,  1434,  1452,  1452,  1462,  1474,
-    1475,  1476,  1478,  1479,  1487,  1488,  1489,  1491,  1492,  1493,
-    1495,  1500,  1501,  1501,  1518,  1525,  1544,  1544,  1546,  1546,
-    1549,  1550,  1550,  1565,  1568,  1574,  1578,  1578,  1585,  1585,
-    1594,  1595,  1597,  1605,  1607,  1614,  1615,  1621,  1643,  1646,
-    1666,  1669,  1672,  1676,  1678,  1679,  1681,  1694,  1705,  1707,
-    1718,  1720,  1722,  1723,  1731,  1732,  1744,  1745,  1750,  1751,
-    1763,  1774,  1781,  1795,  1804,  1804,  1824,  1831,  1838,  1845,
-    1852,  1859,  1866,  1866,  1877,  1877,  1888,  1888,  1899,  1905,
-    1911,  1924,  1925,  1942,  1953,  1954,  1959,  1959,  1987,  1995,
-    2003,  2011,  2023,  2030,  2037,  2044,  2053,  2060,  2067,  2074,
-    2081,  2088,  2095,  2097,  2101,  2105,  2110,  2115,  2119,  2125,
-    2131,  2135,  2140,  2148,  2189,  2195,  2239,  2276,  2281,  2291,
-    2304,  2317,  2326,  2335,  2343,  2356,  2367,  2367,  2392,  2392,
-    2416,  2417,  2419,  2427,  2432,  2436,  2439,  2443,  2448,  2457,
-    2461,  2469,  2472,  2476,  2479,  2483,  2486,  2511,  2514,  2517,
-    2520,  2523,  2526,  2530,  2531,  2533,  2534,  2536,  2537,  2539,
-    2539,  2564,  2564,  2572,  2572,  2597,  2598,  2607,  2610,  2614,
-    2615,  2617,  2625,  2629,  2634,  2637,  2646,  2657,  2657,  2673,
-    2706,  2715,  2722,  2731,  2734,  2738,  2741,  2745,  2755,  2766,
-    2769,  2773,  2776,  2780,  2783,  2787,  2790,  2794,  2795,  2812,
-    2819
+       0,   291,   291,   291,   303,   315,   327,   339,   339,   348,
+     348,   373,   387,   387,   413,   413,   439,   440,   440,   476,
+     482,   482,   500,   524,   524,   537,   538,   543,   543,   580,
+     613,   621,   613,   625,   625,   635,   645,   645,   662,   662,
+     672,   673,   674,   675,   676,   677,   679,   680,   682,   683,
+     688,   696,   688,   701,   701,   717,   717,   721,   730,   741,
+     721,   751,   753,   761,   751,   769,   769,   774,   775,   777,
+     778,   785,   788,   790,   794,   795,   799,   803,   814,   818,
+     820,   823,   825,   826,   832,   836,   840,   849,   849,   855,
+     856,   857,   861,   862,   866,   867,   868,   869,   884,   899,
+     903,   907,   909,   910,   914,   918,   922,   926,   931,   933,
+     940,   947,   955,   960,   962,   963,   965,   966,   968,   969,
+     971,   996,  1013,  1031,  1032,  1034,  1035,  1037,  1038,  1040,
+    1041,  1043,  1044,  1046,  1050,  1058,  1059,  1067,  1067,  1074,
+    1080,  1081,  1082,  1083,  1086,  1088,  1089,  1096,  1097,  1098,
+    1100,  1102,  1103,  1103,  1114,  1115,  1117,  1118,  1120,  1120,
+    1137,  1139,  1140,  1142,  1143,  1145,  1146,  1148,  1148,  1166,
+    1167,  1169,  1170,  1172,  1181,  1191,  1192,  1198,  1199,  1206,
+    1206,  1222,  1230,  1230,  1238,  1245,  1245,  1260,  1277,  1277,
+    1293,  1305,  1307,  1310,  1313,  1316,  1319,  1323,  1324,  1334,
+    1342,  1352,  1352,  1359,  1363,  1368,  1371,  1371,  1382,  1392,
+    1392,  1408,  1420,  1430,  1435,  1435,  1453,  1453,  1463,  1475,
+    1476,  1477,  1479,  1480,  1488,  1489,  1490,  1492,  1493,  1494,
+    1496,  1502,  1503,  1503,  1520,  1527,  1546,  1546,  1548,  1548,
+    1551,  1552,  1552,  1567,  1570,  1576,  1580,  1580,  1587,  1587,
+    1596,  1597,  1599,  1607,  1609,  1616,  1617,  1623,  1645,  1648,
+    1668,  1671,  1674,  1678,  1680,  1681,  1683,  1696,  1707,  1709,
+    1720,  1722,  1724,  1725,  1734,  1735,  1747,  1748,  1753,  1754,
+    1766,  1777,  1784,  1798,  1807,  1807,  1827,  1834,  1841,  1848,
+    1855,  1862,  1869,  1869,  1880,  1880,  1891,  1891,  1902,  1908,
+    1914,  1927,  1928,  1945,  1956,  1957,  1962,  1962,  1990,  1998,
+    2006,  2014,  2026,  2033,  2040,  2047,  2056,  2063,  2070,  2077,
+    2084,  2091,  2098,  2100,  2104,  2108,  2113,  2118,  2122,  2128,
+    2134,  2138,  2143,  2151,  2192,  2198,  2242,  2279,  2284,  2294,
+    2307,  2320,  2329,  2338,  2346,  2359,  2370,  2370,  2395,  2395,
+    2419,  2420,  2422,  2430,  2435,  2439,  2442,  2446,  2451,  2460,
+    2464,  2472,  2475,  2479,  2482,  2486,  2489,  2514,  2517,  2520,
+    2523,  2526,  2529,  2533,  2534,  2536,  2537,  2539,  2540,  2542,
+    2542,  2567,  2567,  2575,  2575,  2600,  2601,  2610,  2613,  2617,
+    2618,  2620,  2628,  2632,  2637,  2640,  2649,  2660,  2660,  2676,
+    2709,  2718,  2725,  2734,  2737,  2741,  2744,  2748,  2758,  2769,
+    2772,  2776,  2779,  2783,  2786,  2790,  2793,  2797,  2798,  2815,
+    2822
 };
 #endif
 
@@ -2339,13 +2340,13 @@ yyreduce:
   switch (yyn)
     {
         case 2:
-#line 290 "csqpy.y" /* yacc.c:1646  */
+#line 291 "csqpy.y" /* yacc.c:1646  */
     { pstate->runneroptions|=RT_CANRUNSLEEP; }
-#line 2345 "csqpy.c" /* yacc.c:1646  */
+#line 2346 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 3:
-#line 290 "csqpy.y" /* yacc.c:1646  */
+#line 291 "csqpy.y" /* yacc.c:1646  */
     {
 /*
 ** reposition lex pointer to first unparsed char
@@ -2358,11 +2359,11 @@ yyreduce:
 			    FAILCHECK
 			    YYACCEPT;
 			}
-#line 2362 "csqpy.c" /* yacc.c:1646  */
+#line 2363 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 4:
-#line 302 "csqpy.y" /* yacc.c:1646  */
+#line 303 "csqpy.y" /* yacc.c:1646  */
     {
 /*
 ** reposition lex pointer to first unparsed char
@@ -2375,11 +2376,11 @@ yyreduce:
 			    FAILCHECK
 			    YYACCEPT;
 			}
-#line 2379 "csqpy.c" /* yacc.c:1646  */
+#line 2380 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 5:
-#line 314 "csqpy.y" /* yacc.c:1646  */
+#line 315 "csqpy.y" /* yacc.c:1646  */
     {
 /*
 ** reposition lex pointer to first unparsed char
@@ -2392,11 +2393,11 @@ yyreduce:
 			    FAILCHECK
 			    YYACCEPT;
 			}
-#line 2396 "csqpy.c" /* yacc.c:1646  */
+#line 2397 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 6:
-#line 326 "csqpy.y" /* yacc.c:1646  */
+#line 327 "csqpy.y" /* yacc.c:1646  */
     {
 /*
 ** reposition lex pointer to first unparsed char
@@ -2409,19 +2410,19 @@ yyreduce:
 			    FAILCHECK
 			    YYACCEPT;
 			}
-#line 2413 "csqpy.c" /* yacc.c:1646  */
+#line 2414 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 7:
-#line 338 "csqpy.y" /* yacc.c:1646  */
+#line 339 "csqpy.y" /* yacc.c:1646  */
     {
 		pstate->runneroptions|=(RT_CANRUNSLEEP|RT_CANSYSTEM);
 	  }
-#line 2421 "csqpy.c" /* yacc.c:1646  */
+#line 2422 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 9:
-#line 347 "csqpy.y" /* yacc.c:1646  */
+#line 348 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (!pstate->control.count)
 				FAILSYN;
@@ -2435,11 +2436,11 @@ yyreduce:
 				FAILSYN;
 			    }
 			}
-#line 2439 "csqpy.c" /* yacc.c:1646  */
+#line 2440 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 10:
-#line 359 "csqpy.y" /* yacc.c:1646  */
+#line 360 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2453,11 +2454,11 @@ yyreduce:
 			    }
 			    rsx_endctrl();
 			}
-#line 2457 "csqpy.c" /* yacc.c:1646  */
+#line 2458 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 11:
-#line 372 "csqpy.y" /* yacc.c:1646  */
+#line 373 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (!pstate->control.count)
 				FAILSYN;
@@ -2472,11 +2473,11 @@ yyreduce:
 			    }
 			    rsx_endctrl();
 			}
-#line 2476 "csqpy.c" /* yacc.c:1646  */
+#line 2477 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 12:
-#line 386 "csqpy.y" /* yacc.c:1646  */
+#line 387 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t c;
 
@@ -2503,11 +2504,11 @@ yyreduce:
 				c.state=S_IMMEDIATE;
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			}
-#line 2507 "csqpy.c" /* yacc.c:1646  */
+#line 2508 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 14:
-#line 412 "csqpy.y" /* yacc.c:1646  */
+#line 413 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t c;
 
@@ -2534,11 +2535,11 @@ yyreduce:
 				c.state=S_COMPOUND;
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			}
-#line 2538 "csqpy.c" /* yacc.c:1646  */
+#line 2539 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 17:
-#line 439 "csqpy.y" /* yacc.c:1646  */
+#line 440 "csqpy.y" /* yacc.c:1646  */
     {
 	    int s;
 	    instruction_t *i;
@@ -2574,22 +2575,22 @@ yyreduce:
 		break;
 	    }
 	  }
-#line 2578 "csqpy.c" /* yacc.c:1646  */
+#line 2579 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 19:
-#line 475 "csqpy.y" /* yacc.c:1646  */
+#line 476 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (pstate->flags & PF_QUIT)
 				rsx_quit();
 			    else
 				FAILSYN;
 			}
-#line 2589 "csqpy.c" /* yacc.c:1646  */
+#line 2590 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 20:
-#line 481 "csqpy.y" /* yacc.c:1646  */
+#line 482 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (!pstate->control.count)
 				FAILSYN;
@@ -2598,11 +2599,11 @@ yyreduce:
 				(yyvsp[0].stack).type)
 				FAILSYN;
 			}
-#line 2602 "csqpy.c" /* yacc.c:1646  */
+#line 2603 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 21:
-#line 488 "csqpy.y" /* yacc.c:1646  */
+#line 489 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2614,11 +2615,11 @@ yyreduce:
 			    }
 			    rsx_endctrl();
 			}
-#line 2618 "csqpy.c" /* yacc.c:1646  */
+#line 2619 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 22:
-#line 499 "csqpy.y" /* yacc.c:1646  */
+#line 500 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t c;
 
@@ -2643,11 +2644,11 @@ yyreduce:
 			    c.text_start=(yyvsp[-2].tstart);
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			}
-#line 2647 "csqpy.c" /* yacc.c:1646  */
+#line 2648 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 23:
-#line 523 "csqpy.y" /* yacc.c:1646  */
+#line 524 "csqpy.y" /* yacc.c:1646  */
     {
 	    int s;
 
@@ -2660,23 +2661,23 @@ yyreduce:
 		NEXT_STMT
 	    }
 	  }
-#line 2664 "csqpy.c" /* yacc.c:1646  */
+#line 2665 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 25:
-#line 536 "csqpy.y" /* yacc.c:1646  */
+#line 537 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=T_FUNCTION; }
-#line 2670 "csqpy.c" /* yacc.c:1646  */
+#line 2671 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 26:
-#line 537 "csqpy.y" /* yacc.c:1646  */
+#line 538 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=T_PROCEDURE; }
-#line 2676 "csqpy.c" /* yacc.c:1646  */
+#line 2677 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 27:
-#line 542 "csqpy.y" /* yacc.c:1646  */
+#line 543 "csqpy.y" /* yacc.c:1646  */
     {
 /*
 ** if we don't have to do anything, we don't parse, just accept
@@ -2714,11 +2715,11 @@ yyreduce:
 		NEXT_STMT
 	    }
 	  }
-#line 2718 "csqpy.c" /* yacc.c:1646  */
+#line 2719 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 29:
-#line 579 "csqpy.y" /* yacc.c:1646  */
+#line 580 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2752,11 +2753,11 @@ yyreduce:
 				FAILSYN;
 			    }
 			}
-#line 2756 "csqpy.c" /* yacc.c:1646  */
+#line 2757 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 30:
-#line 612 "csqpy.y" /* yacc.c:1646  */
+#line 613 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2766,20 +2767,20 @@ yyreduce:
 			    if (c->stmt_type!=T_IF)
 				FAILSYN;
 			}
-#line 2770 "csqpy.c" /* yacc.c:1646  */
+#line 2771 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 31:
-#line 620 "csqpy.y" /* yacc.c:1646  */
+#line 621 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_elif();
                             FAILCHECK;
 			}
-#line 2779 "csqpy.c" /* yacc.c:1646  */
+#line 2780 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 33:
-#line 624 "csqpy.y" /* yacc.c:1646  */
+#line 625 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2790,11 +2791,11 @@ yyreduce:
 				FAILSYN;
 			    rsx_else(c);
 			}
-#line 2794 "csqpy.c" /* yacc.c:1646  */
+#line 2795 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 35:
-#line 634 "csqpy.y" /* yacc.c:1646  */
+#line 635 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2805,11 +2806,11 @@ yyreduce:
 				FAILSYN;
 			    rsx_endctrl();
 			}
-#line 2809 "csqpy.c" /* yacc.c:1646  */
+#line 2810 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 36:
-#line 644 "csqpy.y" /* yacc.c:1646  */
+#line 645 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2827,11 +2828,11 @@ yyreduce:
 				FAILSYN;
 			    rsx_parent(c);
 			}
-#line 2831 "csqpy.c" /* yacc.c:1646  */
+#line 2832 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 38:
-#line 661 "csqpy.y" /* yacc.c:1646  */
+#line 662 "csqpy.y" /* yacc.c:1646  */
     { 
 	    if (pstate->control.count &&
 		((controlstack_t *) fgw_stackpeek(&pstate->control))->state!=
@@ -2840,47 +2841,47 @@ yyreduce:
 		    NEXT_STMT
 		}
 	  }
-#line 2844 "csqpy.c" /* yacc.c:1646  */
+#line 2845 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 40:
-#line 671 "csqpy.y" /* yacc.c:1646  */
+#line 672 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=KW_DONE; }
-#line 2850 "csqpy.c" /* yacc.c:1646  */
+#line 2851 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 41:
-#line 672 "csqpy.y" /* yacc.c:1646  */
+#line 673 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=T_FOR; }
-#line 2856 "csqpy.c" /* yacc.c:1646  */
+#line 2857 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 42:
-#line 673 "csqpy.y" /* yacc.c:1646  */
+#line 674 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=T_FOREACH; }
-#line 2862 "csqpy.c" /* yacc.c:1646  */
+#line 2863 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 43:
-#line 674 "csqpy.y" /* yacc.c:1646  */
+#line 675 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=T_WHILE; }
-#line 2868 "csqpy.c" /* yacc.c:1646  */
+#line 2869 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 44:
-#line 675 "csqpy.y" /* yacc.c:1646  */
+#line 676 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=T_CLONE; }
-#line 2874 "csqpy.c" /* yacc.c:1646  */
+#line 2875 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 45:
-#line 676 "csqpy.y" /* yacc.c:1646  */
+#line 677 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=T_WAIT; }
-#line 2880 "csqpy.c" /* yacc.c:1646  */
+#line 2881 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 50:
-#line 687 "csqpy.y" /* yacc.c:1646  */
+#line 688 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t c;
 
@@ -2890,21 +2891,21 @@ yyreduce:
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			    pstate->parseroptions|=SAFECOPYHACK;
 			}
-#line 2894 "csqpy.c" /* yacc.c:1646  */
+#line 2895 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 51:
-#line 695 "csqpy.y" /* yacc.c:1646  */
+#line 696 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->parseroptions&=~SAFECOPYHACK;
 			    rsx_for();
 			    FAILCHECK;
 			}
-#line 2904 "csqpy.c" /* yacc.c:1646  */
+#line 2905 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 53:
-#line 700 "csqpy.y" /* yacc.c:1646  */
+#line 701 "csqpy.y" /* yacc.c:1646  */
     {
 			    endstmt_sql();
 			    if ((yyvsp[-5].var))
@@ -2921,20 +2922,20 @@ yyreduce:
 			    if (rsx_foreach(&(yyvsp[-2].pcode)))
 				FAILCHECK;
 			}
-#line 2925 "csqpy.c" /* yacc.c:1646  */
+#line 2926 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 55:
-#line 716 "csqpy.y" /* yacc.c:1646  */
+#line 717 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_while();
 			    FAILCHECK;
 			}
-#line 2934 "csqpy.c" /* yacc.c:1646  */
+#line 2935 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 57:
-#line 720 "csqpy.y" /* yacc.c:1646  */
+#line 721 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t c;
 
@@ -2945,11 +2946,11 @@ yyreduce:
 			    c.stmt_type=T_CLONE;
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			}
-#line 2949 "csqpy.c" /* yacc.c:1646  */
+#line 2950 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 58:
-#line 729 "csqpy.y" /* yacc.c:1646  */
+#line 730 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2962,11 +2963,11 @@ yyreduce:
 			    rxx_swappcode(&pstate->pcode, &c->clone);
 
 			}
-#line 2966 "csqpy.c" /* yacc.c:1646  */
+#line 2967 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 59:
-#line 740 "csqpy.y" /* yacc.c:1646  */
+#line 741 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -2977,19 +2978,19 @@ yyreduce:
 			    rsx_clone(c);
 			    FAILCHECK;
 			}
-#line 2981 "csqpy.c" /* yacc.c:1646  */
+#line 2982 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 61:
-#line 750 "csqpy.y" /* yacc.c:1646  */
+#line 751 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->parseroptions|=SAFECOPYHACK;
 			}
-#line 2989 "csqpy.c" /* yacc.c:1646  */
+#line 2990 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 62:
-#line 752 "csqpy.y" /* yacc.c:1646  */
+#line 753 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t c;
 
@@ -2999,11 +3000,11 @@ yyreduce:
 			    fgw_stackpush(&pstate->control, (char *) &c);
 			    pstate->parseroptions&=~SAFECOPYHACK;
 			}
-#line 3003 "csqpy.c" /* yacc.c:1646  */
+#line 3004 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 63:
-#line 760 "csqpy.y" /* yacc.c:1646  */
+#line 761 "csqpy.y" /* yacc.c:1646  */
     {
 			    controlstack_t *c;
 
@@ -3012,60 +3013,60 @@ yyreduce:
 			    rsx_wait(c);
 			    FAILCHECK;
 			}
-#line 3016 "csqpy.c" /* yacc.c:1646  */
+#line 3017 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 65:
-#line 768 "csqpy.y" /* yacc.c:1646  */
+#line 769 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_if();
                             FAILCHECK;
 			}
-#line 3025 "csqpy.c" /* yacc.c:1646  */
+#line 3026 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 71:
-#line 784 "csqpy.y" /* yacc.c:1646  */
+#line 785 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->phase1.next_stmt_start=pstate->tokstart;
 			}
-#line 3033 "csqpy.c" /* yacc.c:1646  */
+#line 3034 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 73:
-#line 789 "csqpy.y" /* yacc.c:1646  */
+#line 790 "csqpy.y" /* yacc.c:1646  */
     {
 			    YYACCEPT;
 			}
-#line 3041 "csqpy.c" /* yacc.c:1646  */
+#line 3042 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 74:
-#line 793 "csqpy.y" /* yacc.c:1646  */
+#line 794 "csqpy.y" /* yacc.c:1646  */
     { (yyval.var)=(yyvsp[0].var); }
-#line 3047 "csqpy.c" /* yacc.c:1646  */
+#line 3048 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 75:
-#line 794 "csqpy.y" /* yacc.c:1646  */
+#line 795 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->ssp->sqlstart=(yyvsp[-4].tstart);
 			    (yyval.var)=NULL;
 			}
-#line 3056 "csqpy.c" /* yacc.c:1646  */
+#line 3057 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 76:
-#line 798 "csqpy.y" /* yacc.c:1646  */
+#line 799 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->ssp->sqlstart=(yyvsp[-3].tstart);
 			    (yyval.var)=NULL;
 			}
-#line 3065 "csqpy.c" /* yacc.c:1646  */
+#line 3066 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 77:
-#line 802 "csqpy.y" /* yacc.c:1646  */
+#line 803 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3076,64 +3077,64 @@ yyreduce:
 			    endstmt_sql();
 			    (yyval.var)=NULL;
 			}
-#line 3080 "csqpy.c" /* yacc.c:1646  */
+#line 3081 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 78:
-#line 813 "csqpy.y" /* yacc.c:1646  */
+#line 814 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->ssp->sqlstart=(yyvsp[-2].tstart);
 			    (yyval.var)=(yyvsp[-3].var);
 			}
-#line 3089 "csqpy.c" /* yacc.c:1646  */
+#line 3090 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 79:
-#line 817 "csqpy.y" /* yacc.c:1646  */
+#line 818 "csqpy.y" /* yacc.c:1646  */
     { (yyval.var)=NULL; }
-#line 3095 "csqpy.c" /* yacc.c:1646  */
+#line 3096 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 80:
-#line 819 "csqpy.y" /* yacc.c:1646  */
+#line 820 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.var)=(yyvsp[-3].var);
 				}
-#line 3103 "csqpy.c" /* yacc.c:1646  */
+#line 3104 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 81:
-#line 822 "csqpy.y" /* yacc.c:1646  */
+#line 823 "csqpy.y" /* yacc.c:1646  */
     { (yyval.var)=NULL; }
-#line 3109 "csqpy.c" /* yacc.c:1646  */
+#line 3110 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 82:
-#line 824 "csqpy.y" /* yacc.c:1646  */
+#line 825 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->stmt->options|=SO_WITHHOLD; }
-#line 3115 "csqpy.c" /* yacc.c:1646  */
+#line 3116 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 84:
-#line 831 "csqpy.y" /* yacc.c:1646  */
+#line 832 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_breaks(S_DISABLED);
 			    FAILCHECK;
 			}
-#line 3124 "csqpy.c" /* yacc.c:1646  */
+#line 3125 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 85:
-#line 835 "csqpy.y" /* yacc.c:1646  */
+#line 836 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_breaks(S_CONTINUE);
 			    FAILCHECK;
 			}
-#line 3133 "csqpy.c" /* yacc.c:1646  */
+#line 3134 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 86:
-#line 839 "csqpy.y" /* yacc.c:1646  */
+#line 840 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3143,46 +3144,46 @@ yyreduce:
 			    rsx_dispose();
 			    FAILCHECK;
 			}
-#line 3147 "csqpy.c" /* yacc.c:1646  */
+#line 3148 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 87:
-#line 848 "csqpy.y" /* yacc.c:1646  */
+#line 849 "csqpy.y" /* yacc.c:1646  */
     {
 			    rqf_setwidth(pstate->ssp->stmt, pstate->width);
 	  		}
-#line 3155 "csqpy.c" /* yacc.c:1646  */
+#line 3156 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 88:
-#line 850 "csqpy.y" /* yacc.c:1646  */
+#line 851 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_display(&(yyvsp[-1].pcode));
 			    FAILCHECK;
 			}
-#line 3164 "csqpy.c" /* yacc.c:1646  */
+#line 3165 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 91:
-#line 856 "csqpy.y" /* yacc.c:1646  */
+#line 857 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_width();
 			    FAILCHECK;
 			}
-#line 3173 "csqpy.c" /* yacc.c:1646  */
+#line 3174 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 93:
-#line 861 "csqpy.y" /* yacc.c:1646  */
+#line 862 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_errorlog();
 			    FAILCHECK;
 			}
-#line 3182 "csqpy.c" /* yacc.c:1646  */
+#line 3183 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 97:
-#line 869 "csqpy.y" /* yacc.c:1646  */
+#line 870 "csqpy.y" /* yacc.c:1646  */
     {
 /* FIXME: implemented only if using 4gl - DEPRECATE */
 #if defined(I4GLVER)
@@ -3197,11 +3198,11 @@ yyreduce:
 			    FAIL(RC_NLNKD);
 #endif
 			}
-#line 3201 "csqpy.c" /* yacc.c:1646  */
+#line 3202 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 98:
-#line 884 "csqpy.y" /* yacc.c:1646  */
+#line 885 "csqpy.y" /* yacc.c:1646  */
     {
 /* FIXME: implemented only if using 4gl - DEPRECATE */
 #if defined(I4GLVER)
@@ -3216,74 +3217,74 @@ yyreduce:
 			    FAIL(RC_NLNKD)
 #endif
 			}
-#line 3220 "csqpy.c" /* yacc.c:1646  */
+#line 3221 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 99:
-#line 898 "csqpy.y" /* yacc.c:1646  */
+#line 899 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (rsx_exit())
 				FAILCHECK;
 			}
-#line 3229 "csqpy.c" /* yacc.c:1646  */
+#line 3230 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 100:
-#line 902 "csqpy.y" /* yacc.c:1646  */
+#line 903 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_evalexpr();
 			    FAILCHECK;
 			}
-#line 3238 "csqpy.c" /* yacc.c:1646  */
+#line 3239 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 103:
-#line 909 "csqpy.y" /* yacc.c:1646  */
+#line 910 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_outputto("w");
 			    FAILCHECK;
 			}
-#line 3247 "csqpy.c" /* yacc.c:1646  */
+#line 3248 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 104:
-#line 913 "csqpy.y" /* yacc.c:1646  */
+#line 914 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_pipeto();
 			    FAILCHECK;
 			}
-#line 3256 "csqpy.c" /* yacc.c:1646  */
+#line 3257 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 105:
-#line 917 "csqpy.y" /* yacc.c:1646  */
+#line 918 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_writeto();
 			    FAILCHECK;
 			}
-#line 3265 "csqpy.c" /* yacc.c:1646  */
+#line 3266 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 106:
-#line 921 "csqpy.y" /* yacc.c:1646  */
+#line 922 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_appenddefault();
 			    FAILCHECK;
 			}
-#line 3274 "csqpy.c" /* yacc.c:1646  */
+#line 3275 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 107:
-#line 925 "csqpy.y" /* yacc.c:1646  */
+#line 926 "csqpy.y" /* yacc.c:1646  */
     {
 			    rsx_outputto("a");
 			    FAILCHECK;
 			}
-#line 3283 "csqpy.c" /* yacc.c:1646  */
+#line 3284 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 109:
-#line 932 "csqpy.y" /* yacc.c:1646  */
+#line 933 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3291,11 +3292,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rsx_inputfrom;
 			}
-#line 3295 "csqpy.c" /* yacc.c:1646  */
+#line 3296 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 110:
-#line 939 "csqpy.y" /* yacc.c:1646  */
+#line 940 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3303,11 +3304,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rsx_pipefrom;
 			}
-#line 3307 "csqpy.c" /* yacc.c:1646  */
+#line 3308 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 111:
-#line 946 "csqpy.y" /* yacc.c:1646  */
+#line 947 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3315,39 +3316,39 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rsx_readfrom;
 			}
-#line 3319 "csqpy.c" /* yacc.c:1646  */
+#line 3320 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 112:
-#line 954 "csqpy.y" /* yacc.c:1646  */
+#line 955 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (pstate->style!=F_NONE)
 				FAIL(RC_NOFMT)
 			    rsx_flagreset(PF_ISHTML);
 			}
-#line 3329 "csqpy.c" /* yacc.c:1646  */
+#line 3330 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 113:
-#line 959 "csqpy.y" /* yacc.c:1646  */
+#line 960 "csqpy.y" /* yacc.c:1646  */
     { rsx_flagset(PF_ISHTML); }
-#line 3335 "csqpy.c" /* yacc.c:1646  */
+#line 3336 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 114:
-#line 961 "csqpy.y" /* yacc.c:1646  */
+#line 962 "csqpy.y" /* yacc.c:1646  */
     { rsx_flagset(PF_ERRORCONT); }
-#line 3341 "csqpy.c" /* yacc.c:1646  */
+#line 3342 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 115:
-#line 962 "csqpy.y" /* yacc.c:1646  */
+#line 963 "csqpy.y" /* yacc.c:1646  */
     { rsx_flagreset(PF_ERRORCONT); }
-#line 3347 "csqpy.c" /* yacc.c:1646  */
+#line 3348 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 120:
-#line 970 "csqpy.y" /* yacc.c:1646  */
+#line 971 "csqpy.y" /* yacc.c:1646  */
     {
                             instruction_t *i;
 			    int r;
@@ -3373,11 +3374,11 @@ yyreduce:
 			    if (r)
 				FAILCHECK;
 			}
-#line 3377 "csqpy.c" /* yacc.c:1646  */
+#line 3378 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 121:
-#line 995 "csqpy.y" /* yacc.c:1646  */
+#line 996 "csqpy.y" /* yacc.c:1646  */
     {
 			    int r;
 
@@ -3395,11 +3396,11 @@ yyreduce:
 			    if (r)
 				FAILCHECK;
 			}
-#line 3399 "csqpy.c" /* yacc.c:1646  */
+#line 3400 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 122:
-#line 1012 "csqpy.y" /* yacc.c:1646  */
+#line 1013 "csqpy.y" /* yacc.c:1646  */
     {
 			    int r;
 
@@ -3417,99 +3418,99 @@ yyreduce:
 			    if (r)
 				FAILCHECK;
 			}
-#line 3421 "csqpy.c" /* yacc.c:1646  */
+#line 3422 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 123:
-#line 1030 "csqpy.y" /* yacc.c:1646  */
+#line 1031 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=0; }
-#line 3427 "csqpy.c" /* yacc.c:1646  */
+#line 3428 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 124:
-#line 1031 "csqpy.y" /* yacc.c:1646  */
+#line 1032 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=KW_AS; }
-#line 3433 "csqpy.c" /* yacc.c:1646  */
+#line 3434 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 125:
-#line 1033 "csqpy.y" /* yacc.c:1646  */
+#line 1034 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=0; }
-#line 3439 "csqpy.c" /* yacc.c:1646  */
+#line 3440 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 126:
-#line 1034 "csqpy.y" /* yacc.c:1646  */
+#line 1035 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=KW_USER; }
-#line 3445 "csqpy.c" /* yacc.c:1646  */
+#line 3446 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 127:
-#line 1036 "csqpy.y" /* yacc.c:1646  */
+#line 1037 "csqpy.y" /* yacc.c:1646  */
     { (yyval.tstart)=-1; }
-#line 3451 "csqpy.c" /* yacc.c:1646  */
+#line 3452 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 128:
-#line 1037 "csqpy.y" /* yacc.c:1646  */
+#line 1038 "csqpy.y" /* yacc.c:1646  */
     { (yyval.tstart)=(yyvsp[0].tstart); }
-#line 3457 "csqpy.c" /* yacc.c:1646  */
+#line 3458 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 129:
-#line 1039 "csqpy.y" /* yacc.c:1646  */
+#line 1040 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=KW_DEFAULT; }
-#line 3463 "csqpy.c" /* yacc.c:1646  */
+#line 3464 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 130:
-#line 1040 "csqpy.y" /* yacc.c:1646  */
+#line 1041 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=KW_CONNECTION; }
-#line 3469 "csqpy.c" /* yacc.c:1646  */
+#line 3470 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 131:
-#line 1042 "csqpy.y" /* yacc.c:1646  */
+#line 1043 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack)=(yyvsp[0].stack); }
-#line 3475 "csqpy.c" /* yacc.c:1646  */
+#line 3476 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 132:
-#line 1043 "csqpy.y" /* yacc.c:1646  */
+#line 1044 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=KW_CONNECTION; }
-#line 3481 "csqpy.c" /* yacc.c:1646  */
+#line 3482 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 133:
-#line 1045 "csqpy.y" /* yacc.c:1646  */
+#line 1046 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).val.string=NULL;
 			    (yyval.stack).type=KW_DEFAULT;
 			}
-#line 3490 "csqpy.c" /* yacc.c:1646  */
+#line 3491 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 134:
-#line 1049 "csqpy.y" /* yacc.c:1646  */
+#line 1050 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).val.string=(yyvsp[0].var);
 			    (yyval.stack).type=KW_SOURCE;
 			}
-#line 3499 "csqpy.c" /* yacc.c:1646  */
+#line 3500 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 136:
-#line 1059 "csqpy.y" /* yacc.c:1646  */
+#line 1060 "csqpy.y" /* yacc.c:1646  */
     {
 			    endstmt_sql();
 			    if (rsx_prepare(&(yyvsp[-1].pcode)))
 				FAILCHECK;
 			}
-#line 3509 "csqpy.c" /* yacc.c:1646  */
+#line 3510 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 137:
-#line 1066 "csqpy.y" /* yacc.c:1646  */
+#line 1067 "csqpy.y" /* yacc.c:1646  */
     {
                             instruction_t *i;
 
@@ -3517,75 +3518,75 @@ yyreduce:
                             FAILCHECK
                             i->func=rsx_executeout;
 			}
-#line 3521 "csqpy.c" /* yacc.c:1646  */
+#line 3522 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 139:
-#line 1073 "csqpy.y" /* yacc.c:1646  */
+#line 1074 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (rsx_free())
 				FAILCHECK;
 			}
-#line 3530 "csqpy.c" /* yacc.c:1646  */
+#line 3531 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 140:
-#line 1079 "csqpy.y" /* yacc.c:1646  */
+#line 1080 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->sqlstart=(yyvsp[0].tstart); }
-#line 3536 "csqpy.c" /* yacc.c:1646  */
+#line 3537 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 141:
-#line 1080 "csqpy.y" /* yacc.c:1646  */
+#line 1081 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->sqlstart=(yyvsp[-1].tstart); }
-#line 3542 "csqpy.c" /* yacc.c:1646  */
+#line 3543 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 142:
-#line 1081 "csqpy.y" /* yacc.c:1646  */
+#line 1082 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->sqlstart=(yyvsp[0].tstart); }
-#line 3548 "csqpy.c" /* yacc.c:1646  */
+#line 3549 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 144:
-#line 1085 "csqpy.y" /* yacc.c:1646  */
+#line 1086 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->sqlstart=pstate->tokstart; }
-#line 3554 "csqpy.c" /* yacc.c:1646  */
+#line 3555 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 146:
-#line 1088 "csqpy.y" /* yacc.c:1646  */
+#line 1089 "csqpy.y" /* yacc.c:1646  */
     {
 			    endstmt_sql();
 			    if (rsx_sqlrun(STMTPTR(pstate->ssp)))
 		    		FAILCHECK;
 			}
-#line 3564 "csqpy.c" /* yacc.c:1646  */
+#line 3565 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 152:
-#line 1102 "csqpy.y" /* yacc.c:1646  */
+#line 1103 "csqpy.y" /* yacc.c:1646  */
     {
 			    rxx_swappcode(&pstate->pcode,
 					  &pstate->ssp->stmt->aggregates);
 			    pstate->parseroptions|=AGGREGATEHACK;
 	  }
-#line 3574 "csqpy.c" /* yacc.c:1646  */
+#line 3575 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 153:
-#line 1106 "csqpy.y" /* yacc.c:1646  */
+#line 1107 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->parseroptions&=~AGGREGATEHACK;
 			    rxx_swappcode(&pstate->pcode,
 					  &pstate->ssp->stmt->aggregates);
 			    markend_sql((yyvsp[-2].tstart));
 			}
-#line 3585 "csqpy.c" /* yacc.c:1646  */
+#line 3586 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 158:
-#line 1119 "csqpy.y" /* yacc.c:1646  */
+#line 1120 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 		   	    parsestack_t p;
@@ -3597,11 +3598,11 @@ yyreduce:
 			    p.instr=i;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
 			}
-#line 3601 "csqpy.c" /* yacc.c:1646  */
+#line 3602 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 159:
-#line 1129 "csqpy.y" /* yacc.c:1646  */
+#line 1130 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *e;
 			    parsestack_t *p;
@@ -3609,11 +3610,11 @@ yyreduce:
 			    p=(parsestack_t *) fgw_stackpop(&pstate->parsestack);
 			    p->instr->skip_to=rxx_setjump(pstate);
 			}
-#line 3613 "csqpy.c" /* yacc.c:1646  */
+#line 3614 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 167:
-#line 1147 "csqpy.y" /* yacc.c:1646  */
+#line 1148 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 		   	    parsestack_t p;
@@ -3625,11 +3626,11 @@ yyreduce:
 			    p.instr=i;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
 			}
-#line 3629 "csqpy.c" /* yacc.c:1646  */
+#line 3630 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 168:
-#line 1157 "csqpy.y" /* yacc.c:1646  */
+#line 1158 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *e;
 			    parsestack_t *p;
@@ -3637,11 +3638,11 @@ yyreduce:
 			    p=(parsestack_t *) fgw_stackpop(&pstate->parsestack);
 			    p->instr->skip_to=rxx_setjump(pstate);
 			}
-#line 3641 "csqpy.c" /* yacc.c:1646  */
+#line 3642 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 173:
-#line 1171 "csqpy.y" /* yacc.c:1646  */
+#line 1172 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3651,11 +3652,11 @@ yyreduce:
 			    if ((yyvsp[-1].stack).type==KW_REJECT)
 				i->flags|=RT_HASREJECT;
 			}
-#line 3655 "csqpy.c" /* yacc.c:1646  */
+#line 3656 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 174:
-#line 1180 "csqpy.y" /* yacc.c:1646  */
+#line 1181 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3665,27 +3666,27 @@ yyreduce:
 			    if ((yyvsp[-1].stack).type==KW_REJECT)
 				i->flags|=RT_HASREJECT;
 			}
-#line 3669 "csqpy.c" /* yacc.c:1646  */
+#line 3670 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 175:
-#line 1190 "csqpy.y" /* yacc.c:1646  */
+#line 1191 "csqpy.y" /* yacc.c:1646  */
     { (yyval.stack).type=0; }
-#line 3675 "csqpy.c" /* yacc.c:1646  */
+#line 3676 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 176:
-#line 1191 "csqpy.y" /* yacc.c:1646  */
+#line 1192 "csqpy.y" /* yacc.c:1646  */
     {
-			    if (!pstate->ssp->stmt->reject)
+			    if (!(pstate->parseroptions & REJECTHACK))
 				FAIL(RC_NRJCT)
 			    (yyval.stack).type=KW_REJECT;
 			}
-#line 3685 "csqpy.c" /* yacc.c:1646  */
+#line 3686 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 178:
-#line 1198 "csqpy.y" /* yacc.c:1646  */
+#line 1199 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3693,11 +3694,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rxo_assign2;
 			}
-#line 3697 "csqpy.c" /* yacc.c:1646  */
+#line 3698 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 179:
-#line 1205 "csqpy.y" /* yacc.c:1646  */
+#line 1206 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3707,11 +3708,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=(yyvsp[-1].fntok)->tl_func;
 			}
-#line 3711 "csqpy.c" /* yacc.c:1646  */
+#line 3712 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 180:
-#line 1213 "csqpy.y" /* yacc.c:1646  */
+#line 1214 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3720,11 +3721,11 @@ yyreduce:
 			    i->func=rxo_assign2;
 			    i->flags|=RT_DITCHRES;
 			}
-#line 3724 "csqpy.c" /* yacc.c:1646  */
+#line 3725 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 181:
-#line 1221 "csqpy.y" /* yacc.c:1646  */
+#line 1222 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3732,11 +3733,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rxo_assign2;
 			}
-#line 3736 "csqpy.c" /* yacc.c:1646  */
+#line 3737 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 182:
-#line 1229 "csqpy.y" /* yacc.c:1646  */
+#line 1230 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3744,11 +3745,11 @@ yyreduce:
 			    FAILCHECK
 			    fgw_move(i, &(yyvsp[0].instr), sizeof(instruction_t));
 			}
-#line 3748 "csqpy.c" /* yacc.c:1646  */
+#line 3749 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 184:
-#line 1237 "csqpy.y" /* yacc.c:1646  */
+#line 1238 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3756,19 +3757,19 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rxo_assign;
 			}
-#line 3760 "csqpy.c" /* yacc.c:1646  */
+#line 3761 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 185:
-#line 1244 "csqpy.y" /* yacc.c:1646  */
+#line 1245 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->parseroptions&=~FUNCHACK;
 			}
-#line 3768 "csqpy.c" /* yacc.c:1646  */
+#line 3769 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 186:
-#line 1246 "csqpy.y" /* yacc.c:1646  */
+#line 1247 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3782,11 +3783,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rxo_assign;
 			}
-#line 3786 "csqpy.c" /* yacc.c:1646  */
+#line 3787 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 187:
-#line 1259 "csqpy.y" /* yacc.c:1646  */
+#line 1260 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3804,11 +3805,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rxo_assign;
 		   }
-#line 3808 "csqpy.c" /* yacc.c:1646  */
+#line 3809 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 188:
-#line 1276 "csqpy.y" /* yacc.c:1646  */
+#line 1277 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3816,11 +3817,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rxo_variable2;
 			}
-#line 3820 "csqpy.c" /* yacc.c:1646  */
+#line 3821 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 189:
-#line 1282 "csqpy.y" /* yacc.c:1646  */
+#line 1283 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3831,11 +3832,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rxo_assign;
 			}
-#line 3835 "csqpy.c" /* yacc.c:1646  */
+#line 3836 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 190:
-#line 1292 "csqpy.y" /* yacc.c:1646  */
+#line 1293 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3844,57 +3845,57 @@ yyreduce:
 			    i->func=rxo_assign;
 			    i->flags=(yyvsp[-2].instr).flags;
 			}
-#line 3848 "csqpy.c" /* yacc.c:1646  */
+#line 3849 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 191:
-#line 1304 "csqpy.y" /* yacc.c:1646  */
+#line 1305 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=FUNCHACK; }
-#line 3854 "csqpy.c" /* yacc.c:1646  */
+#line 3855 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 192:
-#line 1306 "csqpy.y" /* yacc.c:1646  */
+#line 1307 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.instr).func=rxo_add;
 			}
-#line 3862 "csqpy.c" /* yacc.c:1646  */
+#line 3863 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 193:
-#line 1309 "csqpy.y" /* yacc.c:1646  */
+#line 1310 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.instr).func=rxo_sub;
 			}
-#line 3870 "csqpy.c" /* yacc.c:1646  */
+#line 3871 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 194:
-#line 1312 "csqpy.y" /* yacc.c:1646  */
+#line 1313 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.instr).func=rxo_mul;
 			}
-#line 3878 "csqpy.c" /* yacc.c:1646  */
+#line 3879 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 195:
-#line 1315 "csqpy.y" /* yacc.c:1646  */
+#line 1316 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.instr).func=rxo_div;
 			}
-#line 3886 "csqpy.c" /* yacc.c:1646  */
+#line 3887 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 196:
-#line 1318 "csqpy.y" /* yacc.c:1646  */
+#line 1319 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.instr).func=rxo_dpipe;
 			}
-#line 3894 "csqpy.c" /* yacc.c:1646  */
+#line 3895 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 198:
-#line 1323 "csqpy.y" /* yacc.c:1646  */
+#line 1324 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3904,11 +3905,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=(yyvsp[-1].fntok)->tl_func;
 			}
-#line 3908 "csqpy.c" /* yacc.c:1646  */
+#line 3909 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 199:
-#line 1333 "csqpy.y" /* yacc.c:1646  */
+#line 1334 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3917,11 +3918,11 @@ yyreduce:
 			    i->func=rxo_emptylist;
 			    i->constant.count=0;
 			}
-#line 3921 "csqpy.c" /* yacc.c:1646  */
+#line 3922 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 200:
-#line 1341 "csqpy.y" /* yacc.c:1646  */
+#line 1342 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3931,60 +3932,60 @@ yyreduce:
 			    i->constant.count=(yyvsp[0].stack).count;
 			    i->constant.flags|=(yyvsp[0].stack).flags;
 			}
-#line 3935 "csqpy.c" /* yacc.c:1646  */
+#line 3936 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 201:
-#line 1351 "csqpy.y" /* yacc.c:1646  */
+#line 1352 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->parseroptions|=RESVARHACK;
 			}
-#line 3943 "csqpy.c" /* yacc.c:1646  */
+#line 3944 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 202:
-#line 1353 "csqpy.y" /* yacc.c:1646  */
+#line 1354 "csqpy.y" /* yacc.c:1646  */
     {
 			    pstate->parseroptions&=~RESVARHACK;
 			    (yyval.stack)=(yyvsp[0].stack);
 			}
-#line 3952 "csqpy.c" /* yacc.c:1646  */
+#line 3953 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 203:
-#line 1358 "csqpy.y" /* yacc.c:1646  */
+#line 1359 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).count=(yyvsp[-2].stack).count+1;
 			    (yyval.stack).flags=(yyvsp[-2].stack).flags|(yyvsp[0].stack).flags;
 			}
-#line 3961 "csqpy.c" /* yacc.c:1646  */
+#line 3962 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 204:
-#line 1362 "csqpy.y" /* yacc.c:1646  */
+#line 1363 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).count=1;
 			    (yyval.stack).flags=(yyvsp[0].stack).flags;
 			}
-#line 3970 "csqpy.c" /* yacc.c:1646  */
+#line 3971 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 205:
-#line 1367 "csqpy.y" /* yacc.c:1646  */
+#line 1368 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).flags=0;
 			}
-#line 3978 "csqpy.c" /* yacc.c:1646  */
+#line 3979 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 206:
-#line 1370 "csqpy.y" /* yacc.c:1646  */
+#line 1371 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=FUNCHACK; }
-#line 3984 "csqpy.c" /* yacc.c:1646  */
+#line 3985 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 207:
-#line 1370 "csqpy.y" /* yacc.c:1646  */
+#line 1371 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -3996,11 +3997,11 @@ yyreduce:
 			    i->constant.totype=(yyvsp[0].instr).constant.totype;
 			    i->constant.qual=(yyvsp[0].instr).constant.val.intvalue;
 			}
-#line 4000 "csqpy.c" /* yacc.c:1646  */
+#line 4001 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 208:
-#line 1381 "csqpy.y" /* yacc.c:1646  */
+#line 1382 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4011,11 +4012,11 @@ yyreduce:
 			    i->flags|=RT_RESVAR;
 			    i->constant.flags|=EF_EXPANDHASH;
 			}
-#line 4015 "csqpy.c" /* yacc.c:1646  */
+#line 4016 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 209:
-#line 1391 "csqpy.y" /* yacc.c:1646  */
+#line 1392 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4024,11 +4025,11 @@ yyreduce:
 			    fgw_move(i, &(yyvsp[-2].instr), sizeof(instruction_t));
 			    i->flags|=RT_RESVAR;
 			}
-#line 4028 "csqpy.c" /* yacc.c:1646  */
+#line 4029 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 210:
-#line 1398 "csqpy.y" /* yacc.c:1646  */
+#line 1399 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4037,11 +4038,11 @@ yyreduce:
 			    i->func=rxo_identlist;
 			    (yyval.stack).flags=EF_VARIABLELIST;
 			}
-#line 4041 "csqpy.c" /* yacc.c:1646  */
+#line 4042 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 211:
-#line 1407 "csqpy.y" /* yacc.c:1646  */
+#line 1408 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4053,11 +4054,11 @@ yyreduce:
 			    (yyval.stack).count=(yyvsp[0].stack).count;
 			    (yyval.stack).flags=(yyvsp[0].stack).flags;
 			}
-#line 4057 "csqpy.c" /* yacc.c:1646  */
+#line 4058 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 212:
-#line 1419 "csqpy.y" /* yacc.c:1646  */
+#line 1420 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4067,21 +4068,21 @@ yyreduce:
 			    i->constant.count=(yyvsp[0].stack).count;
 			    i->constant.flags|=(yyvsp[0].stack).flags;
 			}
-#line 4071 "csqpy.c" /* yacc.c:1646  */
+#line 4072 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 213:
-#line 1429 "csqpy.y" /* yacc.c:1646  */
+#line 1430 "csqpy.y" /* yacc.c:1646  */
     {
 			    endstmt_sql();
 			    if (rsx_nonredirected(&(yyvsp[-1].pcode)))
 				FAILCHECK;
 			}
-#line 4081 "csqpy.c" /* yacc.c:1646  */
+#line 4082 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 214:
-#line 1434 "csqpy.y" /* yacc.c:1646  */
+#line 1435 "csqpy.y" /* yacc.c:1646  */
     {
                             instruction_t *i;
 
@@ -4089,11 +4090,11 @@ yyreduce:
                             FAILCHECK
 			    i->func=rsx_redirect;
 			}
-#line 4093 "csqpy.c" /* yacc.c:1646  */
+#line 4094 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 215:
-#line 1440 "csqpy.y" /* yacc.c:1646  */
+#line 1441 "csqpy.y" /* yacc.c:1646  */
     {
 			    endstmt_sql();
 /*
@@ -4105,11 +4106,11 @@ yyreduce:
 			    if (rsx_redirected())
 				FAILCHECK;
 			}
-#line 4109 "csqpy.c" /* yacc.c:1646  */
+#line 4110 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 216:
-#line 1452 "csqpy.y" /* yacc.c:1646  */
+#line 1453 "csqpy.y" /* yacc.c:1646  */
     {
 			    markend_sql((yyvsp[0].tstart)-1);
 			    endstmt_sql();
@@ -4120,11 +4121,11 @@ yyreduce:
 			    if (pstate->errorinfo)
 				pstate->ssp->line_count=pstate->errorinfo->line_count;
 			}
-#line 4124 "csqpy.c" /* yacc.c:1646  */
+#line 4125 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 218:
-#line 1462 "csqpy.y" /* yacc.c:1646  */
+#line 1463 "csqpy.y" /* yacc.c:1646  */
     {
                             instruction_t *i;
 
@@ -4136,29 +4137,29 @@ yyreduce:
 			    if (rqx_registerstatement(pstate, rqx_newstatement(pstate)))
 				FAIL(RC_NOMEM);
 			}
-#line 4140 "csqpy.c" /* yacc.c:1646  */
+#line 4141 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 219:
-#line 1474 "csqpy.y" /* yacc.c:1646  */
+#line 1475 "csqpy.y" /* yacc.c:1646  */
     { (yyval.tstart)=(yyvsp[0].tstart); }
-#line 4146 "csqpy.c" /* yacc.c:1646  */
+#line 4147 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 220:
-#line 1475 "csqpy.y" /* yacc.c:1646  */
+#line 1476 "csqpy.y" /* yacc.c:1646  */
     { (yyval.tstart)=(yyvsp[-1].tstart); }
-#line 4152 "csqpy.c" /* yacc.c:1646  */
+#line 4153 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 221:
-#line 1476 "csqpy.y" /* yacc.c:1646  */
+#line 1477 "csqpy.y" /* yacc.c:1646  */
     { (yyval.tstart)=(yyvsp[0].tstart); }
-#line 4158 "csqpy.c" /* yacc.c:1646  */
+#line 4159 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 223:
-#line 1479 "csqpy.y" /* yacc.c:1646  */
+#line 1480 "csqpy.y" /* yacc.c:1646  */
     {
                             instruction_t *i;
 
@@ -4166,64 +4167,65 @@ yyreduce:
                             FAILCHECK
                             i->func=rsx_autocommit;
 			}
-#line 4170 "csqpy.c" /* yacc.c:1646  */
+#line 4171 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 224:
-#line 1487 "csqpy.y" /* yacc.c:1646  */
+#line 1488 "csqpy.y" /* yacc.c:1646  */
     {}
-#line 4176 "csqpy.c" /* yacc.c:1646  */
+#line 4177 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 225:
-#line 1488 "csqpy.y" /* yacc.c:1646  */
+#line 1489 "csqpy.y" /* yacc.c:1646  */
     {}
-#line 4182 "csqpy.c" /* yacc.c:1646  */
+#line 4183 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 226:
-#line 1489 "csqpy.y" /* yacc.c:1646  */
+#line 1490 "csqpy.y" /* yacc.c:1646  */
     {}
-#line 4188 "csqpy.c" /* yacc.c:1646  */
+#line 4189 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 227:
-#line 1491 "csqpy.y" /* yacc.c:1646  */
+#line 1492 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->sqlstart=(yyvsp[0].tstart); }
-#line 4194 "csqpy.c" /* yacc.c:1646  */
+#line 4195 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 228:
-#line 1492 "csqpy.y" /* yacc.c:1646  */
+#line 1493 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->sqlstart=(yyvsp[0].tstart); }
-#line 4200 "csqpy.c" /* yacc.c:1646  */
+#line 4201 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 229:
-#line 1493 "csqpy.y" /* yacc.c:1646  */
+#line 1494 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->sqlstart=(yyvsp[0].tstart); }
-#line 4206 "csqpy.c" /* yacc.c:1646  */
+#line 4207 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 230:
-#line 1495 "csqpy.y" /* yacc.c:1646  */
+#line 1496 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (rqx_registerstatement(pstate, rqx_newstatement(pstate)))
 				FAIL(RC_NOMEM);
+			    pstate->parseroptions&=~REJECTHACK;
 			}
-#line 4215 "csqpy.c" /* yacc.c:1646  */
+#line 4217 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 232:
-#line 1501 "csqpy.y" /* yacc.c:1646  */
+#line 1503 "csqpy.y" /* yacc.c:1646  */
     {
 			    rxx_swappcode(&pstate->pcode, &pstate->ssp->stmt->intovars);
 	  }
-#line 4223 "csqpy.c" /* yacc.c:1646  */
+#line 4225 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 233:
-#line 1503 "csqpy.y" /* yacc.c:1646  */
+#line 1505 "csqpy.y" /* yacc.c:1646  */
     {
                             instruction_t *i;
 
@@ -4238,11 +4240,11 @@ yyreduce:
 			    rxx_swappcode(&pstate->pcode, &pstate->ssp->stmt->intovars);
 			    markend_sql((yyvsp[-2].tstart));
 			}
-#line 4242 "csqpy.c" /* yacc.c:1646  */
+#line 4244 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 234:
-#line 1518 "csqpy.y" /* yacc.c:1646  */
+#line 1520 "csqpy.y" /* yacc.c:1646  */
     {
                             instruction_t *i;
 
@@ -4250,11 +4252,11 @@ yyreduce:
                             FAILCHECK
                             i->func=rsx_curcon;
 			}
-#line 4254 "csqpy.c" /* yacc.c:1646  */
+#line 4256 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 235:
-#line 1525 "csqpy.y" /* yacc.c:1646  */
+#line 1527 "csqpy.y" /* yacc.c:1646  */
     {
                             instruction_t *i;
 
@@ -4273,130 +4275,130 @@ yyreduce:
 			    else
 				i->func=rsx_curdefault;
 			}
-#line 4277 "csqpy.c" /* yacc.c:1646  */
+#line 4279 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 236:
-#line 1544 "csqpy.y" /* yacc.c:1646  */
+#line 1546 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=RESVARHACK; }
-#line 4283 "csqpy.c" /* yacc.c:1646  */
+#line 4285 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 237:
-#line 1545 "csqpy.y" /* yacc.c:1646  */
+#line 1547 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions&=~RESVARHACK; }
-#line 4289 "csqpy.c" /* yacc.c:1646  */
+#line 4291 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 238:
-#line 1546 "csqpy.y" /* yacc.c:1646  */
+#line 1548 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=AGGREGATEHACK; }
-#line 4295 "csqpy.c" /* yacc.c:1646  */
+#line 4297 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 239:
-#line 1547 "csqpy.y" /* yacc.c:1646  */
+#line 1549 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions&=~AGGREGATEHACK; }
-#line 4301 "csqpy.c" /* yacc.c:1646  */
+#line 4303 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 241:
-#line 1550 "csqpy.y" /* yacc.c:1646  */
+#line 1552 "csqpy.y" /* yacc.c:1646  */
     {
 			    rxx_swappcode(&pstate->pcode,
 					  &pstate->ssp->stmt->usingvars);
 	  }
-#line 4310 "csqpy.c" /* yacc.c:1646  */
+#line 4312 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 242:
-#line 1553 "csqpy.y" /* yacc.c:1646  */
+#line 1555 "csqpy.y" /* yacc.c:1646  */
     {
 			    markend_sql((yyvsp[-2].tstart));
 			    rxx_swappcode(&pstate->pcode,
 					  &pstate->ssp->stmt->usingvars);
 			}
-#line 4320 "csqpy.c" /* yacc.c:1646  */
+#line 4322 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 243:
-#line 1565 "csqpy.y" /* yacc.c:1646  */
+#line 1567 "csqpy.y" /* yacc.c:1646  */
     {
 			    memset(&(yyval.pcode), 0, sizeof(pcode_t));
 			}
-#line 4328 "csqpy.c" /* yacc.c:1646  */
+#line 4330 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 244:
-#line 1568 "csqpy.y" /* yacc.c:1646  */
+#line 1570 "csqpy.y" /* yacc.c:1646  */
     {
 			    markend_sql((yyvsp[-1].tstart));
 			    pstate->ssp->stmt->width=pstate->width;
 			    memcpy(&(yyval.pcode), &(yyvsp[0].pcode), sizeof(pcode_t));
 			}
-#line 4338 "csqpy.c" /* yacc.c:1646  */
+#line 4340 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 245:
-#line 1574 "csqpy.y" /* yacc.c:1646  */
+#line 1576 "csqpy.y" /* yacc.c:1646  */
     {
 			    memset(&(yyval.pcode), 0, sizeof(pcode_t));
 			    pstate->ssp->stmt->fmt_type=FMT_BRIEF;
 			}
-#line 4347 "csqpy.c" /* yacc.c:1646  */
+#line 4349 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 246:
-#line 1578 "csqpy.y" /* yacc.c:1646  */
+#line 1580 "csqpy.y" /* yacc.c:1646  */
     {
 			    memset(&(yyval.pcode), 0, sizeof(pcode_t));
 			    rxx_swappcode(&pstate->pcode, &(yyval.pcode));
 			}
-#line 4356 "csqpy.c" /* yacc.c:1646  */
+#line 4358 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 247:
-#line 1581 "csqpy.y" /* yacc.c:1646  */
+#line 1583 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.pcode)=(yyvsp[-2].pcode);
 			    rxx_swappcode(&pstate->pcode, &(yyval.pcode));
 			}
-#line 4365 "csqpy.c" /* yacc.c:1646  */
+#line 4367 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 248:
-#line 1585 "csqpy.y" /* yacc.c:1646  */
+#line 1587 "csqpy.y" /* yacc.c:1646  */
     {
 			    memset(&(yyval.pcode), 0, sizeof(pcode_t));
 			    rxx_swappcode(&pstate->pcode, &(yyval.pcode));
 			}
-#line 4374 "csqpy.c" /* yacc.c:1646  */
+#line 4376 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 249:
-#line 1588 "csqpy.y" /* yacc.c:1646  */
+#line 1590 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.pcode)=(yyvsp[-2].pcode);
 			    rxx_swappcode(&pstate->pcode, &(yyval.pcode));
 			    pstate->ssp->stmt->fmt_type=FMT_DELIMITED;
 			}
-#line 4384 "csqpy.c" /* yacc.c:1646  */
+#line 4386 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 250:
-#line 1594 "csqpy.y" /* yacc.c:1646  */
+#line 1596 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->stmt->fmt_type=FMT_FULL; }
-#line 4390 "csqpy.c" /* yacc.c:1646  */
+#line 4392 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 251:
-#line 1595 "csqpy.y" /* yacc.c:1646  */
+#line 1597 "csqpy.y" /* yacc.c:1646  */
     { pstate->ssp->stmt->fmt_type=FMT_VERTICAL; }
-#line 4396 "csqpy.c" /* yacc.c:1646  */
+#line 4398 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 252:
-#line 1597 "csqpy.y" /* yacc.c:1646  */
+#line 1599 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4405,11 +4407,11 @@ yyreduce:
 			    i->func=rxo_constant;
 			    rxu_setnull(&i->constant, CINTTYPE);
 		        }
-#line 4409 "csqpy.c" /* yacc.c:1646  */
+#line 4411 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 254:
-#line 1607 "csqpy.y" /* yacc.c:1646  */
+#line 1609 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4417,21 +4419,21 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rxo_emptylist;
 			}
-#line 4421 "csqpy.c" /* yacc.c:1646  */
+#line 4423 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 256:
-#line 1615 "csqpy.y" /* yacc.c:1646  */
+#line 1617 "csqpy.y" /* yacc.c:1646  */
     {
 			    if (pstate->ssp->stmt->fmt_type!=FMT_FULL)
 				FAIL(RC_NOFMT)
 			    pstate->ssp->stmt->options|=SO_REPEATHEADERS;
 			}
-#line 4431 "csqpy.c" /* yacc.c:1646  */
+#line 4433 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 257:
-#line 1621 "csqpy.y" /* yacc.c:1646  */
+#line 1623 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 	
@@ -4453,19 +4455,19 @@ yyreduce:
 				break;
 			    }
 			}
-#line 4457 "csqpy.c" /* yacc.c:1646  */
+#line 4459 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 258:
-#line 1643 "csqpy.y" /* yacc.c:1646  */
+#line 1645 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).type=(yyvsp[0].stack).type;
 			}
-#line 4465 "csqpy.c" /* yacc.c:1646  */
+#line 4467 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 259:
-#line 1646 "csqpy.y" /* yacc.c:1646  */
+#line 1648 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 	
@@ -4485,35 +4487,35 @@ yyreduce:
 			    i->constant.flags|=EF_NOTONTSS;
 			    (yyval.stack).type=KW_EXTRACTOR;
 			}
-#line 4489 "csqpy.c" /* yacc.c:1646  */
+#line 4491 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 260:
-#line 1666 "csqpy.y" /* yacc.c:1646  */
+#line 1668 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).type=KW_PATTERN;
 			}
-#line 4497 "csqpy.c" /* yacc.c:1646  */
+#line 4499 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 261:
-#line 1669 "csqpy.y" /* yacc.c:1646  */
+#line 1671 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).type=KW_DELIMITED;
 			}
-#line 4505 "csqpy.c" /* yacc.c:1646  */
+#line 4507 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 262:
-#line 1672 "csqpy.y" /* yacc.c:1646  */
+#line 1674 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.stack).type=~KW_DELIMITED;
 			}
-#line 4513 "csqpy.c" /* yacc.c:1646  */
+#line 4515 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 266:
-#line 1681 "csqpy.y" /* yacc.c:1646  */
+#line 1683 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4526,11 +4528,11 @@ yyreduce:
 			    if (!(i->constant.val.string=getenv("DBDELIMITER")))
 				i->constant.val.string="|";
 			}
-#line 4530 "csqpy.c" /* yacc.c:1646  */
+#line 4532 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 267:
-#line 1694 "csqpy.y" /* yacc.c:1646  */
+#line 1696 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4542,11 +4544,11 @@ yyreduce:
 			    i->constant.flags|=EF_NOTONTSS;
 			    i->constant.val.string="\\";
 			}
-#line 4546 "csqpy.c" /* yacc.c:1646  */
+#line 4548 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 269:
-#line 1707 "csqpy.y" /* yacc.c:1646  */
+#line 1709 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4558,23 +4560,24 @@ yyreduce:
 			    i->constant.flags|=EF_NOTONTSS;
 			    i->constant.val.string="[ \t]+";
 			}
-#line 4562 "csqpy.c" /* yacc.c:1646  */
+#line 4564 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 273:
-#line 1723 "csqpy.y" /* yacc.c:1646  */
+#line 1725 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rsx_rejectfile;
+			    pstate->parseroptions|=REJECTHACK;
 			}
-#line 4574 "csqpy.c" /* yacc.c:1646  */
+#line 4577 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 275:
-#line 1732 "csqpy.y" /* yacc.c:1646  */
+#line 1735 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 
@@ -4582,11 +4585,11 @@ yyreduce:
 			    FAILCHECK
 			    i->func=rsx_rejectsize;
 			}
-#line 4586 "csqpy.c" /* yacc.c:1646  */
+#line 4589 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 279:
-#line 1751 "csqpy.y" /* yacc.c:1646  */
+#line 1754 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4595,11 +4598,11 @@ yyreduce:
 				    i->func=rxo_constant;
 				    rxu_setnull(&i->constant, CINTTYPE);
 				}
-#line 4599 "csqpy.c" /* yacc.c:1646  */
+#line 4602 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 280:
-#line 1763 "csqpy.y" /* yacc.c:1646  */
+#line 1766 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4611,11 +4614,11 @@ yyreduce:
 					(yyvsp[-1].instr).flags|=RT_SAFECOPY;
 				    fgw_move(i, &(yyvsp[-1].instr), sizeof(instruction_t));
 				}
-#line 4615 "csqpy.c" /* yacc.c:1646  */
+#line 4618 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 281:
-#line 1774 "csqpy.y" /* yacc.c:1646  */
+#line 1777 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4623,11 +4626,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_checkfunc;
 				}
-#line 4627 "csqpy.c" /* yacc.c:1646  */
+#line 4630 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 282:
-#line 1781 "csqpy.y" /* yacc.c:1646  */
+#line 1784 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4642,11 +4645,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_checkfunc;
 				}
-#line 4646 "csqpy.c" /* yacc.c:1646  */
+#line 4649 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 283:
-#line 1795 "csqpy.y" /* yacc.c:1646  */
+#line 1798 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4656,22 +4659,22 @@ yyreduce:
 				    i=rxx_newinstr(pstate);
 				    i->func=(yyvsp[0].fntok)->tl_func;
 				}
-#line 4660 "csqpy.c" /* yacc.c:1646  */
+#line 4663 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 284:
-#line 1804 "csqpy.y" /* yacc.c:1646  */
+#line 1807 "csqpy.y" /* yacc.c:1646  */
     {
 		   parsestack_t p;
 
 		   p.type=KW_CASE;
 		   fgw_stackpush(&pstate->parsestack, (char *) &p);
 	       }
-#line 4671 "csqpy.c" /* yacc.c:1646  */
+#line 4674 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 285:
-#line 1809 "csqpy.y" /* yacc.c:1646  */
+#line 1812 "csqpy.y" /* yacc.c:1646  */
     {
 				    parsestack_t *p;
 				    instruction_t *e;
@@ -4687,11 +4690,11 @@ yyreduce:
 					    p->instr->skip_to=e;
 				    }
 				}
-#line 4691 "csqpy.c" /* yacc.c:1646  */
+#line 4694 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 286:
-#line 1824 "csqpy.y" /* yacc.c:1646  */
+#line 1827 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4699,11 +4702,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_dpipe;
 				}
-#line 4703 "csqpy.c" /* yacc.c:1646  */
+#line 4706 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 287:
-#line 1831 "csqpy.y" /* yacc.c:1646  */
+#line 1834 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4711,11 +4714,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_picture;
 				}
-#line 4715 "csqpy.c" /* yacc.c:1646  */
+#line 4718 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 288:
-#line 1838 "csqpy.y" /* yacc.c:1646  */
+#line 1841 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4723,11 +4726,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_add;
 				}
-#line 4727 "csqpy.c" /* yacc.c:1646  */
+#line 4730 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 289:
-#line 1845 "csqpy.y" /* yacc.c:1646  */
+#line 1848 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4735,11 +4738,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_sub;
 				}
-#line 4739 "csqpy.c" /* yacc.c:1646  */
+#line 4742 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 290:
-#line 1852 "csqpy.y" /* yacc.c:1646  */
+#line 1855 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4747,11 +4750,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_mul;
 				}
-#line 4751 "csqpy.c" /* yacc.c:1646  */
+#line 4754 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 291:
-#line 1859 "csqpy.y" /* yacc.c:1646  */
+#line 1862 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4759,17 +4762,17 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_div;
 				}
-#line 4763 "csqpy.c" /* yacc.c:1646  */
+#line 4766 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 292:
-#line 1866 "csqpy.y" /* yacc.c:1646  */
+#line 1869 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=FUNCHACK; }
-#line 4769 "csqpy.c" /* yacc.c:1646  */
+#line 4772 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 293:
-#line 1866 "csqpy.y" /* yacc.c:1646  */
+#line 1869 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4781,17 +4784,17 @@ yyreduce:
 				    i->constant.val.intvalue=TU_IENCODE(5,
 						(yyvsp[0].stack).type, (yyvsp[0].stack).type);
 				}
-#line 4785 "csqpy.c" /* yacc.c:1646  */
+#line 4788 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 294:
-#line 1877 "csqpy.y" /* yacc.c:1646  */
+#line 1880 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=FUNCHACK; }
-#line 4791 "csqpy.c" /* yacc.c:1646  */
+#line 4794 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 295:
-#line 1877 "csqpy.y" /* yacc.c:1646  */
+#line 1880 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4803,17 +4806,17 @@ yyreduce:
 				    i->constant.val.intvalue=
 					(yyvsp[0].instr).constant.val.intvalue;
 			}
-#line 4807 "csqpy.c" /* yacc.c:1646  */
+#line 4810 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 296:
-#line 1888 "csqpy.y" /* yacc.c:1646  */
+#line 1891 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=FUNCHACK; }
-#line 4813 "csqpy.c" /* yacc.c:1646  */
+#line 4816 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 297:
-#line 1888 "csqpy.y" /* yacc.c:1646  */
+#line 1891 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4825,33 +4828,33 @@ yyreduce:
 				    i->constant.val.intvalue=
 					(yyvsp[-1].instr).constant.val.intvalue;
 				}
-#line 4829 "csqpy.c" /* yacc.c:1646  */
+#line 4832 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 298:
-#line 1899 "csqpy.y" /* yacc.c:1646  */
+#line 1902 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    i->func=rxo_minus;
 				}
-#line 4840 "csqpy.c" /* yacc.c:1646  */
+#line 4843 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 299:
-#line 1905 "csqpy.y" /* yacc.c:1646  */
+#line 1908 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
 				    i->func=rxo_plus;
 				}
-#line 4851 "csqpy.c" /* yacc.c:1646  */
+#line 4854 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 300:
-#line 1911 "csqpy.y" /* yacc.c:1646  */
+#line 1914 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4860,11 +4863,11 @@ yyreduce:
 				    i=rxx_newinstr(pstate);
 				    i->func=rxo_colvalue;
 				}
-#line 4864 "csqpy.c" /* yacc.c:1646  */
+#line 4867 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 302:
-#line 1925 "csqpy.y" /* yacc.c:1646  */
+#line 1928 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4882,11 +4885,11 @@ yyreduce:
 						      (yyvsp[0].stack).val.string);
 				    }
 				}
-#line 4886 "csqpy.c" /* yacc.c:1646  */
+#line 4889 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 303:
-#line 1942 "csqpy.y" /* yacc.c:1646  */
+#line 1945 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4897,22 +4900,22 @@ yyreduce:
 					(yyvsp[0].instr).flags|=RT_SAFECOPY;
 				    fgw_move(i, &(yyvsp[0].instr), sizeof(instruction_t));
 				}
-#line 4901 "csqpy.c" /* yacc.c:1646  */
+#line 4904 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 306:
-#line 1959 "csqpy.y" /* yacc.c:1646  */
+#line 1962 "csqpy.y" /* yacc.c:1646  */
     {
 			    parsestack_t p;
 
 			    p.type=KW_IN;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
 			}
-#line 4912 "csqpy.c" /* yacc.c:1646  */
+#line 4915 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 307:
-#line 1964 "csqpy.y" /* yacc.c:1646  */
+#line 1967 "csqpy.y" /* yacc.c:1646  */
     {
 				    parsestack_t *p;
 				    instruction_t *e;
@@ -4936,11 +4939,11 @@ yyreduce:
 					}
 				    }
 				}
-#line 4940 "csqpy.c" /* yacc.c:1646  */
+#line 4943 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 308:
-#line 1987 "csqpy.y" /* yacc.c:1646  */
+#line 1990 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4949,11 +4952,11 @@ yyreduce:
 				    i->func=rxo_between;
 				    i->constant.type=((yyvsp[-3].stack).type==KW_BETWEEN);
 				}
-#line 4953 "csqpy.c" /* yacc.c:1646  */
+#line 4956 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 309:
-#line 1995 "csqpy.y" /* yacc.c:1646  */
+#line 1998 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4962,11 +4965,11 @@ yyreduce:
 				    i->func=rxo_matches;
 				    i->constant.type=((yyvsp[-2].stack).type==KW_MATCHES);
 				}
-#line 4966 "csqpy.c" /* yacc.c:1646  */
+#line 4969 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 310:
-#line 2003 "csqpy.y" /* yacc.c:1646  */
+#line 2006 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -4975,11 +4978,11 @@ yyreduce:
 				    i->func=rxo_like;
 				    i->constant.type=((yyvsp[-2].stack).type==KW_LIKE);
 				}
-#line 4979 "csqpy.c" /* yacc.c:1646  */
+#line 4982 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 311:
-#line 2011 "csqpy.y" /* yacc.c:1646  */
+#line 2014 "csqpy.y" /* yacc.c:1646  */
     {
 #ifdef HAVE_REGEX
 				    instruction_t *i;
@@ -4992,11 +4995,11 @@ yyreduce:
 				    FAIL(RC_NLNKD)
 #endif
 				}
-#line 4996 "csqpy.c" /* yacc.c:1646  */
+#line 4999 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 312:
-#line 2023 "csqpy.y" /* yacc.c:1646  */
+#line 2026 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5004,11 +5007,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_or;
 				}
-#line 5008 "csqpy.c" /* yacc.c:1646  */
+#line 5011 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 313:
-#line 2030 "csqpy.y" /* yacc.c:1646  */
+#line 2033 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5016,11 +5019,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_and;
 				}
-#line 5020 "csqpy.c" /* yacc.c:1646  */
+#line 5023 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 314:
-#line 2037 "csqpy.y" /* yacc.c:1646  */
+#line 2040 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5028,11 +5031,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_not;
 				}
-#line 5032 "csqpy.c" /* yacc.c:1646  */
+#line 5035 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 315:
-#line 2044 "csqpy.y" /* yacc.c:1646  */
+#line 2047 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5042,11 +5045,11 @@ yyreduce:
 				    i->constant.type=CINTTYPE;
 				    i->constant.val.intvalue=((yyvsp[0].stack).type==KW_NULLVALUE);
 				}
-#line 5046 "csqpy.c" /* yacc.c:1646  */
+#line 5049 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 316:
-#line 2053 "csqpy.y" /* yacc.c:1646  */
+#line 2056 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5054,11 +5057,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_eq;
 				}
-#line 5058 "csqpy.c" /* yacc.c:1646  */
+#line 5061 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 317:
-#line 2060 "csqpy.y" /* yacc.c:1646  */
+#line 2063 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5066,11 +5069,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_ne;
 				}
-#line 5070 "csqpy.c" /* yacc.c:1646  */
+#line 5073 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 318:
-#line 2067 "csqpy.y" /* yacc.c:1646  */
+#line 2070 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5078,11 +5081,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_le;
 				}
-#line 5082 "csqpy.c" /* yacc.c:1646  */
+#line 5085 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 319:
-#line 2074 "csqpy.y" /* yacc.c:1646  */
+#line 2077 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5090,11 +5093,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_lt;
 				}
-#line 5094 "csqpy.c" /* yacc.c:1646  */
+#line 5097 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 320:
-#line 2081 "csqpy.y" /* yacc.c:1646  */
+#line 2084 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5102,11 +5105,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_ge;
 				}
-#line 5106 "csqpy.c" /* yacc.c:1646  */
+#line 5109 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 321:
-#line 2088 "csqpy.y" /* yacc.c:1646  */
+#line 2091 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5114,98 +5117,98 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_gt;
 				}
-#line 5118 "csqpy.c" /* yacc.c:1646  */
+#line 5121 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 323:
-#line 2097 "csqpy.y" /* yacc.c:1646  */
+#line 2100 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_tointeger;
 				    (yyval.instr).constant.totype=CINTTYPE;
 				}
-#line 5127 "csqpy.c" /* yacc.c:1646  */
+#line 5130 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 324:
-#line 2101 "csqpy.y" /* yacc.c:1646  */
+#line 2104 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_todouble;
 				    (yyval.instr).constant.totype=CFLOATTYPE;
 				}
-#line 5136 "csqpy.c" /* yacc.c:1646  */
+#line 5139 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 325:
-#line 2105 "csqpy.y" /* yacc.c:1646  */
+#line 2108 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_todecimal;
 				    (yyval.instr).constant.type=CDECIMALTYPE;
 				    (yyval.instr).constant.totype=CDECIMALTYPE;
 				}
-#line 5146 "csqpy.c" /* yacc.c:1646  */
+#line 5149 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 326:
-#line 2110 "csqpy.y" /* yacc.c:1646  */
+#line 2113 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_todecimal;
 				    (yyval.instr).constant.type=CMONEYTYPE;
 				    (yyval.instr).constant.totype=CMONEYTYPE;
 				}
-#line 5156 "csqpy.c" /* yacc.c:1646  */
+#line 5159 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 327:
-#line 2115 "csqpy.y" /* yacc.c:1646  */
+#line 2118 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_todate;
 				    (yyval.instr).constant.totype=CDATETYPE;
 				}
-#line 5165 "csqpy.c" /* yacc.c:1646  */
+#line 5168 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 328:
-#line 2119 "csqpy.y" /* yacc.c:1646  */
+#line 2122 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_todatetime;
 				    (yyval.instr).constant.type=CINTTYPE;
 				    (yyval.instr).constant.totype=CDTIMETYPE;
 				    (yyval.instr).constant.val.intvalue=(yyvsp[0].stack).val.intvalue;
 				}
-#line 5176 "csqpy.c" /* yacc.c:1646  */
+#line 5179 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 329:
-#line 2125 "csqpy.y" /* yacc.c:1646  */
+#line 2128 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_tointerval;
 				    (yyval.instr).constant.type=CINTTYPE;
 				    (yyval.instr).constant.totype=CINVTYPE;
 				    (yyval.instr).constant.val.intvalue=(yyvsp[0].stack).val.intvalue;
 				}
-#line 5187 "csqpy.c" /* yacc.c:1646  */
+#line 5190 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 330:
-#line 2131 "csqpy.y" /* yacc.c:1646  */
+#line 2134 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_tostring;
 				    (yyval.instr).constant.totype=CSTRINGTYPE;
 				}
-#line 5196 "csqpy.c" /* yacc.c:1646  */
+#line 5199 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 331:
-#line 2135 "csqpy.y" /* yacc.c:1646  */
+#line 2138 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_tobyte;
 				    (yyval.instr).constant.totype=FGWBYTETYPE;
 				}
-#line 5205 "csqpy.c" /* yacc.c:1646  */
+#line 5208 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 332:
-#line 2140 "csqpy.y" /* yacc.c:1646  */
+#line 2143 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5213,11 +5216,11 @@ yyreduce:
 				    FAILCHECK
 				    fgw_move(i, &(yyvsp[0].instr), sizeof(instruction_t));
 				}
-#line 5217 "csqpy.c" /* yacc.c:1646  */
+#line 5220 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 333:
-#line 2148 "csqpy.y" /* yacc.c:1646  */
+#line 2151 "csqpy.y" /* yacc.c:1646  */
     {
 				    fgw_hstentry *e;
 				    int d;
@@ -5259,21 +5262,21 @@ yyreduce:
 				    fgw_tssfree(&pstate->lexhead, (yyvsp[-1].var));
 				    (yyval.instr).flags=RT_RESVAR;
 				}
-#line 5263 "csqpy.c" /* yacc.c:1646  */
+#line 5266 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 334:
-#line 2189 "csqpy.y" /* yacc.c:1646  */
+#line 2192 "csqpy.y" /* yacc.c:1646  */
     {
 				    if (!(pstate->parseroptions & AGGREGATEHACK))
 					FAILSYN
 				    (yyval.instr).func=rxo_column;
 				}
-#line 5273 "csqpy.c" /* yacc.c:1646  */
+#line 5276 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 335:
-#line 2195 "csqpy.y" /* yacc.c:1646  */
+#line 2198 "csqpy.y" /* yacc.c:1646  */
     {
 				    fgw_hstentry *e;
 				    int d;
@@ -5317,11 +5320,11 @@ yyreduce:
 					(yyval.instr).constant.val.identifier=0;
 				    fgw_tssfree(&pstate->lexhead, (yyvsp[-1].var));
 				}
-#line 5321 "csqpy.c" /* yacc.c:1646  */
+#line 5324 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 336:
-#line 2239 "csqpy.y" /* yacc.c:1646  */
+#line 2242 "csqpy.y" /* yacc.c:1646  */
     {
 				    fgw_hstentry *e;
 				    int d;
@@ -5358,31 +5361,31 @@ yyreduce:
 					(yyval.instr).constant.val.identifier=0;
 				    fgw_tssfree(&pstate->lexhead, (yyvsp[-1].var));
 				}
-#line 5362 "csqpy.c" /* yacc.c:1646  */
+#line 5365 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 337:
-#line 2276 "csqpy.y" /* yacc.c:1646  */
+#line 2279 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=0;
 				    (yyval.stack).count=0;
 				    (yyval.stack).flags=0;
 				}
-#line 5372 "csqpy.c" /* yacc.c:1646  */
+#line 5375 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 338:
-#line 2281 "csqpy.y" /* yacc.c:1646  */
+#line 2284 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=RT_HASHASH;
 				    (yyval.stack).count=(yyvsp[-1].stack).count;
 				    (yyval.stack).flags=(yyvsp[-1].stack).flags;
 				}
-#line 5382 "csqpy.c" /* yacc.c:1646  */
+#line 5385 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 339:
-#line 2291 "csqpy.y" /* yacc.c:1646  */
+#line 2294 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5393,11 +5396,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxf_user;
 				}
-#line 5397 "csqpy.c" /* yacc.c:1646  */
+#line 5400 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 340:
-#line 2304 "csqpy.y" /* yacc.c:1646  */
+#line 2307 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5408,11 +5411,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxf_wait;
 				}
-#line 5412 "csqpy.c" /* yacc.c:1646  */
+#line 5415 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 341:
-#line 2317 "csqpy.y" /* yacc.c:1646  */
+#line 2320 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5422,11 +5425,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_countstar;
 				}
-#line 5426 "csqpy.c" /* yacc.c:1646  */
+#line 5429 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 342:
-#line 2326 "csqpy.y" /* yacc.c:1646  */
+#line 2329 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5436,11 +5439,11 @@ yyreduce:
 				    i->func=rxo_counthash;
 				    i->flags|=RT_RESVAR;
 				}
-#line 5440 "csqpy.c" /* yacc.c:1646  */
+#line 5443 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 343:
-#line 2335 "csqpy.y" /* yacc.c:1646  */
+#line 2338 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5449,11 +5452,11 @@ yyreduce:
 				    i->func=(yyvsp[-1].fntok)->tl_func;
 				    i->constant.flags=EF_FUNCCOUNT;
 				}
-#line 5453 "csqpy.c" /* yacc.c:1646  */
+#line 5456 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 344:
-#line 2343 "csqpy.y" /* yacc.c:1646  */
+#line 2346 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 				    fgw_objtype *obj;
@@ -5467,11 +5470,11 @@ yyreduce:
 				    i->func=obj->obj;
 				    i->src_id=obj->src_id;
 				}
-#line 5471 "csqpy.c" /* yacc.c:1646  */
+#line 5474 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 345:
-#line 2356 "csqpy.y" /* yacc.c:1646  */
+#line 2359 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5483,17 +5486,17 @@ yyreduce:
 				    FAILCHECK
 				    i->func=(yyvsp[-1].fntok)->tl_func;
 				}
-#line 5487 "csqpy.c" /* yacc.c:1646  */
+#line 5490 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 346:
-#line 2367 "csqpy.y" /* yacc.c:1646  */
+#line 2370 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=FUNCHACK; }
-#line 5493 "csqpy.c" /* yacc.c:1646  */
+#line 5496 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 347:
-#line 2367 "csqpy.y" /* yacc.c:1646  */
+#line 2370 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5511,17 +5514,17 @@ yyreduce:
 				    FAILCHECK
 				    i->func=(yyvsp[-2].fntok)->tl_func;
 				}
-#line 5515 "csqpy.c" /* yacc.c:1646  */
+#line 5518 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 348:
-#line 2392 "csqpy.y" /* yacc.c:1646  */
+#line 2395 "csqpy.y" /* yacc.c:1646  */
     { pstate->parseroptions|=FUNCHACK; }
-#line 5521 "csqpy.c" /* yacc.c:1646  */
+#line 5524 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 349:
-#line 2392 "csqpy.y" /* yacc.c:1646  */
+#line 2395 "csqpy.y" /* yacc.c:1646  */
     {
 				    exprstack_t *s;
 				    instruction_t *i;
@@ -5545,23 +5548,23 @@ yyreduce:
 				    FAILCHECK
 				    i->func=(yyvsp[-5].fntok)->tl_func;
 				}
-#line 5549 "csqpy.c" /* yacc.c:1646  */
+#line 5552 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 350:
-#line 2416 "csqpy.y" /* yacc.c:1646  */
+#line 2419 "csqpy.y" /* yacc.c:1646  */
     { (yyval.fntok)=(yyvsp[0].fntok); }
-#line 5555 "csqpy.c" /* yacc.c:1646  */
+#line 5558 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 351:
-#line 2417 "csqpy.y" /* yacc.c:1646  */
+#line 2420 "csqpy.y" /* yacc.c:1646  */
     { (yyval.fntok)=(yyvsp[0].fntok); }
-#line 5561 "csqpy.c" /* yacc.c:1646  */
+#line 5564 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 352:
-#line 2419 "csqpy.y" /* yacc.c:1646  */
+#line 2422 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5569,55 +5572,55 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_emptylist;
 				}
-#line 5573 "csqpy.c" /* yacc.c:1646  */
+#line 5576 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 353:
-#line 2427 "csqpy.y" /* yacc.c:1646  */
+#line 2430 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.insptr)=rxx_newinstr(pstate);
 				    FAILCHECK
 				    (yyval.insptr)->func=rxo_emptylist;
 				}
-#line 5583 "csqpy.c" /* yacc.c:1646  */
+#line 5586 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 354:
-#line 2432 "csqpy.y" /* yacc.c:1646  */
+#line 2435 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.insptr)=(yyvsp[-1].insptr);
 				}
-#line 5591 "csqpy.c" /* yacc.c:1646  */
+#line 5594 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 355:
-#line 2436 "csqpy.y" /* yacc.c:1646  */
+#line 2439 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).flags=RT_HASSUB1;
 				}
-#line 5599 "csqpy.c" /* yacc.c:1646  */
+#line 5602 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 356:
-#line 2439 "csqpy.y" /* yacc.c:1646  */
+#line 2442 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).flags=RT_HASSUB2;
 				}
-#line 5607 "csqpy.c" /* yacc.c:1646  */
+#line 5610 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 357:
-#line 2443 "csqpy.y" /* yacc.c:1646  */
+#line 2446 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.instr).func=rxo_constant;
 				    (yyval.instr).constant.type=CINTTYPE;
 				    (yyval.instr).constant.val.intvalue=-1;
 				}
-#line 5617 "csqpy.c" /* yacc.c:1646  */
+#line 5620 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 358:
-#line 2448 "csqpy.y" /* yacc.c:1646  */
+#line 2451 "csqpy.y" /* yacc.c:1646  */
     {
 				    if ((yyvsp[-2].stack).type>(yyvsp[0].stack).type)
 					FAIL(RC_IQUAL)
@@ -5626,20 +5629,20 @@ yyreduce:
 				    (yyval.instr).constant.val.intvalue=TU_DTENCODE((yyvsp[-2].stack).type,
 								     (yyvsp[0].stack).type);
 				}
-#line 5630 "csqpy.c" /* yacc.c:1646  */
+#line 5633 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 359:
-#line 2457 "csqpy.y" /* yacc.c:1646  */
+#line 2460 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=CINTTYPE;
 				    (yyval.stack).val.intvalue=-1;
 				}
-#line 5639 "csqpy.c" /* yacc.c:1646  */
+#line 5642 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 360:
-#line 2461 "csqpy.y" /* yacc.c:1646  */
+#line 2464 "csqpy.y" /* yacc.c:1646  */
     {
 				    if ((yyvsp[-2].stack).type>(yyvsp[0].stack).type)
 					FAIL(RC_IQUAL)
@@ -5647,51 +5650,51 @@ yyreduce:
 				    (yyval.stack).val.intvalue=TU_DTENCODE((yyvsp[-2].stack).type,
 								(yyvsp[0].stack).type);
 				}
-#line 5651 "csqpy.c" /* yacc.c:1646  */
+#line 5654 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 361:
-#line 2469 "csqpy.y" /* yacc.c:1646  */
+#line 2472 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack)=(yyvsp[0].stack);
 				}
-#line 5659 "csqpy.c" /* yacc.c:1646  */
+#line 5662 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 362:
-#line 2472 "csqpy.y" /* yacc.c:1646  */
+#line 2475 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=TU_F1;
 				}
-#line 5667 "csqpy.c" /* yacc.c:1646  */
+#line 5670 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 363:
-#line 2476 "csqpy.y" /* yacc.c:1646  */
-    {
-				    (yyval.stack)=(yyvsp[0].stack);
-				}
-#line 5675 "csqpy.c" /* yacc.c:1646  */
-    break;
-
-  case 364:
 #line 2479 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack)=(yyvsp[0].stack);
 				}
-#line 5683 "csqpy.c" /* yacc.c:1646  */
+#line 5678 "csqpy.c" /* yacc.c:1646  */
+    break;
+
+  case 364:
+#line 2482 "csqpy.y" /* yacc.c:1646  */
+    {
+				    (yyval.stack)=(yyvsp[0].stack);
+				}
+#line 5686 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 365:
-#line 2483 "csqpy.y" /* yacc.c:1646  */
+#line 2486 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=TU_F5;
 				}
-#line 5691 "csqpy.c" /* yacc.c:1646  */
+#line 5694 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 366:
-#line 2486 "csqpy.y" /* yacc.c:1646  */
+#line 2489 "csqpy.y" /* yacc.c:1646  */
     {
 				    if ((yyvsp[-1].stack).type!=CINTTYPE)
 					FAILSYN;
@@ -5716,59 +5719,59 @@ yyreduce:
 					FAILSYN;
 				    }
 				}
-#line 5720 "csqpy.c" /* yacc.c:1646  */
+#line 5723 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 367:
-#line 2511 "csqpy.y" /* yacc.c:1646  */
+#line 2514 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=TU_YEAR;
 				}
-#line 5728 "csqpy.c" /* yacc.c:1646  */
+#line 5731 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 368:
-#line 2514 "csqpy.y" /* yacc.c:1646  */
+#line 2517 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=TU_MONTH;
 				}
-#line 5736 "csqpy.c" /* yacc.c:1646  */
+#line 5739 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 369:
-#line 2517 "csqpy.y" /* yacc.c:1646  */
+#line 2520 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=TU_DAY;
 				}
-#line 5744 "csqpy.c" /* yacc.c:1646  */
+#line 5747 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 370:
-#line 2520 "csqpy.y" /* yacc.c:1646  */
+#line 2523 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=TU_HOUR;
 				}
-#line 5752 "csqpy.c" /* yacc.c:1646  */
+#line 5755 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 371:
-#line 2523 "csqpy.y" /* yacc.c:1646  */
+#line 2526 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=TU_MINUTE;
 				}
-#line 5760 "csqpy.c" /* yacc.c:1646  */
+#line 5763 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 372:
-#line 2526 "csqpy.y" /* yacc.c:1646  */
+#line 2529 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=TU_SECOND;
 				}
-#line 5768 "csqpy.c" /* yacc.c:1646  */
+#line 5771 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 379:
-#line 2539 "csqpy.y" /* yacc.c:1646  */
+#line 2542 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 			    parsestack_t p;
@@ -5780,11 +5783,11 @@ yyreduce:
 			    p.instr=i;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
 			}
-#line 5784 "csqpy.c" /* yacc.c:1646  */
+#line 5787 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 380:
-#line 2549 "csqpy.y" /* yacc.c:1646  */
+#line 2552 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 				    parsestack_t p, *pp;
@@ -5799,11 +5802,11 @@ yyreduce:
 				    p.instr=i;
 				    fgw_stackpush(&pstate->parsestack, (char *) &p);
 				}
-#line 5803 "csqpy.c" /* yacc.c:1646  */
+#line 5806 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 381:
-#line 2564 "csqpy.y" /* yacc.c:1646  */
+#line 2567 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5811,11 +5814,11 @@ yyreduce:
 				    FAILCHECK
 				    i->func=rxo_elseexpr;
 				}
-#line 5815 "csqpy.c" /* yacc.c:1646  */
+#line 5818 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 383:
-#line 2572 "csqpy.y" /* yacc.c:1646  */
+#line 2575 "csqpy.y" /* yacc.c:1646  */
     {
 			    instruction_t *i;
 			    parsestack_t p;
@@ -5827,11 +5830,11 @@ yyreduce:
 			    p.instr=i;
 			    fgw_stackpush(&pstate->parsestack, (char *) &p);
 			}
-#line 5831 "csqpy.c" /* yacc.c:1646  */
+#line 5834 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 384:
-#line 2582 "csqpy.y" /* yacc.c:1646  */
+#line 2585 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 				    parsestack_t p, *pp;
@@ -5846,11 +5849,11 @@ yyreduce:
 				    p.instr=i;
 				    fgw_stackpush(&pstate->parsestack, (char *) &p);
 				}
-#line 5850 "csqpy.c" /* yacc.c:1646  */
+#line 5853 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 386:
-#line 2598 "csqpy.y" /* yacc.c:1646  */
+#line 2601 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5859,27 +5862,27 @@ yyreduce:
 				    i->func=rxo_constant;
 				    rxu_setnull(&i->constant, CINTTYPE);
 				}
-#line 5863 "csqpy.c" /* yacc.c:1646  */
+#line 5866 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 387:
-#line 2607 "csqpy.y" /* yacc.c:1646  */
+#line 2610 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=KW_NULLVALUE;
 				}
-#line 5871 "csqpy.c" /* yacc.c:1646  */
+#line 5874 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 388:
-#line 2610 "csqpy.y" /* yacc.c:1646  */
+#line 2613 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=~KW_NULLVALUE;
 				}
-#line 5879 "csqpy.c" /* yacc.c:1646  */
+#line 5882 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 391:
-#line 2617 "csqpy.y" /* yacc.c:1646  */
+#line 2620 "csqpy.y" /* yacc.c:1646  */
     {
 			    (yyval.insptr)=rxx_newinstr(pstate);
 			    FAILCHECK
@@ -5887,37 +5890,37 @@ yyreduce:
 			    (yyval.insptr)->constant.count=(yyvsp[0].stack).count;
 			    (yyval.insptr)->constant.flags=(yyvsp[0].stack).flags;
 			}
-#line 5891 "csqpy.c" /* yacc.c:1646  */
+#line 5894 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 392:
-#line 2625 "csqpy.y" /* yacc.c:1646  */
+#line 2628 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).count=(yyvsp[-2].stack).count+1;
 				    (yyval.stack).flags=(yyvsp[-2].stack).flags|(yyvsp[0].stack).flags;
 				}
-#line 5900 "csqpy.c" /* yacc.c:1646  */
+#line 5903 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 393:
-#line 2629 "csqpy.y" /* yacc.c:1646  */
+#line 2632 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).count=1;
 				    (yyval.stack).flags|=(yyvsp[0].stack).flags;
 				}
-#line 5909 "csqpy.c" /* yacc.c:1646  */
+#line 5912 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 394:
-#line 2634 "csqpy.y" /* yacc.c:1646  */
+#line 2637 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).flags=0;
 				}
-#line 5917 "csqpy.c" /* yacc.c:1646  */
+#line 5920 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 395:
-#line 2637 "csqpy.y" /* yacc.c:1646  */
+#line 2640 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5927,11 +5930,11 @@ yyreduce:
 				    i->constant.flags|=(yyvsp[0].stack).flags;
 				    (yyval.stack).flags=EF_VARIABLELIST;
 				}
-#line 5931 "csqpy.c" /* yacc.c:1646  */
+#line 5934 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 396:
-#line 2646 "csqpy.y" /* yacc.c:1646  */
+#line 2649 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -5943,11 +5946,11 @@ yyreduce:
 					 i->flags|=RT_SAFECOPY;
 				    (yyval.stack).flags=EF_VARIABLELIST;
 				}
-#line 5947 "csqpy.c" /* yacc.c:1646  */
+#line 5950 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 397:
-#line 2657 "csqpy.y" /* yacc.c:1646  */
+#line 2660 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 	
@@ -5955,11 +5958,11 @@ yyreduce:
 				    FAILCHECK
 				    fgw_move(i, &(yyvsp[-2].instr), sizeof(instruction_t));
 				}
-#line 5959 "csqpy.c" /* yacc.c:1646  */
+#line 5962 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 398:
-#line 2663 "csqpy.y" /* yacc.c:1646  */
+#line 2666 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 	
@@ -5970,11 +5973,11 @@ yyreduce:
 					 i->flags|=RT_SAFECOPY;
 				    (yyval.stack).flags=EF_VARIABLELIST;
 				}
-#line 5974 "csqpy.c" /* yacc.c:1646  */
+#line 5977 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 399:
-#line 2673 "csqpy.y" /* yacc.c:1646  */
+#line 2676 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *ic, *i;
 
@@ -6008,11 +6011,11 @@ yyreduce:
 				    }
 				    (yyval.stack).flags=EF_VARIABLELIST;
 				}
-#line 6012 "csqpy.c" /* yacc.c:1646  */
+#line 6015 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 400:
-#line 2706 "csqpy.y" /* yacc.c:1646  */
+#line 2709 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -6021,11 +6024,11 @@ yyreduce:
 				    i->func=rxo_to;
 				    (yyval.stack).flags=EF_VARIABLELIST;
 				}
-#line 6025 "csqpy.c" /* yacc.c:1646  */
+#line 6028 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 401:
-#line 2715 "csqpy.y" /* yacc.c:1646  */
+#line 2718 "csqpy.y" /* yacc.c:1646  */
     {
 				    if ((yyvsp[0].insptr)->constant.count && (yyvsp[-1].fntok)->tl_parmcount==0)
 					FAIL(RC_WACNT)
@@ -6033,11 +6036,11 @@ yyreduce:
 					(yyvsp[0].insptr)->constant.val.intvalue=(yyvsp[-1].fntok)->tl_parmcount;
 				    (yyval.fntok)=(yyvsp[-1].fntok);
 				}
-#line 6037 "csqpy.c" /* yacc.c:1646  */
+#line 6040 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 402:
-#line 2722 "csqpy.y" /* yacc.c:1646  */
+#line 2725 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -6046,43 +6049,43 @@ yyreduce:
 				    i->func=rxo_emptylist;
 				    (yyval.fntok)=(yyvsp[0].fntok);
 				}
-#line 6050 "csqpy.c" /* yacc.c:1646  */
+#line 6053 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 403:
-#line 2731 "csqpy.y" /* yacc.c:1646  */
+#line 2734 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).flags=0;
 				}
-#line 6058 "csqpy.c" /* yacc.c:1646  */
+#line 6061 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 404:
-#line 2734 "csqpy.y" /* yacc.c:1646  */
+#line 2737 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).flags=EF_FUNCHASH;
 				}
-#line 6066 "csqpy.c" /* yacc.c:1646  */
+#line 6069 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 405:
-#line 2738 "csqpy.y" /* yacc.c:1646  */
+#line 2741 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=KW_IN;
 				}
-#line 6074 "csqpy.c" /* yacc.c:1646  */
+#line 6077 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 406:
-#line 2741 "csqpy.y" /* yacc.c:1646  */
+#line 2744 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=~KW_IN;
 				}
-#line 6082 "csqpy.c" /* yacc.c:1646  */
+#line 6085 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 407:
-#line 2745 "csqpy.y" /* yacc.c:1646  */
+#line 2748 "csqpy.y" /* yacc.c:1646  */
     {
 				    parsestack_t p;
 				    instruction_t *i;
@@ -6093,11 +6096,11 @@ yyreduce:
 				    p.instr=i;
 				    fgw_stackpush(&pstate->parsestack, (char *) &p);
 				}
-#line 6097 "csqpy.c" /* yacc.c:1646  */
+#line 6100 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 408:
-#line 2755 "csqpy.y" /* yacc.c:1646  */
+#line 2758 "csqpy.y" /* yacc.c:1646  */
     {
 				    parsestack_t p;
 				    instruction_t *i;
@@ -6108,75 +6111,75 @@ yyreduce:
 				    p.instr=i;
 				    fgw_stackpush(&pstate->parsestack, (char *) &p);
 				}
-#line 6112 "csqpy.c" /* yacc.c:1646  */
+#line 6115 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 409:
-#line 2766 "csqpy.y" /* yacc.c:1646  */
+#line 2769 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=KW_BETWEEN;
 				}
-#line 6120 "csqpy.c" /* yacc.c:1646  */
+#line 6123 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 410:
-#line 2769 "csqpy.y" /* yacc.c:1646  */
+#line 2772 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=~KW_BETWEEN;
 				}
-#line 6128 "csqpy.c" /* yacc.c:1646  */
+#line 6131 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 411:
-#line 2773 "csqpy.y" /* yacc.c:1646  */
+#line 2776 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=KW_MATCHES;
 				}
-#line 6136 "csqpy.c" /* yacc.c:1646  */
+#line 6139 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 412:
-#line 2776 "csqpy.y" /* yacc.c:1646  */
+#line 2779 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=~KW_MATCHES;
 				}
-#line 6144 "csqpy.c" /* yacc.c:1646  */
+#line 6147 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 413:
-#line 2780 "csqpy.y" /* yacc.c:1646  */
+#line 2783 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=KW_LIKE;
 				}
-#line 6152 "csqpy.c" /* yacc.c:1646  */
+#line 6155 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 414:
-#line 2783 "csqpy.y" /* yacc.c:1646  */
+#line 2786 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=~KW_LIKE;
 				}
-#line 6160 "csqpy.c" /* yacc.c:1646  */
+#line 6163 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 415:
-#line 2787 "csqpy.y" /* yacc.c:1646  */
+#line 2790 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=KW_REGEXP;
 				}
-#line 6168 "csqpy.c" /* yacc.c:1646  */
+#line 6171 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 416:
-#line 2790 "csqpy.y" /* yacc.c:1646  */
+#line 2793 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.stack).type=~KW_REGEXP;
 				}
-#line 6176 "csqpy.c" /* yacc.c:1646  */
+#line 6179 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 418:
-#line 2795 "csqpy.y" /* yacc.c:1646  */
+#line 2798 "csqpy.y" /* yacc.c:1646  */
     {
 				    instruction_t *i;
 
@@ -6187,20 +6190,20 @@ yyreduce:
 				    i->constant.flags|=EF_NOTONTSS;
 				    i->constant.val.string="\\";
 				}
-#line 6191 "csqpy.c" /* yacc.c:1646  */
+#line 6194 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 419:
-#line 2812 "csqpy.y" /* yacc.c:1646  */
+#line 2815 "csqpy.y" /* yacc.c:1646  */
     {
 				    if (yychar==TOK_ERROR)
 					YYERROR;
 				}
-#line 6200 "csqpy.c" /* yacc.c:1646  */
+#line 6203 "csqpy.c" /* yacc.c:1646  */
     break;
 
   case 420:
-#line 2819 "csqpy.y" /* yacc.c:1646  */
+#line 2822 "csqpy.y" /* yacc.c:1646  */
     {
 				    (yyval.tstart)=pstate->tokstart;
 
@@ -6209,11 +6212,11 @@ yyreduce:
 				    yychar=0;
 				    DRAIN_STMT;
 				}
-#line 6213 "csqpy.c" /* yacc.c:1646  */
+#line 6216 "csqpy.c" /* yacc.c:1646  */
     break;
 
 
-#line 6217 "csqpy.c" /* yacc.c:1646  */
+#line 6220 "csqpy.c" /* yacc.c:1646  */
       default: break;
     }
   /* User semantic actions sometimes alter yychar, and that requires
@@ -6441,7 +6444,7 @@ yyreturn:
 #endif
   return yyresult;
 }
-#line 2827 "csqpy.y" /* yacc.c:1906  */
+#line 2830 "csqpy.y" /* yacc.c:1906  */
 
 
 /*

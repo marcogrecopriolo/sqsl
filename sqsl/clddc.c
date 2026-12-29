@@ -307,6 +307,8 @@ static void ldd_nextrow(fgw_stmttype *st)
 */
 		    if (!*(curchar-1))
 		    {
+			if (st->lastrowlen)
+			    rqx_rejcopy(st, "\n", 1);
 			st->curstate=ST_OPENED;
 			st_p->fields=fieldcount;
 			TOKSTART=nextline;
@@ -351,7 +353,9 @@ static void ldd_nextrow(fgw_stmttype *st)
 		e->flags|=EF_RELADDR;
                 e->val.string=(char *) ((ptrdiff_t) TOKSTART);
 		rqx_rejcopy(st, fd_p->fd_buf+TOKSTART,
-			    (int) (curchar-(fd_p->fd_buf+TOKSTART)));
+			    (int) (curchar-(fd_p->fd_buf+TOKSTART)+(!newline)));
+		if (newline)
+		    rqx_rejcopy(st, "\n", 1);
                 *curchar='\0';
 /*
 ** we're done

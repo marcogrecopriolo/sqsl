@@ -39,3 +39,26 @@ display split "10|20|30|" pattern delimited by "|" escape "\\";
 
 display "split delimited by ; escape >";
 display split "10;20>;30;" pattern delimited by ";" escape ">";
+
+{ extractor }
+output to "patternin.res";
+display "10|alpha";
+display "20|beta";
+display "30|gamma";
+append to default;
+
+display "input extractor";
+input from "patternin.res" extractor testext:extract;
+
+display "split extractor";
+display split "10|alpha|20|beta" extractor testext:extract;
+
+output to "patternrej.res";
+append to default;
+display "input extractor with reject";
+input from "patternin.res" extractor testext:extract
+    reject to "patternrej.res"
+    aggregate ($1==20) reject and continue;
+
+display "extractor rejected rows";
+input from "patternrej.res" extractor testext:extract;

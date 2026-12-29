@@ -638,36 +638,44 @@ end:
 */
 int rxo_extsplit(fgw_stacktype *s)
 {
-    char *fi;
+    char *fi, *i, *m, *e;
+    char sbuf1[STRINGCONVSIZE], bm[STRINGCONVSIZE], be[STRINGCONVSIZE];
     exprstack_t *a, r;
-    int n1, rc=0;
+    fgw_objtype *obj;
+    int (*ext)(char *, int *, exprstack_t *, fgw_tsstype **);
+    int n1, nm, ne, rc=0;
     int cf;
 
     a=rxu_arglist(s, NULL);
+    i=rxu_tostring(a, (char *) &sbuf1, &n1);
     fi=rxu_tsssave(a++);
+    m=rxu_tostring(a++, (char *) &bm, &nm);
+    e=rxu_tostring(a, (char *) &be, &ne);
     memset(&r, 0, sizeof(r));
-    if (n1)
+    if (n1 || nm || ne)
     {
 	rxu_setnull(&r, CSTRINGTYPE);
 	rxu_pushresult(s, &r);
 	goto end;
     }
-    else if (a->type!= FGWBYTETYPE)
+    if (!(obj=rqx_getobject(pstate, m, e)))
     {
 	rxu_setnull(&r, CSTRINGTYPE);
 	rxu_pushresult(s, &r);
-	rc=RC_BFINV;
+	rc=pstate->ca.sqlcode? pstate->ca.sqlcode: RC_INOBJ;
 	goto end;
     }
-    else
+    ext=(int (*)(char *, int *, exprstack_t *, fgw_tsstype **)) obj->obj;
+    r.count=1;
+    for (cf=0; !rc;)
     {
-	r.count=1;
-	for (cf=0; !rc;)
-	{
-	    if (!(rc=lde_decode(fi, &cf, &r, &pstate->exphead)))
-		rxu_pushresult(s, &r);
-	    r.count++;
-	}
+	int count=r.count;
+
+	memset(&r, 0, sizeof(r));
+	r.count=count;
+	if (!(rc=(*ext)(i, &cf, &r, &pstate->exphead)))
+	    rxu_pushresult(s, &r);
+	r.count++;
     }
 
 end:

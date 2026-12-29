@@ -132,6 +132,7 @@ typedef struct tokenlist
 
 #define AGGREGATEHACK	0x2000
 #define VALUESHACK	0x4000
+#define REJECTHACK	0x8000
 
 /*
 ** parser and scanner state
@@ -1189,7 +1190,7 @@ aggas5:	  aggas6 KW_BREAK	{
 ;
 aggas6:	  _empty_	{ $$.type=0; }
 	| KW_REJECT KW_AND	{
-			    if (!pstate->ssp->stmt->reject)
+			    if (!(pstate->parseroptions & REJECTHACK))
 				FAIL(RC_NRJCT)
 			    $$.type=KW_REJECT;
 			}
@@ -1495,6 +1496,7 @@ dml:	  KW_INSERT	{ pstate->ssp->sqlstart=$<tstart>1; }
 newstcl:		{
 			    if (rqx_registerstatement(pstate, rqx_newstatement(pstate)))
 				FAIL(RC_NOMEM);
+			    pstate->parseroptions&=~REJECTHACK;
 			}
 ;
 into:	  _empty_
@@ -1726,6 +1728,7 @@ reject1:  _empty_
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rsx_rejectfile;
+			    pstate->parseroptions|=REJECTHACK;
 			}
 ;
 reject2:  _empty_

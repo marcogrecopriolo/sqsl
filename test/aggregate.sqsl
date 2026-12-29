@@ -19,3 +19,29 @@ input from "aggrsource.res" pattern delimited
 display "input 10 to 50 - 42->47";
 input from "aggrsource.res" pattern delimited
     aggregate when column(3)==42 then let column(3)+=5;
+
+{ count(*) }
+display "count(*)";
+input from "aggrsource.res" pattern delimited
+    aggregate ($1==30) $1=count(*);
+
+{ continue }
+display "continue on 30";
+input from "aggrsource.res" pattern delimited
+    aggregate ($1==30) continue;
+
+{ break }
+display "break on 40";
+input from "aggrsource.res" pattern delimited
+    aggregate ($1==40) break;
+
+{ reject to / blocksize / reject and continue / reject and break }
+output to "aggrreject.res";
+append to default;
+display "reject and continue / break";
+input from "aggrsource.res" pattern delimited
+    reject to "aggrreject.res" blocksize 1024
+    aggregate ($1==20) reject and continue, ($1==40) reject and break;
+
+display "rejected rows";
+input from "aggrreject.res" pattern delimited;

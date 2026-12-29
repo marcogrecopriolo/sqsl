@@ -27,7 +27,6 @@
 #include "crqxd.h"
 #include "crxuc.h"
 
-extern int lde_decode(char *source, int *currfield, exprstack_t *expr, fgw_tsstype **tss);
 extern void ldp_patternfree(char *pat);
 extern int ldp_patterncomp(char *source, fgw_tsstype **tss, char **dest);
 extern int ldp_patternexec(char **patp, char *source, int *currfield,

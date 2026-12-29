@@ -20,7 +20,7 @@
 #       License along with this library; if not, write to the Free Software
 #       Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 #
-dist_noinst_DATA = test_runner.sh \
+dist_noinst_DATA = test_runner.sh testext.c \
 		   arith.out arith.sqsl expr.out expr.sqsl \
 		   expand.out expand.sqsl funcs.out funcs.sqsl \
 		   hash.out hash.sqsl format.out format.sqsl \
@@ -37,7 +37,7 @@ TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
 AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)
 
-test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT)
+test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT) fgwtestext$(DLLEXT)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
@@ -57,7 +57,17 @@ $(top_builddir)/postgres/fgwpostgres$(DLLEXT):
 fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
 	cp $< $@
 
+sqslsrcdir = $(top_srcdir)
+EXT_COMPILE = $(CC) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNT) -DFGWSOURCE $(SQSL_RUNTIME_DEFS) \
+	      $(DNEED_XSL) -I$(sqslsrcdir)/sqsl -I$(sqslsrcdir)/oslib
+
+testext.$(OBJEXT): testext.c
+	$(EXT_COMPILE) -c -o $@ $<
+
+fgwtestext$(DLLEXT): testext.$(OBJEXT)
+	$(CC) $(CC_SO_FLAG) $(LD_SRC_EXTRA) -o $@ testext.$(OBJEXT)
+
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT)
 
 clean-local:
-	rm -f *.res cli$(EXEEXT) fgwjson$(DLLEXT)
+	rm -f *.res cli$(EXEEXT) fgwjson$(DLLEXT) fgwtestext$(DLLEXT) testext.$(OBJEXT)

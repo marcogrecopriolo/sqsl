@@ -32,3 +32,14 @@ split delimited by | escape \
 10,20,30,
 split delimited by ; escape >
 10,20;30,
+input extractor
+10,alpha
+20,beta
+30,gamma
+split extractor
+10,alpha,20,beta
+input extractor with reject
+10,alpha
+30,gamma
+extractor rejected rows
+20,beta
