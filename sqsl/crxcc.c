@@ -23,6 +23,7 @@
 	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 */
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,6 +41,57 @@
 #include "crxxp.h"
 
 extern TGLOB parserstate_t *pstate;
+
+static int *childpids=NULL;
+static int childcnt=0;
+static int childcap=0;
+
+static void rxc_addchild(int pid)
+{
+    int *p, n;
+
+    if (pid<=0)
+	return;
+    if (childcnt==childcap)
+    {
+	n=childcap? childcap*2: 16;
+	if (!(p=(int *) realloc(childpids, n*sizeof(int))))
+	    return;
+	childpids=p;
+	childcap=n;
+    }
+    childpids[childcnt++]=pid;
+}
+
+static void rxc_dropchild(int pid)
+{
+    int i;
+
+    for (i=0; i<childcnt; i++)
+	if (childpids[i]==pid)
+	{
+	    childpids[i]=childpids[--childcnt];
+	    return;
+	}
+}
+
+static void rxc_resetchildren()
+{
+    childcnt=0;
+}
+
+void rxc_killchildren()
+{
+    int i, rc;
+
+    for (i=0; i<childcnt; i++)
+	if (childpids[i]>0)
+	    IGNORE fgw_kill(childpids[i]);
+    for (i=0; i<childcnt; i++)
+	if (childpids[i]>0)
+	    IGNORE fgw_waitpid(childpids[i], &rc);
+    childcnt=0;
+}
 
 #ifdef SIMULATED_FORK
 /*
@@ -348,7 +400,11 @@ int rxc_dofork()
 ** parent branch
 */
     if (pid)
+    {
 	pstate->oserr.sqlcode=errno;
+	if (pid>0)
+	    rxc_addchild(pid);
+    }
 /*
 ** child branch
 */
@@ -356,6 +412,8 @@ int rxc_dofork()
     {
 	controlstack_t *c;
 	int i;
+
+	rxc_resetchildren();
 /*
 ** children do not have a default output and don't mess with the parent
 ** current output
@@ -392,10 +450,16 @@ int rxc_dowaitpid(int p)
     int r;
 
 /* FIXME handle NULLs */
-    r=fgw_waitpid(p, &pstate->childstatus);
+    do
+    {
+	r=fgw_waitpid_intr(p, &pstate->childstatus);
+    } while (r==-1 && errno==EINTR && !int_flag);
     if (r==-1)
         pstate->oserr.sqlcode=errno;
     else
+    {
+	rxc_dropchild(p);
         pstate->childstatus>>=8;
+    }
     return r;
 }

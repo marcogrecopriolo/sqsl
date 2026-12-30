@@ -77,6 +77,7 @@ typedef struct exprstack
 */
 extern char *rxu_errorinfo();
 extern void rxu_getmessage(int e, char *b, int l);
+extern int rxu_interrupted();
 
 /*
 ** stream API

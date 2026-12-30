@@ -751,11 +751,11 @@ void rqx_zapstmt(int signature)
 		    rqf_fmtclear(st_f->headers);
 		if (st_f->htmlhead)
 		    fgw_tssdrop(&st_f->htmlhead);
-		rxx_droppcode(&st_p->intovars);
-		rxx_droppcode(&st_p->aggregates);
-		rxx_droppcode(&st_p->usingvars);
-		fgw_tssdrop(&st_p->usinghead);
-		fgw_stackfree(&st_p->stack, NULL);
+		rxx_droppcode(&st_f->intovars);
+		rxx_droppcode(&st_f->aggregates);
+		rxx_droppcode(&st_f->usingvars);
+		fgw_tssdrop(&st_f->usinghead);
+		fgw_stackfree(&st_f->stack, NULL);
 
 /* FIXME: may want to just have the statement return RC_NOTFOUND */
 		if (signature<0)

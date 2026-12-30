@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: May 00
-	Current release: Sep 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -27,6 +27,7 @@
 
 int rxc_dofork();
 int rxc_dowaitpid(int p);
+void rxc_killchildren();
 
 #define CRXCC_H
 #endif

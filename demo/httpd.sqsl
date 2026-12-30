@@ -5,58 +5,79 @@
     SQSL_HTTP_PORT     listen port  (default: 8080, 0 picks an ephemeral port)
     SQSL_HTTP_ROOT     static file root (default: .)
     SQSL_HTTP_WORKERS  number of worker processes (default: 4)
+    SQSL_HTTP_LOG      log file path (default: /tmp/sqsl-httpd.log)
 }
 
 output width 0;
 
 let host = getenv("SQSL_HTTP_HOST");
 if length(host) == 0
-then
+then;
     let host = "127.0.0.1";
 end if;
 
 let portstr = getenv("SQSL_HTTP_PORT");
 if length(portstr) == 0
-then
+then;
     let port = 8080;
-else
+else;
     let port = portstr::int;
 end if;
 
-let root = getenv("SQSL_HTTP_ROOT");
-if length(root) == 0
-then
-    let root = ".";
+let docroot = getenv("SQSL_HTTP_ROOT");
+if length(docroot) == 0
+then;
+    let docroot = ".";
 end if;
 
 let workerstr = getenv("SQSL_HTTP_WORKERS");
 if length(workerstr) == 0
-then
+then;
     let workers = 4;
-else
+else;
     let workers = workerstr::int;
 end if;
 if workers < 1
-then
+then;
     let workers = 1;
+end if;
+
+let logfile = getenv("SQSL_HTTP_LOG");
+if length(logfile) == 0
+then;
+    let logfile = "/tmp/sqsl-httpd.log";
 end if;
 
 let cr = ascii(13);
 let lf = ascii(10);
 let delim = ascii(1);
 
+whenever error continue;
 let lfd = net:listen_sock(host, port);
+if dbinfo("sqlca.sqlcode") != 0
+then;
+    display "listening failed on " || host || ":" || port ||
+	", aborting (sqlcode=" || dbinfo("sqlca.sqlcode") || ")" format full "%s";
+    exit;
+end if;
+whenever error stop;
 let bound = net:port(lfd);
-display "listening on http://" || host || ":" || bound ||
-    " (root=" || root || ", workers=" || workers || ")" format full "%s";
 
-clone workers into wid, wp(wid);
+clone 1 into d, dp(d);
+    let dpid = getpid;
+    output to logfile;
+    display (current year to second) || " [" || dpid ||
+	"] listening on http://" || host || ":" || bound ||
+	" (root=" || docroot || ", workers=" || workers || ")" format full "%s";
+    append to default;
+
     whenever error continue;
+    clone workers into wid, wp(wid);
     while (1)
-    do
+    do;
 	let cfd = net:accept_sock(lfd);
 	if dbinfo("sqlca.sqlcode") != 0
-	then
+	then;
 	    continue;
 	end if;
 
@@ -65,22 +86,22 @@ clone workers into wid, wp(wid);
 	let reqheaders = "";
 	let linenum = 0;
 	foreach read from cfd pattern delimited by delim into line
-	do
+	do;
 	    if line is null or length(line) == 0
-	    then
+	    then;
 		break;
 	    end if;
 	    if linenum == 0
-	    then
+	    then;
 		let req = line;
-	    else
+	    else;
 		let reqheaders = reqheaders || line || lf;
 	    end if;
 	    let linenum += 1;
 	end foreach;
 
 	if length(req) == 0
-	then
+	then;
 	    let rc = sclose(cfd);
 	    continue;
 	end if;
@@ -90,14 +111,14 @@ clone workers into wid, wp(wid);
 	let path = "";
 	let sp1 = index(req, " ");
 	if sp1 > 1 and sp1 < length(req)
-	then
+	then;
 	    let method = upper(substr(req, 1, sp1 - 1));
 	    let rest = substr(req, sp1 + 1, length(req) - sp1);
 	    let sp2 = index(rest, " ");
 	    if sp2 > 1
-	    then
+	    then;
 		let path = substr(rest, 1, sp2 - 1);
-	    else
+	    else;
 		let path = rest;
 	    end if;
 	end if;
@@ -105,7 +126,7 @@ clone workers into wid, wp(wid);
 	{ strip query string }
 	let qpos = index(path, "?");
 	if qpos > 1
-	then
+	then;
 	    let path = substr(path, 1, qpos - 1);
 	end if;
 
@@ -116,63 +137,63 @@ clone workers into wid, wp(wid);
 	let mode = "body";
 
 	if length(method) == 0 or length(path) == 0 or substr(path, 1, 1) != "/"
-	then
+	then;
 	    let code = 400;
 	    let reason = "Bad Request";
 	    let body = "400 Bad Request";
 	elif method != "GET" and method != "HEAD"
-	then
+	then;
 	    let code = 405;
 	    let reason = "Method Not Allowed";
 	    let body = "405 Method Not Allowed";
 	elif path == "/"
-	then
+	then;
 	    let ctype = "text/html; charset=utf-8";
 	    let mode = "index";
 	elif path == "/time"
-	then
+	then;
 	    let body = (current year to second) || "";
 	elif path == "/status"
-	then
+	then;
 	    let ctype = "application/json";
 	    let body = '{"status":"ok","pid":' || getpid ||
 		',"time":"' || (current year to second) || '"}';
 	elif path == "/headers"
-	then
+	then;
 	    let ctype = "text/html; charset=utf-8";
 	    let mode = "headers";
 	elif index(path, "..") > 0
-	then
+	then;
 	    let code = 404;
 	    let reason = "Not Found";
 	    let body = "404 Not Found";
-	else
-	    let fname = root || path;
+	else;
+	    let fname = docroot || path;
 	    let content = filetotext(fname);
 	    if dbinfo("errno") != 0 or content is null
-	    then
+	    then;
 		let code = 404;
 		let reason = "Not Found";
 		let body = "404 Not Found";
-	    else
+	    else;
 		let body = content;
 		let lpath = lower(path);
 		let plen = length(lpath);
 		if (plen >= 5 and substr(lpath, -5, 5) == ".html") or
 		   (plen >= 4 and substr(lpath, -4, 4) == ".htm")
-		then
+		then;
 		    let ctype = "text/html; charset=utf-8";
 		elif plen >= 4 and substr(lpath, -4, 4) == ".css"
-		then
+		then;
 		    let ctype = "text/css; charset=utf-8";
 		elif plen >= 3 and substr(lpath, -3, 3) == ".js"
-		then
+		then;
 		    let ctype = "application/javascript; charset=utf-8";
 		elif plen >= 5 and substr(lpath, -5, 5) == ".json"
-		then
+		then;
 		    let ctype = "application/json";
 		elif plen >= 4 and substr(lpath, -4, 4) == ".xml"
-		then
+		then;
 		    let ctype = "application/xml";
 		end if;
 	    end if;
@@ -184,15 +205,15 @@ clone workers into wid, wp(wid);
 	display "Connection: close" || cr format full "%s";
 	display cr format full "%s";
 	if method != "HEAD"
-	then
+	then;
 	    if mode == "index"
-	    then
+	    then;
 		display "<!DOCTYPE html>" format full "%s";
 		display "<html><head><title>SQSL HTTP</title></head><body>" format full "%s";
 		display "<h1>SQSL HTTP server</h1>" format full "%s";
 		output format html;
 		output width null;
-		display wid, getpid, current year to second, root
+		display wid, getpid, current year to second, docroot
 		    format full headers "Worker", "PID", "Time", "Root";
 		output format plain;
 		output width 0;
@@ -201,7 +222,7 @@ clone workers into wid, wp(wid);
 		display '<li><a href="/headers">/headers</a></li></ul>' format full "%s";
 		display "</body></html>" format full "%s";
 	    elif mode == "headers"
-	    then
+	    then;
 		let escaped = replace(replace(replace(req || lf || reqheaders,
 		    "&", "&amp;"), "<", "&lt;"), ">", "&gt;");
 		display "<!DOCTYPE html>" format full "%s";
@@ -213,15 +234,17 @@ clone workers into wid, wp(wid);
 		output format plain;
 		output width 0;
 		display '<p><a href="/">Back</a></p></body></html>' format full "%s";
-	    else
+	    else;
 		display body format full "%s";
 	    end if;
 	end if;
 	append to default;
 
 	let rc = sclose(cfd);
+	append to logfile;
 	display (current year to second) || " [" || getpid || "] " ||
 	    method || " " || path || " -> " || code format full "%s";
+	append to default;
     end while;
     let rc = sclose(lfd);
     exit 0;
@@ -230,3 +253,10 @@ end clone;
 let rc = sclose(lfd);
 wait for wp.* into pid, r;
 end wait;
+parent
+    let rc = sclose(lfd);
+    display "listening on http://" || host || ":" || bound ||
+	" (pid=" || dp(1) || ", root=" || docroot ||
+	", workers=" || workers || ", log=" || logfile || ")" format full "%s";
+    exit;
+end clone;

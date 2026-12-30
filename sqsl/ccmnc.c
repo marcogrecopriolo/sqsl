@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2011 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Oct 92
-	Current release: Aug 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -400,13 +400,14 @@ void fgw_dropentry(fgw_listentry *entry, fgw_listtype *list)
 */
     if (list->head==entry)
     {
-	list->head=entry->next;
+	list->head=entry->prev;
 	if (list->head)
 	   list->head->next=NULL;
     }
     else
     {
-	entry->next->prev=entry->prev;
+	if (entry->next)
+	    entry->next->prev=entry->prev;
 	if (entry->prev)
 	    entry->prev->next=entry->next;
     }

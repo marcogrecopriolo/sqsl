@@ -186,6 +186,9 @@ int rsx_foreach(pcode_t *fmt)
                     pstate->curr_fd!=FD_IGNORE)
                     pstate->curr_fd->fd_refcount++;
             }
+            rxx_latchpcode(&pstate->ssp->stmt->usingvars, 1);
+            rxx_latchpcode(&pstate->ssp->stmt->intovars, 1);
+            rxx_latchpcode(&pstate->ssp->stmt->aggregates, 1);
             rqf_dorows(pstate->ssp->stmt, pstate->txtvar, 0, 1);
 	    if (pstate->ssp->stmt->options & SO_ROWOPEN)
 		pstate->style=F_CELL;
@@ -561,6 +564,7 @@ void rsx_endforeach(controlstack_t *c)
 	    else
 	    {
 		rqf_closetable(c->stmt, pstate->txtvar);
+		pstate->ssp->stmt=NULL;
 		return;
 	    }
 	}
@@ -1221,6 +1225,9 @@ int rsx_prepare(pcode_t *fmt)
 	{
 	    pstate->ssp->stmt->st_entry.signature=
 		pstate->signature | SS_INTERNAL;
+	    rxx_latchpcode(&pstate->ssp->stmt->usingvars, 1);
+	    rxx_latchpcode(&pstate->ssp->stmt->intovars, 1);
+	    rxx_latchpcode(&pstate->ssp->stmt->aggregates, 1);
 	    fgw_hstidxadd(pstate->vars,
 		v->val.identifier, CINTTYPE, 0,
 		(char *) &pstate->ssp->stmt->st_entry.int_id);
@@ -1287,11 +1294,20 @@ int rsx_executeout(fgw_stacktype *s)
 	/* move code from placeholder statement to prepared
 	   swappcode is necessary so that freestatement doesn't actually zap the pcode */
 	if (dummyst->usingvars.pcodehead)
+	{
 	    rxx_swappcode(&dummyst->usingvars, &st->usingvars);
+	    rxx_latchpcode(&st->usingvars, 1);
+	}
 	if (dummyst->intovars.pcodehead)
+	{
 	    rxx_swappcode(&dummyst->intovars, &st->intovars);
+	    rxx_latchpcode(&st->intovars, 1);
+	}
 	if (dummyst->aggregates.pcodehead)
+	{
 	    rxx_swappcode(&dummyst->aggregates, &st->aggregates);
+	    rxx_latchpcode(&st->aggregates, 1);
+	}
 	st->options|=SO_NOTEXT;
     }
 
@@ -1342,7 +1358,10 @@ int rsx_executein(fgw_stacktype *s)
 	/* move code from placeholder statement to prepared
 	   swappcode is necessary so that freestatement doesn't actually zap the pcode */
 	if (dummyst->usingvars.pcodehead)
+	{
 	    rxx_swappcode(&dummyst->usingvars, &st->usingvars);
+	    rxx_latchpcode(&st->usingvars, 1);
+	}
 	st->options|=SO_NOTEXT;
     }
 

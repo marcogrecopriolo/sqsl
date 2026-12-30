@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2020 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Oct 92
-	Current release: Jun 20
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -218,7 +218,7 @@ fgw_fdesc *fgw_pipeopen(char *c, char *m)
 */
 void fgw_childzap()
 {
-    fgw_zapfd(0);
+    fgw_zapfd(SS_ALL);
     rqx_zapstmt(0);
 }
 
@@ -238,7 +238,8 @@ void fgw_zapfd(int s)
 	fd_f=fd_p;
 	fd_p=(fgw_fdesc *) fgw_listnext((fgw_listtype *) &fd_list,
 					(fgw_listentry *) fd_p);
-	if (s==fd_f->fd_entry.signature || !s)
+	if (s==fd_f->fd_entry.signature || s==SS_ALL ||
+	    (s==SS_ALLCON && !(fd_f->fd_entry.signature & SS_INTERNAL)))
 	{
 /*
 ** avoid closing standard input, output, error and incomplete fd's
@@ -304,6 +305,11 @@ int fgw_fdread(fgw_fdesc *fd_p)
 /*
 ** read how much we can
 */
+    if (int_flag)
+    {
+	errno=EINTR;
+	return -1;
+    }
     if ((r=(*fd_p->fd_read) (fd_p->fd, fd_p->fd_buf+fd_p->fd_buflen,
 			    fd_p->fd_bufsize-fd_p->fd_buflen))>0)
     {

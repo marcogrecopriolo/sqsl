@@ -25,3 +25,7 @@ demodir = $(exec_prefix)/demo
 dist_demo_DATA = database.sqsl columns.sqsl indexes.sqsl users.sqsl \
 		 tables.sqsl migrate.sqsl workload1.sqsl workload2.sqsl \
 		 httpd.sqsl
+
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
+	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) \
+	     fgwcb$(DLLEXT) fgwnet$(DLLEXT) fgwjson$(DLLEXT)

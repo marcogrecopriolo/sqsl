@@ -94,6 +94,11 @@ DLLDECL int sqd_init(XSL_PARMS)
 */
 static ssize_t sokread(int s, void *b, int l)
 {
+    if (XSL_CALL(rxu_interrupted)())
+    {
+	errno=EINTR;
+	return -1;
+    }
     return recv(s, b, l, 0);
 }
 
@@ -422,11 +427,23 @@ DLLDECL int accept_sock(fgw_stacktype *stk)
 	XSL_CALL(rxu_pushresult)(stk, &o);
 	return RC_BADFD;
     }
+    if (XSL_CALL(rxu_interrupted)())
+    {
+	XSL_CALL(rxu_setnull)(&o, CINTTYPE);
+	XSL_CALL(rxu_pushresult)(stk, &o);
+	return RC_UINTR;
+    }
     if ((csock=accept(lst->sock, NULL, NULL))==-1)
     {
 #ifdef NT
 	sprintf(errorinfo, "(%i)", WSAGetLastError());
 #else
+	if (errno==EINTR && XSL_CALL(rxu_interrupted)())
+	{
+	    XSL_CALL(rxu_setnull)(&o, CINTTYPE);
+	    XSL_CALL(rxu_pushresult)(stk, &o);
+	    return RC_UINTR;
+	}
 	sprintf(errorinfo, "(%i)", errno);
 #endif
 	XSL_CALL(rxu_setnull)(&o, CINTTYPE);

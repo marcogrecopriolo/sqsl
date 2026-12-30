@@ -1052,6 +1052,14 @@ char *rxu_errorinfo()
 }
 
 /*
+** true if script interrupted by user
+*/
+int rxu_interrupted()
+{
+    return (int_flag!=0);
+}
+
+/*
 ** API generated errors
 */
 void rxu_getmessage(int e, char *b, int l)

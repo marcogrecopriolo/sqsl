@@ -137,6 +137,38 @@ DLLDECL int fgw_spawn(char *cmd, void (*init)())
 }
 
 /*
+** install SIGINT handler without SA_RESTART so blocking syscalls return EINTR
+*/
+DLLDECL void (*fgw_sigint(void (*s)(int)))(int)
+{
+    struct sigaction sa, old;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler=s;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags=0;
+    if (sigaction(SIGINT, &sa, &old)==-1)
+	return SIG_ERR;
+    return old.sa_handler;
+}
+
+/*
+** install SIGTERM handler without SA_RESTART so blocking syscalls return EINTR
+*/
+DLLDECL void (*fgw_sigterm(void (*s)(int)))(int)
+{
+    struct sigaction sa, old;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler=s;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags=0;
+    if (sigaction(SIGTERM, &sa, &old)==-1)
+	return SIG_ERR;
+    return old.sa_handler;
+}
+
+/*
 ** wait for child process to complete
 */
 DLLDECL int fgw_waitpid(int pid, int *rc)
@@ -148,6 +180,22 @@ DLLDECL int fgw_waitpid(int pid, int *rc)
 	r=waitpid(pid, rc, WUNTRACED);
     } while (r==-1 && errno==EINTR);
     return r;
+}
+
+/*
+** wait for child process without retrying on EINTR
+*/
+DLLDECL int fgw_waitpid_intr(int pid, int *rc)
+{
+    return waitpid(pid, rc, WUNTRACED);
+}
+
+/*
+** forward SIGINT to a child process
+*/
+DLLDECL int fgw_kill(int pid)
+{
+    return kill(pid, SIGINT);
 }
 
 /*
@@ -348,6 +396,23 @@ DLLDECL int fgw_waitpid(int pid, int *rc)
 	    return pid;
 	}
     errno=ECHILD;
+    return -1;
+}
+
+/*
+** wait for child process without retrying on EINTR (not supported on NT)
+*/
+DLLDECL int fgw_waitpid_intr(int pid, int *rc)
+{
+    return fgw_waitpid(pid, rc);
+}
+
+/*
+** forward SIGINT to a child process (not supported on NT)
+*/
+DLLDECL int fgw_kill(int pid)
+{
+    errno=ENOSYS;
     return -1;
 }
 

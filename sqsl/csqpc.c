@@ -40,6 +40,7 @@
 #include "csqrc.h"
 #include "crqfc.h"
 #include "crxuc.h"
+#include "crxcc.h"
 #include "crqxp.h"
 #include "crxxp.h"
 
@@ -417,6 +418,10 @@ bad_exit:
     }
     if (pstate->curr_fd!=FD_TOBLOB && pstate->curr_fd!=FD_IGNORE)
 	rqf_flush(pstate->txtvar, 1);
+    if (int_flag && !lastcode)
+	lastcode=RC_UINTR;
+    if (lastcode==RC_UINTR)
+	rxc_killchildren();
     if (lastcode && lastcode!=RC_QUIT && strlen(pstate->errorlog))
     {
 	fgw_fdesc *fd;
@@ -449,6 +454,7 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
     execinfo->context=context;
     state.width=WIDTH_UNSET;
     state.sighlr=fgw_sigint((void(*)(int)) rqx_sendbreak);
+    state.termhlr=fgw_sigterm((void(*)(int)) rqx_sendbreak);
     state.execinfo=execinfo;
     state.errorinfo=&execinfo->errorinfo;
     state.i_query=i_query;
@@ -630,6 +636,7 @@ int fgw_sqlexec(char *i_query, int i_size, int def_fd, int flags, int width,
     if (state.states & PS_ISCHILD)
 	exit(state.returncode & 0x7f);
     state.sighlr=fgw_sigint(state.sighlr);
+    state.termhlr=fgw_sigterm(state.termhlr);
 
     return lastcode;
 }

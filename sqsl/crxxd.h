@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
-	Current release: Sep 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -57,6 +57,12 @@ typedef struct instruction
 #define RT_CANSYSTEM    0x0400
 
 #define RT_CONSTOPT     0x0800
+#define RT_LATCHED      0x1000
+
+/*
+** pcode flags
+*/
+#define PC_LATCHED      0x0001
 
 typedef struct pcode
 {
@@ -65,6 +71,7 @@ typedef struct pcode
     instruction_t *entry;	/* initial instruction */
     instruction_t *curbuf;	/* current pcode block */
     int parsecnt;		/* available parse entries */
+    int flags;			/* pcode flags */
 } pcode_t;
 
 #define CRXXD_H

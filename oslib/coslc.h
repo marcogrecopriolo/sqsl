@@ -29,18 +29,22 @@ extern void fgw_username(char *s, int l);
 extern int fgw_popen(char *cmd, int pin, int pout, void (*init)(), int *pid);
 extern int fgw_spawn(char *cmd, void (*init)());
 extern int fgw_waitpid(int pid, int *rc);
+extern int fgw_waitpid_intr(int pid, int *rc);
+extern int fgw_kill(int pid);
 extern int fgw_flock(int fd, int m);
 extern int fgw_funlock(int fd);
 extern char *fgw_dlerror();
 
 #include <signal.h>
-#define fgw_sigint(s) signal(SIGINT, s)
 
 #if !defined(NT) || defined(CYGSTATIC)
 #include <unistd.h>
 #include <dlfcn.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+
+extern void (*fgw_sigint(void (*s)(int)))(int);
+extern void (*fgw_sigterm(void (*s)(int)))(int);
 
 #define TGLOB
 
@@ -58,6 +62,9 @@ extern char *fgw_dlerror();
 #define fgw_vendorfree(m, p) free(p)
 
 #else
+
+#define fgw_sigint(s) signal(SIGINT, s)
+#define fgw_sigterm(s) signal(SIGTERM, s)
 
 /* SEEK_... stuff */
 #ifdef MVS

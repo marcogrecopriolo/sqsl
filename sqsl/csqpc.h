@@ -211,6 +211,7 @@ typedef struct parserstate
     fgw_fdesc *curr_fd;		/* same meaning as def_fd */
     fgw_loc_t *txtvar;
     void *sighlr;
+    void *termhlr;
 
     execinfo_t *execinfo;	/* carries back information to the caller */
 } parserstate_t;

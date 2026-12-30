@@ -382,6 +382,10 @@ dist_demo_DATA = database.sqsl columns.sqsl indexes.sqsl users.sqsl \
 		 tables.sqsl migrate.sqsl workload1.sqsl workload2.sqsl \
 		 httpd.sqsl
 
+CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
+	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) \
+	     fgwcb$(DLLEXT) fgwnet$(DLLEXT) fgwjson$(DLLEXT)
+
 all: all-am
 
 .SUFFIXES:
@@ -501,6 +505,7 @@ install-strip:
 mostlyclean-generic:
 
 clean-generic:
+	-test -z "$(CLEANFILES)" || rm -f $(CLEANFILES)
 
 distclean-generic:
 	-test -z "$(CONFIG_CLEAN_FILES)" || rm -f $(CONFIG_CLEAN_FILES)

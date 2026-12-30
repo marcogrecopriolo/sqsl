@@ -17,7 +17,7 @@ expansion facility.
 [migrate.sqsl](#migrate) demontrates parallel data transfer across two engines using
 output redirection.
 
-[httpd.sqsl](#httpd) demonstrates a pre-forking HTTP/1.1 server built on the `net`
+[httpd.sqsl](#httpd) demonstrates a daemonising pre-forking HTTP/1.1 server built on the `net`
 stream library.
 
 All scripts are fully functional, with the exception of migrate.sqsl which requires
@@ -376,8 +376,11 @@ done
 
 ## httpd.sqsl
 
-A small pre-forking HTTP/1.1 server using `net:listen_sock`, `net:port`, and
-`net:accept_sock`.
+A small daemonising pre-forking HTTP/1.1 server using `net:listen_sock`,
+`net:port`, and `net:accept_sock`. On startup it prints the listening URL, its
+daemon PID, and the log file path, writes the PID to the log, and logs each
+handled request. Stop it with `kill -INT <pid>` or `kill -TERM <pid>`
+(which stops and reaps all workers).
 
 Environment variables (all optional):
 
@@ -385,6 +388,7 @@ Environment variables (all optional):
 - `SQSL_HTTP_PORT`: listen port (default `8080`, `0` chooses an ephemeral port)
 - `SQSL_HTTP_ROOT`: directory for static files (default `.`)
 - `SQSL_HTTP_WORKERS`: number of worker processes (default `4`)
+- `SQSL_HTTP_LOG`: log file path (default `/tmp/sqsl-httpd.log`)
 
 Built-in routes:
 
