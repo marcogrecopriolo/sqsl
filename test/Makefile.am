@@ -21,7 +21,7 @@
 #       Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 #
 dist_noinst_DATA = test_runner.sh testext.c injection.c \
-		   delimident.sh delimident.sqsl delimident.out \
+		   delimident.sqsl delimident.out \
 		   net.sqsl net.out \
 		   arith.out arith.sqsl expr.out expr.sqsl \
 		   expand.out expand.sqsl funcs.out funcs.sqsl \
@@ -38,11 +38,14 @@ dist_noinst_DATA = test_runner.sh testext.c injection.c \
 				
 TESTS = arith.sqsl expr.sqsl expand.sqsl funcs.sqsl hash.sqsl format.sqsl \
         control.sqsl simple.sqsl aggregate.sqsl pattern.sqsl clone.sqsl \
-        scanner.sqsl delimident.sh injection$(EXEEXT) net.sqsl \
+        scanner.sqsl delimident.sqsl injection$(EXEEXT) net.sqsl \
         $(REGEXTEST) $(IFMXTEST) $(POSTGRESTEST)
 TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
 AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)
+
+# GNU make target-specific export so delimident.sqsl runs without a wrapper shell
+delimident.log: export DELIMIDENT=1
 
 test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT) fgwnet$(DLLEXT) fgwtestext$(DLLEXT) injection$(EXEEXT)
 

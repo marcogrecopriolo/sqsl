@@ -9,7 +9,7 @@ A bit of history
 ----------------
 
 Back in the day, when in charge of designing and developing the ERP system at my first employer, people would often come to me and ask to implement a simple report which would consist at most of a couple of SELECT statements, minimal glue code and some formatting.
-Simple task you would think, except that the publishing cycle for the application, considering the powerful technological means at our disposal,would be at the very least 24 hours, if not 48.
+Simple task you would think, except that the publishing cycle for the application, considering the powerful technological means at our disposal (this was the early nineties, and I had an NCR Tower 200, with a Motorola 68020 running at 16Mhz, 5MB of RAM, and 100MB of storage, if you must ask), would be at the very least 24 hours, if not 48.
 Wouldn't it be nice, I said to myself (yes, being a geek can be a very lonely affair), if I could just store the sql and formatting somewhere in the database, and have a scripting language runner do the rest of the work for me, or rather, my users?
 A few late nights later a prototype implementation had been deployed, with minimal control syntax, an expansion facility and formatting capabilities. SQSL was born.
 
