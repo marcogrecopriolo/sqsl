@@ -737,6 +737,7 @@ REXEC_LIBRARY
 TERMIO_DEFINE
 READLINE_LIBRARY
 READLINE_DEFINE
+IPCSO
 NETSO
 SOCKETLIBS
 ESQL_STATIC
@@ -3177,7 +3178,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-30 11:33:30 +0000"
+PACKAGE_DATE="2026-12-30 15:03:38 +0000"
 
 
 
@@ -5160,6 +5161,8 @@ fi
 
     NETSO=net
 
+    IPCSO=ipc
+
 else
     if test "$msvc" = yes; then :
   SOCKETLIBS='ws2_32.lib'
@@ -5169,6 +5172,8 @@ else
 
 fi
     NETSO=net
+
+    IPCSO=ipc
 
 fi
 
@@ -8769,7 +8774,7 @@ if test -n "$POSTGRESSO" && test -n "$DNT" && test "$msvc" = no; then :
   LDFLAGS="-L$postgres_bindir $LDFLAGS"
 fi
 
-ac_config_files="$ac_config_files Makefile cli/Makefile sqsl/Makefile i4gldemo/Makefile i4gl/Makefile aubitdemo/Makefile aubit4gl/Makefile qtdemo/Makefile ifmx/Makefile ifmx4/Makefile postgres/Makefile db2sqc/Makefile db2cli/Makefile db2esql/Makefile solid/Makefile net/Makefile cb/Makefile mysql/Makefile json/Makefile oslib/Makefile doc/Makefile demo/Makefile test/Makefile tools/Makefile tools/mvs/Makefile"
+ac_config_files="$ac_config_files Makefile cli/Makefile sqsl/Makefile i4gldemo/Makefile i4gl/Makefile aubitdemo/Makefile aubit4gl/Makefile qtdemo/Makefile ifmx/Makefile ifmx4/Makefile postgres/Makefile db2sqc/Makefile db2cli/Makefile db2esql/Makefile solid/Makefile net/Makefile ipc/Makefile cb/Makefile mysql/Makefile json/Makefile oslib/Makefile doc/Makefile demo/Makefile test/Makefile tools/Makefile tools/mvs/Makefile"
 
 cat >confcache <<\_ACEOF
 # This file is a shell script that caches the results of configure
@@ -9545,6 +9550,7 @@ do
     "db2esql/Makefile") CONFIG_FILES="$CONFIG_FILES db2esql/Makefile" ;;
     "solid/Makefile") CONFIG_FILES="$CONFIG_FILES solid/Makefile" ;;
     "net/Makefile") CONFIG_FILES="$CONFIG_FILES net/Makefile" ;;
+    "ipc/Makefile") CONFIG_FILES="$CONFIG_FILES ipc/Makefile" ;;
     "cb/Makefile") CONFIG_FILES="$CONFIG_FILES cb/Makefile" ;;
     "mysql/Makefile") CONFIG_FILES="$CONFIG_FILES mysql/Makefile" ;;
     "json/Makefile") CONFIG_FILES="$CONFIG_FILES json/Makefile" ;;

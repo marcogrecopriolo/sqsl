@@ -247,6 +247,7 @@ INSTALL_DATA = @INSTALL_DATA@
 INSTALL_PROGRAM = @INSTALL_PROGRAM@
 INSTALL_SCRIPT = @INSTALL_SCRIPT@
 INSTALL_STRIP_PROGRAM = @INSTALL_STRIP_PROGRAM@
+IPCSO = @IPCSO@
 LDFLAGS = @LDFLAGS@
 LD_EXTRA = @LD_EXTRA@
 LD_SRC_EXTRA = @LD_SRC_EXTRA@
@@ -383,11 +384,12 @@ top_srcdir = @top_srcdir@
 demodir = $(exec_prefix)/demo
 dist_demo_DATA = database.sqsl columns.sqsl indexes.sqsl users.sqsl \
 		 tables.sqsl migrate.sqsl workload1.sqsl workload2.sqsl \
-		 httpd.sqsl
+		 httpd.sqsl ipcagg.sqsl
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
 	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) \
-	     fgwcb$(DLLEXT) fgwmysql$(DLLEXT) fgwnet$(DLLEXT) fgwjson$(DLLEXT)
+	     fgwcb$(DLLEXT) fgwmysql$(DLLEXT) fgwnet$(DLLEXT) \
+	     fgwipc$(DLLEXT) fgwjson$(DLLEXT)
 
 all: all-am
 

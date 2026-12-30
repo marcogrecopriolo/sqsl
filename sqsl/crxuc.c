@@ -1093,6 +1093,22 @@ int rxu_addfd(int fd, ssize_t (*r)(), ssize_t (*w)(), int (*c)())
     }
     return fd_id;
 }
+
+/*
+** true if stream fd has unread bytes buffered inside fgw_fdread
+*/
+int rxu_fdready(int fd_id)
+{
+    int save_errno=errno;
+    fgw_fdesc *fd_p;
+    int ready=0;
+
+    if ((fd_p=fgw_findfd(fd_id, pstate->signature|SS_INTERNAL)) &&
+	fd_p->fd_buflen>0)
+	ready=1;
+    errno=save_errno;
+    return ready;
+}
 /*
 ** Nulls 
 **

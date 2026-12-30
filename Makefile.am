@@ -21,10 +21,10 @@
 #	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
 SUBDIRS = oslib sqsl $(IFMXSO) $(POSTGRESSO) cli $(QTDEMO) $(I4GLUI) $(A4GLUI) \
-	  $(DB2SO) $(SOLIDSO) $(NETSO) $(CBSO) $(MYSQLSO) json \
+	  $(DB2SO) $(SOLIDSO) $(NETSO) $(IPCSO) $(CBSO) $(MYSQLSO) json \
 	  doc demo test tools tools/mvs
 DIST_SUBDIRS = sqsl oslib cli qtdemo i4gl i4gldemo aubit4gl aubitdemo \
-	       ifmx ifmx4 postgres db2sqc db2cli db2esql solid net cb mysql json \
+	       ifmx ifmx4 postgres db2sqc db2cli db2esql solid net ipc cb mysql json \
 	       doc demo test tools tools/mvs
 topdir = $(exec_prefix)
 

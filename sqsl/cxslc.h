@@ -63,6 +63,7 @@ typedef struct {
     char *(*fgw_strcasestr)(char *s1, char *s2);
     void (*fgw_vendorfree)(const char *module, void *ptr);
     int (*rxu_interrupted)();
+    int (*rxu_fdready)(int fd_id);
 
 } xsl_t;
 #define XSL_EXPORTED static xsl_t xsl_exported = { 		\
@@ -98,7 +99,8 @@ typedef struct {
     fgw_strncasecmp,						\
     fgw_strcasestr,						\
     fgw_vendorfree,						\
-    rxu_interrupted						\
+    rxu_interrupted,						\
+    rxu_fdready							\
 };
 #define XSL_PARMS xsl_t *xsl_exported
 #define XSL_ARGS &xsl_exported

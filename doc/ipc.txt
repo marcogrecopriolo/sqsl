@@ -1,0 +1,70 @@
+SQSL IPC data streams V0.1 release notes			Dec 30, 2026
+
+This library provides inter-process communication streams for SQSL scripts,
+supporting one-way fan-in pipes, full-duplex pairs, listener/accept/connect
+endpoints, and non-blocking readiness multiplexing across descriptors.
+
+Descriptors remain open across fork() and CLONE and work directly with
+WRITE TO, READ FROM, FOREACH READ FROM, and sclose().
+
+Functions:
+
+- mkpipe: creates a unidirectional pipe (a loopback TCP pair on Windows) and
+  returns both (rfd, wfd) descriptors via INVOKE ... RETURNING (or into a hash
+  via RETURNING h.*). On POSIX, writes up to 512 bytes (4 KB on Linux) from
+  multiple children into the same write end are atomic, making this ideal for
+  many-children-to-parent fan-in after CLONE.
+- pair: creates a full-duplex local socket pair (a loopback TCP pair on
+  Windows) and returns both endpoint descriptors via INVOKE ... RETURNING (or
+  into a hash via RETURNING h.*).
+- listen_ipc / listen_ipc(addr): creates a listener endpoint and returns its
+  descriptor. On POSIX, addr is a local socket path (auto-generated in /tmp if
+  omitted and removed when the owning process closes it). On Windows, addr is
+  an optional loopback TCP port number (0 picks an ephemeral port).
+- addr(lfd): returns the listener address string (socket path on POSIX,
+  "127.0.0.1:<port>" on Windows) suitable for passing to dial().
+- accept_ipc(lfd): accepts an incoming connection on lfd and returns a stream
+  descriptor.
+- dial(addr): connects to a listener address returned by addr() and returns
+  a stream descriptor.
+- wait_fd(timeout_ms, fd1 [, fd2 ...]): waits up to timeout_ms milliseconds
+  (0 for non-blocking poll, null or negative to block indefinitely) for any
+  listed ipc stream or listener descriptor to become readable. Returns the
+  ready descriptor (> 0) in round-robin order, 0 on timeout, or null on error
+  or interrupt (SIGINT/SIGTERM). Null descriptor arguments are skipped, which
+  works cleanly with hash expansion (e.g. ipc:wait_fd(1000, fds.*)). Already
+  buffered unread bytes are reported immediately without waiting.
+
+Note: in SQSL, 0-argument function calls omit empty parentheses (e.g.
+ipc:mkpipe, ipc:pair, ipc:listen_ipc).
+
+Usage example (many-children-to-parent fan-in)
+
+INVOKE ipc:mkpipe RETURNING rfd, wfd;
+CLONE 4 INTO i, p(i);
+    LET rc = sclose(rfd);
+    WRITE TO wfd;
+    DISPLAY i, getpid, i * 10 FORMAT DELIMITED;
+    APPEND TO DEFAULT;
+    LET rc = sclose(wfd);
+    EXIT 0;
+DONE;
+LET rc = sclose(wfd);
+FOREACH READ FROM rfd PATTERN DELIMITED INTO wid, wpid, val
+DO;
+    DISPLAY wid, wpid, val;
+END FOREACH;
+LET rc = sclose(rfd);
+WAIT FOR p.* INTO r, d;
+DONE;
+
+Building hints
+Uses standard OS pipes and local sockets on Unix/Linux/macOS, and Winsock2
+loopback TCP on Windows. Built automatically alongside the net library.
+
+Limitations
+- On Windows, forked processes do not inherit open stream descriptors; prefer
+  listen_ipc()/addr()/dial() when passing endpoints to forked children on
+  Windows.
+- wait_fd() checks byte readability (including already buffered bytes), not
+  whether a complete newline-delimited record has arrived.

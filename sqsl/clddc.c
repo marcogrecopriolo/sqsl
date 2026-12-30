@@ -167,6 +167,18 @@ static void ldd_freestatement(fgw_stmttype *st, int clean)
     {
 	if (st_p->exprlist)
 	    free(st_p->exprlist);
+	if (st->stream && (st->stream->fd_entry.signature & SS_INTERNAL) &&
+	    st->stream->fd_buf && st_p->scanstart>0)
+	{
+	    int rem=st->stream->fd_buflen-st_p->scanstart;
+
+	    if (rem>0)
+		fgw_move(st->stream->fd_buf,
+			 st->stream->fd_buf+st_p->scanstart, rem);
+	    else
+		rem=0;
+	    st->stream->fd_buflen=rem;
+	}
 	if (st->stream && st->stream->fd_entry.signature>0 &&
 	    !(st->stream->fd_entry.signature & SS_INTERNAL))
 	    fgw_fdclose(st->stream);
@@ -480,6 +492,18 @@ static void ldr_freestatement(fgw_stmttype *st, int clean)
     {
 	if (st_p->exprlist)
 	    free(st_p->exprlist);
+	if (st->stream && (st->stream->fd_entry.signature & SS_INTERNAL) &&
+	    st->stream->fd_buf && st_p->scanstart>0)
+	{
+	    int rem=st->stream->fd_buflen-st_p->scanstart;
+
+	    if (rem>0)
+		fgw_move(st->stream->fd_buf,
+			 st->stream->fd_buf+st_p->scanstart, rem);
+	    else
+		rem=0;
+	    st->stream->fd_buflen=rem;
+	}
 	if (st->stream && st->stream->fd_entry.signature>0 &&
 	    !(st->stream->fd_entry.signature & SS_INTERNAL))
 	    fgw_fdclose(st->stream);

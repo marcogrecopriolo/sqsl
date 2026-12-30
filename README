@@ -177,13 +177,15 @@ User Defined Functions
 ======================
 json
 net
+ipc
 
-This build sports a couple of examples of user defined functions, in two
+This build sports a few examples of user defined functions, in three
 libraries.
 Json offers a few functions to generate document keys and json documents 
-from expression lists, while net demonstrates the use of the stream API
-via a function that opens a socket (for reading and writing), which can
-then be used to against whatever network service takes your fancy.
+from expression lists, net demonstrates the use of the stream API
+via functions that open and accept TCP sockets, and ipc adds pipes,
+full-duplex pairs, local listeners and non-blocking select() for
+parent/child communication across CLONE.
 
 SQSLDIR
 =======

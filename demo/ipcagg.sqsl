@@ -1,0 +1,141 @@
+{ Parallel worker aggregation demo using the ipc stream library.
+
+  Demonstrates:
+    1. One-way fan-in with ipc:mkpipe across CLONE workers
+       (parent collects partial min/max/sum/count as workers finish).
+    2. Non-blocking fan-in with ipc:listen_ipc + ipc:dial() + ipc:wait_fd()
+       (workers report multiple progress lines at different speeds).
+
+  Environment variables (optional):
+    SQSL_IPC_WORKERS  number of workers (default: 4)
+}
+
+let workerstr = getenv("SQSL_IPC_WORKERS");
+if length(workerstr) == 0
+then;
+    let workers = 4;
+else;
+    let workers = workerstr::int;
+end if;
+if workers < 1
+then;
+    let workers = 1;
+end if;
+
+{ --- Part 1: shared pipe fan-in across CLONE --- }
+display "=== pipe fan-in (" || workers || " workers) ===" format full "%s";
+
+invoke ipc:mkpipe returning rfd, wfd;
+
+clone workers into wid, wp(wid);
+    let rc = sclose(rfd);
+    let lo = (wid - 1) * 100 + 1;
+    let hi = wid * 100;
+    let cmin = lo;
+    let cmax = hi;
+    let csum = 0;
+    let crows = 0;
+    let k = lo;
+    while (k <= hi)
+    do;
+	let csum = csum + k;
+	let crows = crows + 1;
+	let k = k + 1;
+    end while;
+    write to wfd;
+    display wid, cmin, cmax, csum, crows format delimited;
+    append to default;
+    let rc = sclose(wfd);
+    exit 0;
+end clone;
+
+let rc = sclose(wfd);
+let gmin = null;
+let gmax = null;
+let gsum = 0;
+let grows = 0;
+
+foreach read from rfd pattern delimited into wid, cmin, cmax, csum, crows
+do;
+    let cmin = cmin::int;
+    let cmax = cmax::int;
+    let csum = csum::int;
+    let crows = crows::int;
+    display "worker", wid, "count=", crows, "sum=", csum format full "%-6s %s %s %4d %s %d";
+    let grows = grows + crows;
+    let gsum = gsum + csum;
+    if gmin is null or cmin < gmin
+    then;
+	let gmin = cmin;
+    end if;
+    if gmax is null or cmax > gmax
+    then;
+	let gmax = cmax;
+    end if;
+end foreach;
+let rc = sclose(rfd);
+
+wait for wp.* into pid, r;
+end wait;
+
+let gavg = gsum::float / grows::float;
+display gmin, gmax, gavg, grows
+    format full "%6d %6d %10.2f %6d"
+    headers "min", "max", "average", "rows";
+
+{ --- Part 2: multiplexed listener fan-in with ipc:wait_fd() --- }
+display "";
+display "=== wait_fd() fan-in (" || workers || " workers) ===" format full "%s";
+
+let lfd = ipc:listen_ipc;
+let addr = ipc:addr(lfd);
+
+clone workers into wid, wp2(wid);
+    let rc = sclose(lfd);
+    let cfd = ipc:dial(addr);
+    write to cfd;
+    display wid, 1, wid * 10 format delimited;
+    display wid, 2, wid * 20 format delimited;
+    append to default;
+    let rc = sclose(cfd);
+    exit 0;
+end clone;
+
+let finished = 0;
+let total = 0;
+let msgs = 0;
+let fds(0) = null;
+
+while (finished < workers)
+do;
+    let fd = ipc:wait_fd(2000, lfd, fds.*);
+    if fd == lfd
+    then;
+	let cfd = ipc:accept_ipc(lfd);
+	let fds(cfd) = cfd;
+    elif fd > 0
+    then;
+	let got = 0;
+	foreach read from fd pattern delimited into wid, seq, val
+	do;
+	    let got = 1;
+	    let msgs = msgs + 1;
+	    let total = total + val::int;
+	    display "worker", wid, "msg", seq, "val=", val
+		format full "%-6s %s %-3s %s %-4s %s";
+	    break;
+	end foreach;
+	if got == 0
+	then;
+	    let rc = sclose(fd);
+	    dispose fds(fd);
+	    let finished = finished + 1;
+	end if;
+    end if;
+end while;
+
+let rc = sclose(lfd);
+wait for wp2.* into pid, r;
+end wait;
+
+display "messages:", msgs, "total:", total format full "%s %d %s %d";

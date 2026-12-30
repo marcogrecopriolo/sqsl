@@ -20,6 +20,9 @@ output redirection.
 [httpd.sqsl](#httpd) demonstrates a daemonising pre-forking HTTP/1.1 server built on the `net`
 stream library.
 
+[ipcagg.sqsl](#ipcagg) demonstrates parallel worker aggregation using the `ipc`
+stream library (`ipc:mkpipe`, `ipc:listen_ipc`, `ipc:wait_fd`).
+
 All scripts are fully functional, with the exception of migrate.sqsl which requires
 specifying a few items like source and target instance, database and tables before it
 can be used.
@@ -402,3 +405,19 @@ Built-in routes:
 - `/status`: JSON status object
 - `/headers`: HTML page echoing the request line and headers via `output format html` / `output width 0`
 - other `GET`/`HEAD` paths: serves files under `SQSL_HTTP_ROOT` (rejecting `..`)
+
+<a name="ipcagg"></a>
+
+## ipcagg.sqsl
+
+Demonstrates two parallel fan-in patterns using the `ipc` stream library:
+
+1. A shared `invoke ipc:mkpipe returning rfd, wfd;` across `CLONE` workers, where the
+   parent collects partial min/max/sum/count aggregates as each worker finishes.
+2. A local `ipc:listen_ipc` / `ipc:addr()` / `ipc:dial()` / `ipc:accept_ipc()`
+   listener multiplexed with `ipc:wait_fd()`, reading multiple messages per
+   worker without blocking on any single child.
+
+Environment variables (optional):
+
+- `SQSL_IPC_WORKERS`: number of worker processes (default `4`)

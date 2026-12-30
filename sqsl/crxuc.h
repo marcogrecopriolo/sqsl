@@ -83,6 +83,7 @@ extern int rxu_interrupted();
 ** stream API
 */
 extern int rxu_addfd(int fd, ssize_t (*r)(int, void *, int), ssize_t (*w)(int, void *, int), int (*c)(int));
+extern int rxu_fdready(int fd_id);
 
 /*
 ** nulls and stuff

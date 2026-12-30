@@ -1,0 +1,12 @@
+bad accept
+error
+bad connect
+error
+bad select
+error
+pipe fan-in
+3 60 600
+pair ping-pong
+pong 42
+select fan-in
+6 180

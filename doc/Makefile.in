@@ -247,6 +247,7 @@ INSTALL_DATA = @INSTALL_DATA@
 INSTALL_PROGRAM = @INSTALL_PROGRAM@
 INSTALL_SCRIPT = @INSTALL_SCRIPT@
 INSTALL_STRIP_PROGRAM = @INSTALL_STRIP_PROGRAM@
+IPCSO = @IPCSO@
 LDFLAGS = @LDFLAGS@
 LD_EXTRA = @LD_EXTRA@
 LD_SRC_EXTRA = @LD_SRC_EXTRA@
@@ -383,7 +384,7 @@ top_srcdir = @top_srcdir@
 dist_doc_DATA = sqslref.md \
 		db2sqc.txt db2cli.txt solid.txt \
 		clients.md demo.md postgres.txt ifmx.txt \
-		cb.txt mysql.txt json.txt net.txt
+		cb.txt mysql.txt json.txt net.txt ipc.txt
 
 dist_noinst_DATA = fglpp.txt
 all: all-am

@@ -39,19 +39,55 @@ Or you could do it the SQSL way:
 	  FORMAT FULL "%08d %08d %10f %08d"
 	    HEADERS "min", "max", "average", "nrows";
     
-and if you wanted to speed up things, you maybe could
+and if you wanted to speed up things, and still collect the aggregates using the [ipc](doc/ipc.txt) stream library, you maybe could
 
+	INVOKE ipc:mkpipe RETURNING rfd, wfd;
 	CLONE 10 INTO child, pid(child);
+	  LET rc=sclose(rfd);
 	  CONNECT TO "db1" SOURCE db2;
 	  CONNECT TO "db2" SOURCE ifmx;
+	  LET cmin=1000000;
+	  LET cmax=0;
+	  LET csum=0::float;
+	  LET crows=0;
 	  SELECT * FROM tab1
- 	    WHERE col1>? AND col1<? USING (child-1)*100000, child*100000
- 	    CONNECTION "db1"
+	    WHERE col1>? AND col1<? USING (child-1)*100000, child*100000
+	    CONNECTION "db1"
+	    AGGREGATE crows=crows+1, csum=csum+$1::float, ($1>cmax) cmax=$1, ($1<cmin) cmin=$1
 	    INSERT INTO tab1 VALUES (?, ?, ?, ?)
 	      CONNECTION "db2";
+	  WRITE TO wfd;
+	  DISPLAY cmin, cmax, csum, crows FORMAT DELIMITED;
+	  APPEND TO DEFAULT;
+	  LET rc=sclose(wfd);
+	  EXIT 0;
 	DONE;
+	LET rc=sclose(wfd);
+	LET min=1000000;
+	LET max=0;
+	LET sum=0::float;
+	LET rows=0;
+	FOREACH READ FROM rfd PATTERN DELIMITED INTO cmin, cmax, csum, crows
+	DO;
+	  LET cmin=cmin::int;
+	  LET cmax=cmax::int;
+	  LET crows=crows::int;
+	  IF crows>0
+	  THEN;
+	    LET rows=rows+crows;
+	    LET sum=sum+csum::float;
+	    IF cmax>max THEN; LET max=cmax; END IF;
+	    IF cmin<min THEN; LET min=cmin; END IF;
+	  END IF;
+	END FOREACH;
+	LET rc=sclose(rfd);
 	WAIT FOR pid.* INTO r, d;
 	DONE;
+	LET avg=0::float;
+	IF rows>0 THEN; LET avg=sum/rows; END IF;
+	DISPLAY min, max, avg, rows
+	  FORMAT FULL "%08d %08d %10f %08d"
+	    HEADERS "min", "max", "average", "nrows";
 
 In addition to the above, and aside from standard control and simple statements, the language sports a number of other useful features such as a simple but effective expansion facility and the ability to load dynamically data sources or user defined functions. All of them are detailed in the language reference and demonstrated in the following sample scripts.
 

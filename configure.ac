@@ -313,11 +313,13 @@ then
     AC_SUBST(SOCKETLIBS, $LIBS)
     AC_SUBST(LIBS, $old_libs)
     AC_SUBST(NETSO, net)
+    AC_SUBST(IPCSO, ipc)
 else
     AS_IF([test "$msvc" = yes],
 	[AC_SUBST(SOCKETLIBS, 'ws2_32.lib')],
 	[AC_SUBST(SOCKETLIBS, '-lwsock32')])
     AC_SUBST(NETSO, net)
+    AC_SUBST(IPCSO, ipc)
 fi
 
 #
@@ -1316,7 +1318,7 @@ AC_OUTPUT(Makefile cli/Makefile sqsl/Makefile
 	  qtdemo/Makefile
 	  ifmx/Makefile ifmx4/Makefile postgres/Makefile
 	  db2sqc/Makefile db2cli/Makefile db2esql/Makefile
-	  solid/Makefile net/Makefile
+	  solid/Makefile net/Makefile ipc/Makefile
 	  cb/Makefile mysql/Makefile json/Makefile
 	  oslib/Makefile doc/Makefile demo/Makefile
 	  test/Makefile

@@ -1,0 +1,140 @@
+{ error paths }
+whenever error continue;
+display "bad accept";
+let f = ipc:accept_ipc(9999);
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "error";
+else
+    display "unexpected success";
+fi;
+
+display "bad connect";
+let f = ipc:dial("/tmp/no-such-sqsl-ipc-socket");
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "error";
+else
+    display "unexpected success";
+fi;
+
+display "bad select";
+let f = ipc:wait_fd(0, 9999);
+if dbinfo("sqlca.sqlcode") != 0
+then
+    display "error";
+else
+    display "unexpected success";
+fi;
+whenever error stop;
+
+{ 1. shared pipe fan-in across 3 CLONE workers }
+display "pipe fan-in";
+invoke ipc:mkpipe returning rfd, wfd;
+
+clone 3 into i, p1(i);
+    let rc = sclose(rfd);
+    write to wfd;
+    display i, i * 10, i * 100 format delimited;
+    append to default;
+    let rc = sclose(wfd);
+    exit 0;
+end clone;
+
+let rc = sclose(wfd);
+let cnt = 0;
+let sum1 = 0;
+let sum2 = 0;
+foreach read from rfd pattern delimited into a, b, c
+do;
+    let cnt = cnt + 1;
+    let sum1 = sum1 + b::int;
+    let sum2 = sum2 + c::int;
+end foreach;
+let rc = sclose(rfd);
+wait for p1.* into pid, r;
+end wait;
+display cnt, sum1, sum2 format full "%d %d %d";
+
+{ 2. full-duplex pair ping-pong }
+display "pair ping-pong";
+invoke ipc:pair returning pfd, cfd;
+
+clone 1 into i, p2(i);
+    let rc = sclose(pfd);
+    let got = 0;
+    foreach read from cfd pattern delimited into tag, val
+    do;
+	write to cfd;
+	display "pong", val::int + 1 format delimited;
+	append to default;
+	break;
+    end foreach;
+    let rc = sclose(cfd);
+    exit 0;
+end clone;
+
+let rc = sclose(cfd);
+write to pfd;
+display "ping", 41 format delimited;
+append to default;
+foreach read from pfd pattern delimited into tag, val
+do;
+    display tag, val::int format full "%s %d";
+    break;
+end foreach;
+let rc = sclose(pfd);
+wait for p2.* into pid, r;
+end wait;
+
+{ 3. listen/accept/connect/select non-blocking fan-in with 2 msgs per worker }
+display "select fan-in";
+let lfd = ipc:listen_ipc;
+let addr = ipc:addr(lfd);
+
+clone 3 into i, p3(i);
+    let rc = sclose(lfd);
+    let cfd = ipc:dial(addr);
+    write to cfd;
+    display i, 1, i * 10 format delimited;
+    display i, 2, i * 20 format delimited;
+    append to default;
+    let rc = sclose(cfd);
+    exit 0;
+end clone;
+
+let finished = 0;
+let msgs = 0;
+let total = 0;
+let fds(0) = null;
+
+while (finished < 3)
+do;
+    let fd = ipc:wait_fd(2000, lfd, fds.*);
+    if fd == lfd
+    then;
+	let cfd = ipc:accept_ipc(lfd);
+	let fds(cfd) = cfd;
+    elif fd > 0
+    then;
+	let got = 0;
+	foreach read from fd pattern delimited into w, seq, val
+	do;
+	    let got = 1;
+	    let msgs = msgs + 1;
+	    let total = total + val::int;
+	    break;
+	end foreach;
+	if got == 0
+	then;
+	    let rc = sclose(fd);
+	    dispose fds(fd);
+	    let finished = finished + 1;
+	end if;
+    end if;
+end while;
+
+let rc = sclose(lfd);
+wait for p3.* into pid, r;
+end wait;
+display msgs, total format full "%d %d";

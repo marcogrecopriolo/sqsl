@@ -22,7 +22,7 @@
 #
 dist_noinst_DATA = test_runner.sh testext.c injection.c \
 		   delimident.sqsl delimident.out \
-		   net.sqsl net.out \
+		   net.sqsl net.out ipc.sqsl ipc.out \
 		   arith.out arith.sqsl expr.out expr.sqsl \
 		   expand.out expand.sqsl funcs.out funcs.sqsl \
 		   hash.out hash.sqsl format.out format.sqsl \
@@ -38,7 +38,7 @@ dist_noinst_DATA = test_runner.sh testext.c injection.c \
 				
 TESTS = arith.sqsl expr.sqsl expand.sqsl funcs.sqsl hash.sqsl format.sqsl \
         control.sqsl simple.sqsl aggregate.sqsl pattern.sqsl clone.sqsl \
-        scanner.sqsl delimident.sqsl injection$(EXEEXT) net.sqsl \
+        scanner.sqsl delimident.sqsl injection$(EXEEXT) net.sqsl ipc.sqsl \
         $(REGEXTEST) $(IFMXTEST) $(POSTGRESTEST)
 TEST_EXTENSIONS = .sqsl
 SQSL_LOG_COMPILER = ./test_runner.sh
@@ -47,7 +47,7 @@ AM_SQSL_LOG_FLAGS = -x=cli$(EXEEXT)
 # GNU make target-specific export so delimident.sqsl runs without a wrapper shell
 delimident.log: export DELIMIDENT=1
 
-test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT) fgwnet$(DLLEXT) fgwtestext$(DLLEXT) injection$(EXEEXT)
+test_runner.sh: cli$(EXEEXT) $(SQSL_SOURCE_MODULE) $(IFMX_TEST_MODULE) $(POSTGRES_TEST_MODULE) fgwjson$(DLLEXT) fgwnet$(DLLEXT) fgwipc$(DLLEXT) fgwtestext$(DLLEXT) injection$(EXEEXT)
 
 cli$(EXEEXT): ../cli/cli$(EXEEXT)
 	ln -s ../cli/cli$(EXEEXT) .
@@ -76,6 +76,9 @@ fgwmysql$(DLLEXT): $(top_builddir)/mysql/fgwmysql$(DLLEXT)
 fgwnet$(DLLEXT): $(top_builddir)/net/fgwnet$(DLLEXT)
 	cp $< $@
 
+fgwipc$(DLLEXT): $(top_builddir)/ipc/fgwipc$(DLLEXT)
+	cp $< $@
+
 $(top_builddir)/$(IFMXSO)/fgwifmx$(DLLEXT):
 	cd $(top_builddir)/$(IFMXSO) && $(MAKE) $(AM_MAKEFLAGS) fgwifmx$(DLLEXT)
 
@@ -84,6 +87,9 @@ $(top_builddir)/postgres/fgwpostgres$(DLLEXT):
 
 $(top_builddir)/net/fgwnet$(DLLEXT):
 	cd $(top_builddir)/net && $(MAKE) $(AM_MAKEFLAGS) fgwnet$(DLLEXT)
+
+$(top_builddir)/ipc/fgwipc$(DLLEXT):
+	cd $(top_builddir)/ipc && $(MAKE) $(AM_MAKEFLAGS) fgwipc$(DLLEXT)
 
 fgwjson$(DLLEXT): ../json/fgwjson$(DLLEXT)
 	cp $< $@
@@ -109,7 +115,7 @@ injection$(EXEEXT): injection.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
 	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) fgwcb$(DLLEXT) \
-	     fgwmysql$(DLLEXT) fgwnet$(DLLEXT)
+	     fgwmysql$(DLLEXT) fgwnet$(DLLEXT) fgwipc$(DLLEXT)
 
 .PHONY: check-all
 
