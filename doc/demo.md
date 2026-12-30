@@ -382,6 +382,11 @@ daemon PID, and the log file path, writes the PID to the log, and logs each
 handled request. Stop it with `kill -INT <pid>` or `kill -TERM <pid>`
 (which stops and reaps all workers).
 
+Note: `httpd.sqsl` is meant to be run from the command line using `cli`, as
+it daemonises itself. Running it from the command line with `i4gldemo` should
+still work, but running it interactively from any client is untested and may
+lead to unexpected behaviour.
+
 Environment variables (all optional):
 
 - `SQSL_HTTP_HOST`: bind address (default `127.0.0.1`)
