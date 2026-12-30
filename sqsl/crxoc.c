@@ -938,24 +938,16 @@ int rxo_assign(fgw_stacktype *s)
 }
 
 /*
-** multiple assignment
+** multiple assignment workhorse
 */
-int rxo_assign2(fgw_stacktype *s)
+static int do_multi_assign(fgw_stacktype *s, exprstack_t *t, int tc,
+			   int tflags, exprstack_t *e, int ec, int ditch)
 {
-    exprstack_t *t, *e;
-    int i, tc, dc, ec, idx=1;
+    int i, dc=tc, idx=1, rc=0;
     char buf[10], *bp=(char *) &buf;
     fgw_hstentry *he;
-    int rc=0;
 
-    t=(exprstack_t *) fgw_stackpeek(s);
-    dc=tc=t->count;
-    if (tc)
-	t-=(tc-1);
-    e=t-1;
-    if ((ec=e->count)>1)
-	e-=(ec-1);
-    if (ec==tc || ((t->flags & EF_VARIABLEDEST) && tc<ec))
+    if (ec==tc || ((tflags & EF_VARIABLEDEST) && tc<ec))
     {
 	for (i=1; i<=ec; i++, e++)
 	{
@@ -989,15 +981,51 @@ int rxo_assign2(fgw_stacktype *s)
 	fgw_stackdrop(s, ec? ec: 1);
 	return rc;
     }
-    else
-    {
-	for (i=ec; i; i--, e--);
-	    rxu_freetssstack(e);
-	fgw_stackdrop(s, tc? tc: 1);
-	fgw_stackdrop(s, ec? ec: 1);
-	return (pstate->instrp->flags & RT_DITCHRES)?
-		   (tc==0? 0: RC_WRCNT): RC_WRASG;
-    }
+    for (i=ec; i; i--, e++)
+	rxu_freetssstack(e);
+    fgw_stackdrop(s, tc? tc: 1);
+    fgw_stackdrop(s, ec? ec: 1);
+    return ditch? (tc==0? 0: RC_WRCNT): RC_WRASG;
+}
+
+/*
+** multiple assignment, returning
+*/
+int rxo_assign2(fgw_stacktype *s)
+{
+    exprstack_t *t, *e;
+    int tc, ec, tflags;
+
+    t=(exprstack_t *) fgw_stackpeek(s);
+    tc=t->count;
+    tflags=t->flags;
+    if (tc)
+	t-=(tc-1);
+    e=t-1;
+    if ((ec=e->count)>1)
+	e-=(ec-1);
+    return do_multi_assign(s, t, tc, tflags, e, ec,
+			   (pstate->instrp->flags & RT_DITCHRES));
+}
+
+/*
+** multiple assignment (targets pushed before values: LET a, b = ...)
+*/
+int rxo_assign3(fgw_stacktype *s)
+{
+    exprstack_t *t, *e;
+    int tc, ec, tflags;
+
+    e=(exprstack_t *) fgw_stackpeek(s);
+    ec=e->count;
+    if (ec>1)
+	e-=(ec-1);
+    t=e-1;
+    tc=t->count;
+    tflags=t->flags;
+    if (tc>1)
+	t-=(tc-1);
+    return do_multi_assign(s, t, tc, tflags, e, ec, 0);
 }
 
 /*

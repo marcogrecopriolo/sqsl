@@ -17,3 +17,7 @@ dispose hash entry
 1 1 1
 dispose whole hash
 1
+multi let
+10 20
+1 2 3
+1

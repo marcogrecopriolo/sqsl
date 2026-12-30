@@ -133,6 +133,7 @@ typedef struct tokenlist
 #define AGGREGATEHACK	0x2000
 #define VALUESHACK	0x4000
 #define REJECTHACK	0x8000
+#define MULTIASSNHACK	0x10000
 
 /*
 ** parser and scanner state
@@ -176,6 +177,7 @@ static void endstmt_sql();
 */
 #ifdef PUREPARSER
 static void draintokens_sql();
+static void draintokens_ctrl(int stop_tok);
 static int fillbuffer_sql();
 static int expthischar_sql();
 #endif
@@ -549,21 +551,26 @@ stmt2:	  {
 							S_ACTIVE)
 	    {
 		controlstack_t c;
+		int stop_tok=0;
 
 		memset(&c, 0, sizeof(c));
 		switch (yychar)
 		{
 		  case KW_IF:
 		    c.stmt_type=T_IF;
+		    stop_tok=KW_THEN;
 		    break;
 		  case KW_WHILE:
 		    c.stmt_type=T_WHILE;
+		    stop_tok=KW_DO;
 		    break;
 		  case KW_FOR:
 		    c.stmt_type=T_FOR;
+		    stop_tok=KW_DO;
 		    break;
 		  case KW_FOREACH:
 		    c.stmt_type=T_FOREACH;
+		    stop_tok=KW_DO;
 		    break;
 		  case KW_CLONE:
 		    c.stmt_type=T_CLONE;
@@ -574,7 +581,12 @@ stmt2:	  {
 		}
 		c.state=S_DISABLED;
 		fgw_stackpush(&pstate->control, (char *) &c);
+#ifdef PUREPARSER
+		draintokens_ctrl(stop_tok);
+		YYACCEPT;
+#else
 		NEXT_STMT
+#endif
 	    }
 	  } ctrl
 	| done KW_LASTOK	{
@@ -1298,6 +1310,25 @@ assign2:  '=' t_aexp %prec KW_ASSIGN {
 			    i->func=rxo_assign;
 			    i->flags=$1.flags;
 			}
+	| ',' retlist	{
+			    instruction_t *i;
+
+			    i=rxx_newinstr(pstate);
+			    FAILCHECK
+			    i->func=rxo_listcount;
+			    i->constant.count=$2.count+1;
+			    i->constant.flags|=$2.flags;
+			} '=' {
+			    pstate->parseroptions|=MULTIASSNHACK;
+			} t_elstc	{
+			    instruction_t *i;
+
+			    pstate->parseroptions&=~MULTIASSNHACK;
+			    $6->constant.flags|=EF_VARIABLELIST;
+			    i=rxx_newinstr(pstate);
+			    FAILCHECK
+			    i->func=rxo_assign3;
+			}
 ;
 /*
 ** needed to have FUNCHACK to work properly
@@ -1776,11 +1807,14 @@ t_exp:	  t_exp1
 				    fgw_move(i, &$1, sizeof(instruction_t));
 				}
 	| funcl1		{
-				    instruction_t *i;
+				    if (!(pstate->parseroptions & MULTIASSNHACK))
+				    {
+					instruction_t *i;
 
-				    i=rxx_newinstr(pstate);
-				    FAILCHECK
-				    i->func=rxo_checkfunc;
+					i=rxx_newinstr(pstate);
+					FAILCHECK
+					i->func=rxo_checkfunc;
+				    }
 				}
 	| KW_FNCV '(' t_exp ')'	{
 				    instruction_t *i;
@@ -2292,7 +2326,7 @@ ivarcl1:  _empty_		{
 ** rats: connect requires special case for user - way too complicated to
 ** use an approach similar to FUNCHACK
 */
-funcl1:	  KW_USER			{
+funcl1:	  KW_USER optempty		{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2305,7 +2339,7 @@ funcl1:	  KW_USER			{
 /*
 ** and WAIT!
 */
-	| KW_WAIT			{
+	| KW_WAIT optempty		{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2428,7 +2462,15 @@ countcl:  KW_COUNT			{
 				    i->func=rxo_emptylist;
 				}
 ;
+optempty: _empty_
+	| '(' ')'
+;
 flist:	  _empty_		{
+				    $$=rxx_newinstr(pstate);
+				    FAILCHECK
+				    $$->func=rxo_emptylist;
+				}
+	| '(' ')'		{
 				    $$=rxx_newinstr(pstate);
 				    FAILCHECK
 				    $$->func=rxo_emptylist;
@@ -3382,6 +3424,51 @@ static int getdir_sql(char *s, char *e)
 /*
 ** early YYACCEPT: purge remaining statement tokens
 */
+static void draintokens_ctrl(int stop_tok)
+{
+    int c, tok, case_depth=0;
+    int old_status=status;
+
+    status=0;
+    if ((c=*TOKPTR(pstate->tokstart))==';' || c=='\0')
+	goto end;
+    for (;;)
+    {
+	tok=scanner_sql();
+	switch (tok)
+	{
+	  case KW_VAR:
+	    fgw_tssfree(&pstate->lexhead, yylval.var);
+	    break;
+	  case KW_CNST:
+	    if (yylval.stack.type==CSTRINGTYPE)
+		fgw_tssfree(&pstate->lexhead, yylval.stack.val.string);
+	    break;
+	  case KW_CASE:
+	    case_depth++;
+	    break;
+	  case KW_END:
+	    if (case_depth>0)
+		case_depth--;
+	    break;
+	  case TOK_ERROR:
+	  case ';':
+	  case 0:
+	    pstate->phase1.next_stmt_start=pstate->ibufp;
+	    goto end;
+	  default:
+	    if (stop_tok && tok==stop_tok && case_depth==0)
+	    {
+		pstate->phase1.next_stmt_start=pstate->ibufp;
+		goto end;
+	    }
+	    break;
+	}
+    }
+end:
+    status=old_status;
+}
+
 static void draintokens_sql()
 {
     int c;
@@ -3693,7 +3780,7 @@ static int scanner_sql()
 /*
 ** delimited identifiers
 */
-	else if (c=='\"' && (delimident || (dir==PD_IDENT)))
+	else if (c=='`' || (c=='\"' && (delimident || (dir==PD_IDENT))))
 	{
 	    yylval.var=getstring_sql(&(pstate->lexhead));
 	    pstate->toklen=pstate->ibufp-pstate->tokstart;

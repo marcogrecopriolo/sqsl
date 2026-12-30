@@ -227,7 +227,7 @@ int sql_execcmd(parserstate_t *pstate)
 		   !stmtend)
 	    {
 		if (!(c=strpbrk(pstate->o_query+pstate->phase1.next_stmt_start,
-				"{-\\\"\';")))
+				"{-\\\"\';`")))
 		{
 		    pstate->phase1.next_stmt_start=pstate->phase1.output_buffer_len;
 		    break;
@@ -274,6 +274,8 @@ int sql_execcmd(parserstate_t *pstate)
 		    s="\'\\";
 	        else if (*c=='\"')
 		    s="\"\\";
+	        else if (*c=='`')
+		    s="`";
 /*
 ** not interesting
 */

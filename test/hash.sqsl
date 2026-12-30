@@ -33,3 +33,15 @@ display h("b") is null, h("a") == 10, h("c") == 30 format full "%i %i %i";
 display "dispose whole hash";
 dispose h;
 display count(h) is null format full;
+
+{ multi-assign let }
+display "multi let";
+let m1, m2 = 10, 20;
+display m1, m2 format full "%i %i";
+let mh(0) = 0;
+let m3, mh.* = 1, 2, 3;
+display m3, mh(1), mh(2) format full "%i %i %i";
+whenever error continue;
+let m4, m5 = 1, 2, 3;
+display dbinfo("sqlca.sqlcode") != 0 format full;
+whenever error stop;

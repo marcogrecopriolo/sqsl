@@ -30,7 +30,7 @@ whenever error stop;
 
 { 1. shared pipe fan-in across 3 CLONE workers }
 display "pipe fan-in";
-invoke ipc:mkpipe returning rfd, wfd;
+let rfd, wfd = ipc:mkpipe();
 
 clone 3 into i, p1(i);
     let rc = sclose(rfd);
@@ -58,7 +58,7 @@ display cnt, sum1, sum2 format full "%d %d %d";
 
 { 2. full-duplex pair ping-pong }
 display "pair ping-pong";
-invoke ipc:pair returning pfd, cfd;
+let pfd, cfd = ipc:pair();
 
 clone 1 into i, p2(i);
     let rc = sclose(pfd);
@@ -89,7 +89,7 @@ end wait;
 
 { 3. listen/accept/connect/select non-blocking fan-in with 2 msgs per worker }
 display "select fan-in";
-let lfd = ipc:listen_ipc;
+let lfd = ipc:listen_ipc();
 let addr = ipc:addr(lfd);
 
 clone 3 into i, p3(i);

@@ -30,6 +30,15 @@ display {ident} "myvar";
 let {ident} "display" = 123;
 display {ident} "display";
 
+{ backtick-quoted identifiers }
+display "backticks";
+let `btvar` = 55;
+display `btvar`;
+let `display` = 66;
+display `display`;
+let `a``b` = 77;
+display `a``b`;
+
 { negative scanner and parser error paths }
 display "unbalanced comment";
 output to "scanner-bad.res";

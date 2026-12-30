@@ -297,9 +297,10 @@ terminates) or not (the script terminates and the process resumes normal operati
 Identifiers start with an alphabetic character and continue with alphabetic characters,
 digits or underscores. Indentifiers are not case sensitive.  
 A larger character set is allowed and case sensitivenes is enforced when the identifier
-is enclosed in double quotes. Double quotes only have this special meaning when the
-environmetal variable `DELIMIDENT` is set, viceversa they just introduce string
-constants.
+is enclosed in backticks (`` ` ``) or double quotes. Backticks are always accepted
+regardless of `DELIMIDENT` (double a backtick to include a literal one). Double quotes
+only have this special meaning when the environmental variable `DELIMIDENT` is set,
+otherwise they just introduce string constants.
 
 <a name="clause_variable"></a>
 
@@ -385,7 +386,7 @@ broadly in the following categories
 
 | Syntax |
 | --- |
-| [`<function>`](#clause_function) `[(`[`<expression list>`](#clause_exprlist)`)]` |
+| [`<function>`](#clause_function) `[([`[`<expression list>`](#clause_exprlist)`])]` |
 
 ### Conditional Expressions
 
@@ -687,11 +688,14 @@ Any other character is used literally.
 ## Assignments
 
 <pre>[ <a href="#clause_variable">&lt;variable&gt;</a> [ &lt;substring range&gt; ] = <a href="#clause_expr">&lt;expression&gt;</a> |
+  <a href="#clause_variable">&lt;variable&gt;</a>, <a href="#clause_storage">&lt;storage list&gt;</a> = <a href="#clause_exprlist">&lt;expression list&gt;</a> |
   <a href="#clause_variable">&lt;variable&gt;</a> ::= <a href="#clause_cast">&lt;type cast&gt;</a> |
   <a href="#clause_variable">&lt;variable&gt;</a> [ + | - | * | / | || ] = <a href="#clause_expr">&lt;expression&gt;</a> ]</pre>
 
 This is used as either part of the `LET` statement or the
-[aggregate clause](#clause_aggregate).
+[aggregate clause](#clause_aggregate). Multi-variable assignments also accept
+functions returning multiple values and trailing hash expansion (e.g.
+`LET a, h.* = 1, 2, 3;`).
 
 <a name="clause_pattern"></a>
 

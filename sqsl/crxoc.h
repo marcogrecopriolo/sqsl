@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: May 00
-	Current release: Aug 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -49,6 +49,7 @@ extern int rxo_listcount(fgw_stacktype *s);
 extern int rxo_checkfunc(fgw_stacktype *s);
 extern int rxo_assign(fgw_stacktype *s);
 extern int rxo_assign2(fgw_stacktype *s);
+extern int rxo_assign3(fgw_stacktype *s);
 extern int rxo_into(fgw_stacktype *s);
 extern int rxo_counthash(fgw_stacktype *s);
 extern int rxo_countstar(fgw_stacktype *s);

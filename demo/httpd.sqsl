@@ -63,16 +63,30 @@ end if;
 whenever error stop;
 let bound = net:port(lfd);
 
-clone 1 into d, dp(d);
-    let dpid = getpid;
-    output to logfile;
-    display (current year to second) || " [" || dpid ||
-	"] listening on http://" || host || ":" || bound ||
-	" (root=" || docroot || ", workers=" || workers || ")" format full "%s";
-    append to default;
+let dpid = fork();
+if dpid < 0
+then
+    let rc = sclose(lfd);
+    display "fork failed, aborting (errno=" || dbinfo("errno") || ")" format full "%s";
+    exit;
+elif dpid > 0
+then
+    let rc = sclose(lfd);
+    display "listening on http://" || host || ":" || bound ||
+	" (pid=" || dpid || ", root=" || docroot ||
+	", workers=" || workers || ", log=" || logfile || ")" format full "%s";
+    exit;
+end if;
 
-    whenever error continue;
-    clone workers into wid, wp(wid);
+let dpid = getpid();
+output to logfile;
+display (current year to second) || " [" || dpid ||
+    "] listening on http://" || host || ":" || bound ||
+    " (root=" || docroot || ", workers=" || workers || ")" format full "%s";
+append to default;
+
+whenever error continue;
+clone workers into wid, wp(wid);
     while (1)
     do;
 	let cfd = net:accept_sock(lfd);
@@ -253,10 +267,3 @@ end clone;
 let rc = sclose(lfd);
 wait for wp.* into pid, r;
 end wait;
-parent
-    let rc = sclose(lfd);
-    display "listening on http://" || host || ":" || bound ||
-	" (pid=" || dp(1) || ", root=" || docroot ||
-	", workers=" || workers || ", log=" || logfile || ")" format full "%s";
-    exit;
-end clone;

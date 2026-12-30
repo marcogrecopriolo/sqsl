@@ -619,7 +619,6 @@ csqdc.$(OBJEXT): csqdc.c Makefile
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CC_RELOC) $(CC_SRC_EXTRA) $(DNT) \
 	  $(DNEED_XSL) -DFGWSOURCE $(SQSL_RUNTIME_DEFS) $(POSTGRES_CPPFLAGS) \
 	  $(POSTGRES_CRT_DEFINE) -I$(top_srcdir)/sqsl -I$(top_srcdir)/oslib -c -o $@ csqdc.c
-	rm csqdc.c
 
 fgwpostgres$(DLLEXT): csqdc.$(OBJEXT)
 	$(CC) $(CC_SO_FLAG) $(LDFLAGS) $(LD_SRC_EXTRA) -o $@ csqdc.$(OBJEXT) $(POSTGRES_LIBS) $(SOCKETLIBS)

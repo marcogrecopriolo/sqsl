@@ -163,3 +163,18 @@ whenever error continue;
 let er = eval('error log to "control-err.res"; whenever error stop; let z = 1/0;');
 whenever error stop;
 display length(filetotext("control-err.res")) > 0 format full;
+
+{ skipped nested blocks without semicolons after then/do/else }
+if 0
+then
+    if case when 1 then 1 else 0 end
+    then
+	let sk = 1;
+    else
+	for sk in 1, 2
+	do
+	    let sk = sk;
+	end for;
+    end if;
+end if;
+display "after skipped nested";

@@ -52,7 +52,10 @@ display eval('display 6*7;') format full;
 display (getenv("PATH") is not null and length(getenv("PATH")) > 0) format full;
 display (getenv("SQSL_DEFINITELY_NOT_SET_XYZ") == "") format full;
 display user is not null format full;
+display user() is not null format full;
+display getpid() > 0 format full;
 display sqlcode, sqlerrd1, sqlerrd2, errno format full "%i %i %i %i";
+display sqlcode(), sqlerrd1(), sqlerrd2(), errno() format full "%i %i %i %i";
 
 output to "funcs-file.res";
 display "file-data";
