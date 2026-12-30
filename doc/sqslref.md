@@ -65,7 +65,7 @@ This is a connection that gets automatically established upon receiving any sql
 statement. Default connections, if supported by the source, cannot be explicitely
 connected to or disconnected, but they can be set as current.
 
-The initial current SQSL source is the IFXM one or the POSTGRES one, depending how the
+The initial current SQSL source is the IFMX one or the POSTGRES one, depending how the
 runner had been built. If built in IFMX mode, the initial connection is the IFMX default
 connection, which is not physically established until a statement is passed to the
 engine. If built in POSTGRES mode, there isn't a default connection, as PostgreSQL does

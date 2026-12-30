@@ -28,4 +28,4 @@ dist_demo_DATA = database.sqsl columns.sqsl indexes.sqsl users.sqsl \
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
 	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) \
-	     fgwcb$(DLLEXT) fgwnet$(DLLEXT) fgwjson$(DLLEXT)
+	     fgwcb$(DLLEXT) fgwmysql$(DLLEXT) fgwnet$(DLLEXT) fgwjson$(DLLEXT)

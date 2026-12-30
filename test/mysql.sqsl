@@ -1,0 +1,52 @@
+{ connect }
+let conn = getenv("SQSL_MYSQL_CONN");
+let u = getenv("SQSL_USER");
+let p = getenv("SQSL_PASSWORD");
+if conn is null or conn == ""
+then
+    display "SQSL_MYSQL_CONN not set";
+    exit 1;
+fi;
+display "connect";
+if u is null or u == ""
+then
+    connect to conn source mysql;
+else
+    connect to conn source mysql user u using p;
+fi;
+
+{ simple select }
+display "simple select";
+select 1, 'alpha';
+
+{ select with using }
+display "select with using";
+select 1, 'alpha' where 1 <= ? using 2;
+
+{ select with format }
+display "select with format";
+select 1, 'alpha' format full "[##] %s";
+
+{ select with into }
+display "select with into";
+select 1, 'alpha' into i, n format full "[##] %s";
+display i, n format full "[##] %s";
+
+{ foreach }
+display "foreach into";
+foreach select 1, 'alpha' into i, n
+do
+    display i, n format full "[##] %s";
+end foreach;
+
+{ prepare / execute / free }
+display "prepare";
+prepare a from select 1, 'alpha';
+display "execute";
+execute a;
+display "free";
+free a;
+
+{ disconnect }
+display "disconnect";
+disconnect conn;

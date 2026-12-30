@@ -1166,6 +1166,90 @@ else
     AC_MSG_RESULT([$CBLIBDIR])
 fi
 
+# look for MySQL / MariaDB C client library
+AC_ARG_WITH([mysql],
+    [AS_HELP_STRING([--with-mysql=DIR], [MySQL or MariaDB client SDK installation prefix])],
+    [MYSQLDIR="$withval"],
+    [test -z "$MYSQLDIR" && MYSQLDIR=""])
+AC_MSG_CHECKING(for a MySQL/MariaDB client library)
+
+AC_SUBST([MYSQLSO], [""])
+AC_SUBST([MYSQLCFLAGS], [""])
+AC_SUBST([MYSQLLIBS], [""])
+
+if test "$MYSQLDIR" != "no"; then
+    mysql_cfg=""
+    mysql_cflags=""
+    mysql_libs=""
+    mysql_desc=""
+    if test -n "$MYSQLDIR" && test "$MYSQLDIR" != "yes"; then
+	for cfg in "$MYSQLDIR/bin/mariadb_config" "$MYSQLDIR/bin/mysql_config"; do
+	    if test -x "$cfg"; then
+		mysql_cfg="$cfg"
+		break
+	    fi
+	done
+    else
+	for cfg in mariadb_config mysql_config; do
+	    if command -v "$cfg" >/dev/null 2>&1; then
+		mysql_cfg="$cfg"
+		break
+	    fi
+	done
+    fi
+    cat > conftest_mysql.c <<'EOF'
+#include <mysql.h>
+int main(void) {
+    return mysql_init(0) == 0 ? 0 : 0;
+}
+EOF
+    if test -n "$mysql_cfg"; then
+	mysql_cflags=`"$mysql_cfg" --cflags 2>/dev/null`
+	mysql_libs=`"$mysql_cfg" --libs 2>/dev/null`
+	if test -n "$mysql_libs"; then
+	    if $CC $mysql_cflags conftest_mysql.c $mysql_libs -o conftest_mysql >/dev/null 2>&1; then
+		MYSQLSO=mysql
+		MYSQLCFLAGS="$mysql_cflags"
+		MYSQLLIBS="$mysql_libs"
+		mysql_desc="$mysql_cfg"
+	    fi
+	fi
+    fi
+    if test -z "$MYSQLSO"; then
+	mysql_inc_dirs=""
+	mysql_lib_dirs=""
+	if test -n "$MYSQLDIR" && test "$MYSQLDIR" != "yes"; then
+	    mysql_inc_dirs="$MYSQLDIR/include/mariadb $MYSQLDIR/include/mysql $MYSQLDIR/include"
+	    mysql_lib_dirs="$MYSQLDIR/lib64 $MYSQLDIR/lib"
+	else
+	    mysql_inc_dirs="/usr/include/mariadb /usr/include/mysql /usr/local/include/mariadb /usr/local/include/mysql"
+	    mysql_lib_dirs="/usr/lib64 /usr/lib /usr/local/lib64 /usr/local/lib"
+	fi
+	for inc in $mysql_inc_dirs; do
+	    test -f "$inc/mysql.h" || continue
+	    for lib in $mysql_lib_dirs; do
+		for lflag in -lmariadb -lmysqlclient; do
+		    try_cflags="-I$inc"
+		    try_libs="-L$lib $lflag"
+		    if $CC $try_cflags conftest_mysql.c $try_libs -o conftest_mysql >/dev/null 2>&1; then
+			MYSQLSO=mysql
+			MYSQLCFLAGS="$try_cflags"
+			MYSQLLIBS="$try_libs"
+			mysql_desc="$lib ($lflag)"
+			break 3
+		    fi
+		done
+	    done
+	done
+    fi
+    rm -f conftest_mysql.c conftest_mysql.obj conftest_mysql.exe conftest_mysql
+fi
+if test -z "$MYSQLSO"; then
+    AC_MSG_RESULT(no)
+else
+    AC_MSG_RESULT([$mysql_desc])
+fi
+
 
 # Here's the thing - i4gl and aubit4gl share source files with sqsl
 # and it would be nice that changes to one side get reflected to
@@ -1198,6 +1282,7 @@ case "$TARGET" in
     result="done"
     while read d s <&3
     do
+	test -n "$d" && test -n "$s" || continue
 	if test ! -h "$s"
 	then
 	    # Create the new link before replacing the original file.
@@ -1232,7 +1317,7 @@ AC_OUTPUT(Makefile cli/Makefile sqsl/Makefile
 	  ifmx/Makefile ifmx4/Makefile postgres/Makefile
 	  db2sqc/Makefile db2cli/Makefile db2esql/Makefile
 	  solid/Makefile net/Makefile
-	  cb/Makefile json/Makefile
+	  cb/Makefile mysql/Makefile json/Makefile
 	  oslib/Makefile doc/Makefile demo/Makefile
 	  test/Makefile
 	  tools/Makefile tools/mvs/Makefile

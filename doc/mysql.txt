@@ -1,0 +1,35 @@
+SQSL MySQL/MariaDB data source V0.1 release notes		Dec 30, 2026
+
+This data source uses the MySQL / MariaDB C API (MYSQL_STMT prepared
+statements) and builds against either libmariadb (MariaDB Connector/C) or
+libmysqlclient.
+
+Building hints
+As long as mariadb_config or mysql_config is available in PATH (or a prefix
+is supplied via configure --with-mysql=DIR), the source should build out of
+the box.
+On MariaDB Connector/C, my_bool is retained even when MYSQL_VERSION_ID >= 80000;
+mysql.c handles both my_bool (MariaDB and MySQL < 8.0) and bool (MySQL 8.0+).
+
+Connection strings
+The connection string accepts:
+- db                localhost / default socket, database db
+- /db               localhost / default socket, database db
+- host/db           host, default port, database db
+- host:port/db      host, port, database db
+- host:port         host, port, no default database
+
+Autocommit is disabled upon connection, and open transactions are rolled back
+on disconnect.
+
+Limitations
+- Default connections are not supported (an explicit connection is required).
+- WITH HOLD cursors are not implemented.
+- Named cursors (setcursor) are not supported by the MySQL C API.
+- EXCLUSIVE connections are not implemented.
+- Large string and binary columns are dynamically refetched up to 10 MB.
+
+Testing
+To run the optional MySQL/MariaDB test via make check-all, set SQSL_MYSQL_CONN
+to the connection string (and SQSL_USER / SQSL_PASSWORD if required). If
+SQSL_MYSQL_CONN is not set, the test is skipped.

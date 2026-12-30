@@ -33,7 +33,8 @@ dist_noinst_DATA = test_runner.sh testext.c injection.c \
 		   regex.out regex.sqsl ifmx.out ifmx.sqsl \
 		   postgres.out postgres.sqsl \
 		   db2cli.out db2cli.sqsl db2sqc.out db2sqc.sqsl \
-		   solid.out solid.sqsl cb.out cb.sqsl
+		   solid.out solid.sqsl cb.out cb.sqsl \
+		   mysql.out mysql.sqsl
 				
 TESTS = arith.sqsl expr.sqsl expand.sqsl funcs.sqsl hash.sqsl format.sqsl \
         control.sqsl simple.sqsl aggregate.sqsl pattern.sqsl clone.sqsl \
@@ -64,6 +65,9 @@ fgwsolid$(DLLEXT): $(top_builddir)/solid/fgwsolid$(DLLEXT)
 	cp $< $@
 
 fgwcb$(DLLEXT): $(top_builddir)/cb/fgwcb$(DLLEXT)
+	cp $< $@
+
+fgwmysql$(DLLEXT): $(top_builddir)/mysql/fgwmysql$(DLLEXT)
 	cp $< $@
 
 fgwnet$(DLLEXT): $(top_builddir)/net/fgwnet$(DLLEXT)
@@ -102,7 +106,7 @@ injection$(EXEEXT): injection.$(OBJEXT) $(top_builddir)/sqsl/libsqsl.a
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
 	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) fgwcb$(DLLEXT) \
-	     fgwnet$(DLLEXT)
+	     fgwmysql$(DLLEXT) fgwnet$(DLLEXT)
 
 .PHONY: check-all
 
@@ -130,6 +134,14 @@ check-all:
 		extra_tests="$$extra_tests cb.sqsl"; \
 	    else \
 		echo "SKIP: cb.sqsl (SQSL_CB_CONN not set)"; \
+	    fi; \
+	fi; \
+	if test -f $(top_builddir)/mysql/fgwmysql$(DLLEXT); then \
+	    if test -n "$$SQSL_MYSQL_CONN"; then \
+		cp $(top_builddir)/mysql/fgwmysql$(DLLEXT) fgwmysql$(DLLEXT) || exit 1; \
+		extra_tests="$$extra_tests mysql.sqsl"; \
+	    else \
+		echo "SKIP: mysql.sqsl (SQSL_MYSQL_CONN not set)"; \
 	    fi; \
 	fi; \
 	$(MAKE) $(AM_MAKEFLAGS) check TESTS="$(TESTS) $$extra_tests"

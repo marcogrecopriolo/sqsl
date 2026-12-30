@@ -634,6 +634,9 @@ ac_subst_vars='am__EXEEXT_FALSE
 am__EXEEXT_TRUE
 LTLIBOBJS
 LIBOBJS
+MYSQLLIBS
+MYSQLCFLAGS
+MYSQLSO
 CBLIBS
 CBINCLDIR
 CBLIBDIR
@@ -862,6 +865,7 @@ with_x
 with_postgres
 enable_prefer_informix
 with_couchbase
+with_mysql
 '
       ac_precious_vars='build_alias
 host_alias
@@ -1523,6 +1527,7 @@ Optional Packages:
   --with-x                use the X Window System
   --without-postgres      do not build the PostgreSQL data source
   --with-couchbase=DIR    Couchbase C SDK (>= 3.0) installation prefix
+  --with-mysql=DIR        MySQL or MariaDB client SDK installation prefix
 
 Some influential environment variables:
   CC          C compiler command
@@ -3172,7 +3177,7 @@ fi
 
 
 
-PACKAGE_DATE="2026-12-29 14:53:36 +0000"
+PACKAGE_DATE="2026-12-30 11:33:30 +0000"
 
 
 
@@ -8470,6 +8475,100 @@ else
 $as_echo "$CBLIBDIR" >&6; }
 fi
 
+# look for MySQL / MariaDB C client library
+
+# Check whether --with-mysql was given.
+if test "${with_mysql+set}" = set; then :
+  withval=$with_mysql; MYSQLDIR="$withval"
+else
+  test -z "$MYSQLDIR" && MYSQLDIR=""
+fi
+
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for a MySQL/MariaDB client library" >&5
+$as_echo_n "checking for a MySQL/MariaDB client library... " >&6; }
+
+MYSQLSO=""
+
+MYSQLCFLAGS=""
+
+MYSQLLIBS=""
+
+
+if test "$MYSQLDIR" != "no"; then
+    mysql_cfg=""
+    mysql_cflags=""
+    mysql_libs=""
+    mysql_desc=""
+    if test -n "$MYSQLDIR" && test "$MYSQLDIR" != "yes"; then
+	for cfg in "$MYSQLDIR/bin/mariadb_config" "$MYSQLDIR/bin/mysql_config"; do
+	    if test -x "$cfg"; then
+		mysql_cfg="$cfg"
+		break
+	    fi
+	done
+    else
+	for cfg in mariadb_config mysql_config; do
+	    if command -v "$cfg" >/dev/null 2>&1; then
+		mysql_cfg="$cfg"
+		break
+	    fi
+	done
+    fi
+    cat > conftest_mysql.c <<'EOF'
+#include <mysql.h>
+int main(void) {
+    return mysql_init(0) == 0 ? 0 : 0;
+}
+EOF
+    if test -n "$mysql_cfg"; then
+	mysql_cflags=`"$mysql_cfg" --cflags 2>/dev/null`
+	mysql_libs=`"$mysql_cfg" --libs 2>/dev/null`
+	if test -n "$mysql_libs"; then
+	    if $CC $mysql_cflags conftest_mysql.c $mysql_libs -o conftest_mysql >/dev/null 2>&1; then
+		MYSQLSO=mysql
+		MYSQLCFLAGS="$mysql_cflags"
+		MYSQLLIBS="$mysql_libs"
+		mysql_desc="$mysql_cfg"
+	    fi
+	fi
+    fi
+    if test -z "$MYSQLSO"; then
+	mysql_inc_dirs=""
+	mysql_lib_dirs=""
+	if test -n "$MYSQLDIR" && test "$MYSQLDIR" != "yes"; then
+	    mysql_inc_dirs="$MYSQLDIR/include/mariadb $MYSQLDIR/include/mysql $MYSQLDIR/include"
+	    mysql_lib_dirs="$MYSQLDIR/lib64 $MYSQLDIR/lib"
+	else
+	    mysql_inc_dirs="/usr/include/mariadb /usr/include/mysql /usr/local/include/mariadb /usr/local/include/mysql"
+	    mysql_lib_dirs="/usr/lib64 /usr/lib /usr/local/lib64 /usr/local/lib"
+	fi
+	for inc in $mysql_inc_dirs; do
+	    test -f "$inc/mysql.h" || continue
+	    for lib in $mysql_lib_dirs; do
+		for lflag in -lmariadb -lmysqlclient; do
+		    try_cflags="-I$inc"
+		    try_libs="-L$lib $lflag"
+		    if $CC $try_cflags conftest_mysql.c $try_libs -o conftest_mysql >/dev/null 2>&1; then
+			MYSQLSO=mysql
+			MYSQLCFLAGS="$try_cflags"
+			MYSQLLIBS="$try_libs"
+			mysql_desc="$lib ($lflag)"
+			break 3
+		    fi
+		done
+	    done
+	done
+    fi
+    rm -f conftest_mysql.c conftest_mysql.obj conftest_mysql.exe conftest_mysql
+fi
+if test -z "$MYSQLSO"; then
+    { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+else
+    { $as_echo "$as_me:${as_lineno-$LINENO}: result: $mysql_desc" >&5
+$as_echo "$mysql_desc" >&6; }
+fi
+
 
 # Here's the thing - i4gl and aubit4gl share source files with sqsl
 # and it would be nice that changes to one side get reflected to
@@ -8503,6 +8602,7 @@ $as_echo_n "checking needed symlinks... " >&6; }
     result="done"
     while read d s <&3
     do
+	test -n "$d" && test -n "$s" || continue
 	if test ! -h "$s"
 	then
 	    # Create the new link before replacing the original file.
@@ -8669,7 +8769,7 @@ if test -n "$POSTGRESSO" && test -n "$DNT" && test "$msvc" = no; then :
   LDFLAGS="-L$postgres_bindir $LDFLAGS"
 fi
 
-ac_config_files="$ac_config_files Makefile cli/Makefile sqsl/Makefile i4gldemo/Makefile i4gl/Makefile aubitdemo/Makefile aubit4gl/Makefile qtdemo/Makefile ifmx/Makefile ifmx4/Makefile postgres/Makefile db2sqc/Makefile db2cli/Makefile db2esql/Makefile solid/Makefile net/Makefile cb/Makefile json/Makefile oslib/Makefile doc/Makefile demo/Makefile test/Makefile tools/Makefile tools/mvs/Makefile"
+ac_config_files="$ac_config_files Makefile cli/Makefile sqsl/Makefile i4gldemo/Makefile i4gl/Makefile aubitdemo/Makefile aubit4gl/Makefile qtdemo/Makefile ifmx/Makefile ifmx4/Makefile postgres/Makefile db2sqc/Makefile db2cli/Makefile db2esql/Makefile solid/Makefile net/Makefile cb/Makefile mysql/Makefile json/Makefile oslib/Makefile doc/Makefile demo/Makefile test/Makefile tools/Makefile tools/mvs/Makefile"
 
 cat >confcache <<\_ACEOF
 # This file is a shell script that caches the results of configure
@@ -9446,6 +9546,7 @@ do
     "solid/Makefile") CONFIG_FILES="$CONFIG_FILES solid/Makefile" ;;
     "net/Makefile") CONFIG_FILES="$CONFIG_FILES net/Makefile" ;;
     "cb/Makefile") CONFIG_FILES="$CONFIG_FILES cb/Makefile" ;;
+    "mysql/Makefile") CONFIG_FILES="$CONFIG_FILES mysql/Makefile" ;;
     "json/Makefile") CONFIG_FILES="$CONFIG_FILES json/Makefile" ;;
     "oslib/Makefile") CONFIG_FILES="$CONFIG_FILES oslib/Makefile" ;;
     "doc/Makefile") CONFIG_FILES="$CONFIG_FILES doc/Makefile" ;;

@@ -256,6 +256,9 @@ LTLIBOBJS = @LTLIBOBJS@
 MAINT = @MAINT@
 MAKEINFO = @MAKEINFO@
 MKDIR_P = @MKDIR_P@
+MYSQLCFLAGS = @MYSQLCFLAGS@
+MYSQLLIBS = @MYSQLLIBS@
+MYSQLSO = @MYSQLSO@
 NETSO = @NETSO@
 OBJDUMP = @OBJDUMP@
 OBJEXT = @OBJEXT@
@@ -384,7 +387,7 @@ dist_demo_DATA = database.sqsl columns.sqsl indexes.sqsl users.sqsl \
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
 	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) \
-	     fgwcb$(DLLEXT) fgwnet$(DLLEXT) fgwjson$(DLLEXT)
+	     fgwcb$(DLLEXT) fgwmysql$(DLLEXT) fgwnet$(DLLEXT) fgwjson$(DLLEXT)
 
 all: all-am
 

@@ -136,6 +136,7 @@ db2esql
 postgres
 solid
 cb
+mysql
 
 Sources are implemented as shared objects - the naming conventions is 
 fgw<source name>.<shared object extension> (.so, .dll or .dylib on macOS).
@@ -220,7 +221,7 @@ Testing
 =======
 Run `make check` for the default test suite (including Informix and PostgreSQL
 when built), or `make check-all` to also run the optional tests for any built
-db2cli, db2sqc, solid and cb sources.
+db2cli, db2sqc, solid, cb and mysql sources.
 
 Optional tests that require unset environment variables are skipped. Check the
 relevant source documentation in doc/ for environment variables, database
