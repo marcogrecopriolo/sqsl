@@ -66,3 +66,9 @@ display "read include";
 display "exec silent";
 display "<+ silent single exec cat expand-list.res +>" format full;
 display "<+ silent multiple separator ',' exec cat expand-list.res +>" format full;
+
+{ empty silent expansion }
+display "empty silent";
+output to "expand-empty.res";
+append to default;
+display "[<+ silent read expand-empty.res +>]" format full;

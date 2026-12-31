@@ -34,3 +34,5 @@ from-inc2
 exec silent
 alpha
 alpha,beta,gamma
+empty silent
+[]

@@ -34,6 +34,7 @@
 #include "ccmnc.h"
 #include "cascc.h"
 #include "cfioc.h"
+#include "chstc.h"
 #include "ctypc.h"
 #include "csqpc.h"
 #include "csqec.h"
@@ -2323,6 +2324,178 @@ int rxf_lower(fgw_stacktype *s)
     else
 	return RC_NOMEM;
     rxu_pushresult(s, &o);
+    return 0;
+}
+
+/*
+** stateless getopt: getopt(optstring, optind [, arg1, arg2, ...])
+** returns (opt, val, next_optind)
+**   - with 2 args: reads argc / argv(optind) from pstate->vars
+**   - with 3+ args: 1-based index into explicit argument list
+**   - returns (null, null, optind) on end of options / positional / "-"
+**   - returns (null, null, optind+1) on "--"
+**   - returns ("?", ch, optind+1) on unknown flag or missing arg
+**   - returns (":", ch, optind+1) on missing arg when optstring starts with ':'
+*/
+int rxf_getopt(fgw_stacktype *s)
+{
+    exprstack_t *a, o_opt, o_val, o_idx;
+    char sbuf_opt[STRINGCONVSIZE], sbuf_cur[STRINGCONVSIZE],
+	 sbuf_nxt[STRINGCONVSIZE];
+    char *optstring, *optstart, *spec, *cur=NULL, *nxt=NULL;
+    char *val_src=NULL, chbuf[2]={ 0, 0 }, opt_ch=0;
+    int pc, optind, next_optind, silent=0;
+    int n_opt=0, n_idx=0, n_cur=0, n_nxt=0;
+    int has_nxt=0, done=0;
+
+    memset(&o_opt, 0, sizeof(o_opt));
+    memset(&o_val, 0, sizeof(o_val));
+    memset(&o_idx, 0, sizeof(o_idx));
+    a=rxu_arglist(s, &pc);
+    if (pc<2)
+	return RC_WACNT;
+    optstring=rxu_tostring(a, sbuf_opt, &n_opt);
+    optind=rxu_toint(a+1, &n_idx);
+    if (n_idx || optind<0 || (pc>=3 && optind<1))
+	return RC_BFINV;
+    next_optind=optind;
+    if (n_opt)
+	done=1;
+    else
+    {
+	if (*optstring==':')
+	{
+	    silent=1;
+	    optstart=optstring+1;
+	}
+	else
+	    optstart=optstring;
+	if (pc==2)
+	{
+	    fgw_hstentry *ce, *ae, *ve;
+	    char kbuf[16];
+	    int count=0, d=0;
+
+	    if ((ce=fgw_hstget(pstate->vars, 0, "argc", &d)) &&
+		ce->type==CINTTYPE)
+		count=*(int *) &ce->entry;
+	    if ((ae=fgw_hstget(pstate->vars, 0, "argv", &d)) &&
+		ae->type==T_HASH && optind<count)
+	    {
+		sprintf(kbuf, "%d", optind);
+		if ((ve=fgw_hstget(pstate->vars, ae->magic, kbuf, &d)) &&
+		    ve->type==CSTRINGTYPE)
+		    cur=&ve->entry;
+		if (optind+1<count)
+		{
+		    sprintf(kbuf, "%d", optind+1);
+		    if ((ve=fgw_hstget(pstate->vars, ae->magic, kbuf, &d)) &&
+			ve->type==CSTRINGTYPE)
+		    {
+			nxt=&ve->entry;
+			has_nxt=1;
+		    }
+		}
+	    }
+	    else
+		done=1;
+	}
+	else
+	{
+	    int count=pc-2;
+	    int idx=optind-1;
+
+	    if (idx>=count)
+		done=1;
+	    else
+	    {
+		cur=rxu_tostring(a+2+idx, sbuf_cur, &n_cur);
+		if (n_cur)
+		    done=1;
+		else if (idx+1<count)
+		{
+		    nxt=rxu_tostring(a+2+idx+1, sbuf_nxt, &n_nxt);
+		    if (!n_nxt)
+			has_nxt=1;
+		}
+	    }
+	}
+    }
+    if (!done)
+    {
+	if (!cur || cur[0]!='-' || cur[1]=='\0')
+	    done=1;
+	else if (cur[1]=='-' && cur[2]=='\0')
+	{
+	    next_optind=optind+1;
+	    done=1;
+	}
+	else
+	{
+	    char ch=cur[1];
+
+	    chbuf[0]=ch;
+	    next_optind=optind+1;
+	    if (ch==':' || !(spec=strchr(optstart, ch)))
+	    {
+		opt_ch='?';
+		val_src=chbuf;
+	    }
+	    else if (spec[1]==':')
+	    {
+		if (cur[2]!='\0')
+		{
+		    opt_ch=ch;
+		    val_src=cur+2;
+		}
+		else if (has_nxt)
+		{
+		    opt_ch=ch;
+		    val_src=nxt;
+		    next_optind=optind+2;
+		}
+		else
+		{
+		    opt_ch=silent? ':': '?';
+		    val_src=chbuf;
+		}
+	    }
+	    else if (cur[2]!='\0')
+	    {
+		opt_ch='?';
+		val_src=cur+1;
+	    }
+	    else
+		opt_ch=ch;
+	}
+    }
+    if (done)
+    {
+	rxu_setnull(&o_opt, CSTRINGTYPE);
+	rxu_setnull(&o_val, CSTRINGTYPE);
+    }
+    else
+    {
+	if (!(o_opt.val.string=fgw_smalloc(1)))
+	    return RC_NOMEM;
+	o_opt.type=CSTRINGTYPE;
+	o_opt.val.string[0]=opt_ch;
+	o_opt.val.string[1]='\0';
+	if (val_src)
+	{
+	    if (!(o_val.val.string=fgw_smalloc(strlen(val_src))))
+		return RC_NOMEM;
+	    o_val.type=CSTRINGTYPE;
+	    strcpy(o_val.val.string, val_src);
+	}
+	else
+	    rxu_setnull(&o_val, CSTRINGTYPE);
+    }
+    o_idx.type=CINTTYPE;
+    o_idx.val.intvalue=next_optind;
+    rxu_pushresult(s, &o_opt);
+    rxu_pushresult(s, &o_val);
+    rxu_pushresult(s, &o_idx);
     return 0;
 }
 

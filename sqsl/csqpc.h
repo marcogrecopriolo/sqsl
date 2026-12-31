@@ -94,6 +94,7 @@ typedef struct controlstack
 #define	T_PROCEDURE	 8
 #define T_IMMEDIATE	 9
 #define T_COMPOUND	10
+#define T_CASE		11
 
 /*
 ** control stack states

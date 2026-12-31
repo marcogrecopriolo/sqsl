@@ -20,7 +20,8 @@ The scripts under `demo/informix/` target Informix (`sysmaster` / system
 catalogs) and provide `dbaccess`- or `onmonitor`-like reports listing all the
 databases in an instance, all the tables in a database (chosen through a drop
 down list), all the columns or indexes in a table (selected through two drop
-down lists), and all the users and related rights in a database.
+down lists), and all the users and related rights in a database, plus an
+`UPDATE STATISTICS` generator and runner modeled after Art Kagel's `dostats`.
 
 ### [database.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/informix/database.sqsl)
 
@@ -49,6 +50,35 @@ owner, type, clustering flag, and all key columns (`part1`–`part8`).
 
 Prompts for a database and lists users from `sysusers` with their privilege
 level (`DBA`, `Resource`, or `Normal`).
+
+### [dostats.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/informix/dostats.sqsl)
+
+A port of Art Kagel's `dostats` and `drive_dostats` (`utils2_ak`) using
+`getopt()` for command-line flags, nested `<+silent separator ", " select ...+>`
+expansions to build column lists, and optional parallel execution via `CLONE`
+and `ipc:mkpipe` (requires the `ipc` stream library for `-j > 1`).
+
+- Selection and filtering: `-d <dbpat>` (`MATCHES` via `sysmaster`), `-h <host>`,
+  `-t <tblpat>`, repeatable `-i`/`-x <tbl|@file>`, and `-p` (stored procedures
+  only when no `-t`/`-i` is given)
+- Distribution policy: `LOW` per table; `HIGH` on all non-blob columns for
+  small tables (`<= -b`, default `1000`); otherwise `HIGH` on distinct leading
+  index keys (`abs(part1)` for `DESC`) and `MEDIUM` on remaining non-blob
+  columns; skips `BYTE`/`TEXT`
+- Tuning: `-D` (`DISTRIBUTIONS ONLY`), `-r` (`HIGH` resolution, default `0.5`),
+  `-m` (`MEDIUM` resolution, default `2.5`), `-c` (`MEDIUM` confidence, default
+  `0.95`), `-Q` (table `PDQPRIORITY`, default `50`), `-P` (procedure
+  `PDQPRIORITY`, default `0`), and `-w` (`SET LOCK MODE TO WAIT`)
+- Execution: `-f <file>` / `-n` (dry-run to file or stdout), `-j <nprocs>`
+  (snake-draft balanced workers, `-a` for smallest-first), `-E` (continue on
+  SQL errors), `-q` (quiet), `-v` (verbose), and `-H` (help)
+
+```bash
+./cli -- ../demo/informix/dostats.sqsl -d mydb -n
+./cli -- ../demo/informix/dostats.sqsl -d "app*" -D -Q 50 -j 4
+./cli -- ../demo/informix/dostats.sqsl -d mydb -t "cust*" -f /tmp/stats.sql
+./cli -- ../demo/informix/dostats.sqsl -d mydb -p -P 0
+```
 
 <a name="postgres"></a>
 

@@ -178,3 +178,74 @@ then
     end if;
 end if;
 display "after skipped nested";
+
+{ case statement: value form with multi-value when }
+display "case value";
+for k in "a", "b", "c", "z"
+do
+    case k
+    when "a"
+    then
+	display "alpha";
+    when "b", "c"
+    then
+	display "bc:" || k format full "%s";
+    else
+	display "other:" || k format full "%s";
+    end case;
+end for;
+
+{ case statement: searched form and break/continue }
+display "case searched / break / continue";
+for n in 1, 2, 3, 4, 5
+do
+    case
+    when n == 2
+    then
+	continue;
+    when n == 4
+    then
+	break;
+    when n < 4
+    then
+	display "lt4:" || n format full "%s";
+    else
+	display "other:" || n format full "%s";
+    end case;
+end for;
+
+{ case statement: target evaluated once }
+display "case eval once";
+let hits = 0;
+case (eval('let hits += 1; display hits format full "%i";'))
+when "99"
+then
+    display "no";
+when "1"
+then
+    display "yes";
+end case;
+
+{ skipped case inside if 0 }
+if 0
+then
+    case (case when 1 then 2 else 3 end)
+    when 2
+    then
+	let sk = 1;
+    else
+	let sk = 2;
+    end case;
+end if;
+display "after skipped case";
+
+{ case statement: null does not match null in value form }
+display "case null";
+let nv = null;
+case nv
+when null
+then
+    display "bad";
+else
+    display "else-null";
+esac;

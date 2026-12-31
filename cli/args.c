@@ -102,7 +102,11 @@ char *parse_args(int argc, char **argv, fgw_loc_t *vars, int *w, int *is_html)
     {
 	int rc, opt;
 	char *end;
+#ifdef __GLIBC__
+	char *optstring="+D:HNVw:";
+#else
 	char *optstring="D:HNVw:";
+#endif
 
 	while ((opt=getopt(argc, argv, optstring))!=EOF)
 	    switch(opt)

@@ -48,3 +48,15 @@ misc
 file-data
 
 1
+getopt
+a - 2
+b val 3
+b sep 5
+? z 6
+7
+: b 2
+? b 2
+? ab 2
+1 1
+1 1
+1 1

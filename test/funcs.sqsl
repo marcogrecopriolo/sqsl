@@ -62,3 +62,30 @@ display "file-data";
 append to default;
 display filetotext("funcs-file.res") format full;
 display filetoblob("funcs-file.res") is not null format full;
+
+{ getopt }
+display "getopt";
+let oi = 1;
+while (1)
+do
+    let go, gv, oi = getopt(":ab:c", oi, "-a", "-bval", "-b", "sep", "-z", "--", "pos");
+    if go is null
+    then
+	break;
+    end if;
+    display go, nvl(gv, "-"), oi format full "%s %s %i";
+end while;
+display oi format full "%i";
+
+let go, gv, oi = getopt(":b:", 1, "-b");
+display go, gv, oi format full "%s %s %i";
+let go, gv, oi = getopt("b:", 1, "-b");
+display go, gv, oi format full "%s %s %i";
+let go, gv, oi = getopt("ab", 1, "-ab");
+display go, gv, oi format full "%s %s %i";
+let go, gv, oi = getopt("a", 1, "-");
+display (go is null), oi format full "%i %i";
+let go, gv, oi = getopt("a", 1, "pos", "-a");
+display (go is null), oi format full "%i %i";
+let go, gv, oi = getopt("a", 1);
+display (go is null), oi format full "%i %i";

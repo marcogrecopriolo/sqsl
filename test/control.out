@@ -85,3 +85,16 @@ foreach break / continue
 error log to
 1
 after skipped nested
+case value
+alpha
+bc:b
+bc:c
+other:z
+case searched / break / continue
+lt4:1
+lt4:3
+case eval once
+yes
+after skipped case
+case null
+else-null

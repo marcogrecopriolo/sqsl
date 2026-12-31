@@ -436,7 +436,7 @@ int fgw_sqlexplode(char *src, int srclen, fgw_loc_t *vars, int verbose, int exps
 		    rc=fgw_evalsilent(tokid, opts, t, &expbuf,
 						separator, quotes);
 		    if (rc==RC_NOTFOUND)
-			rc=RC_NDATA;
+			rc=0;
 		    if (rc)
 			goto oopsadaisy;
 /*

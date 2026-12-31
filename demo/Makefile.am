@@ -29,7 +29,7 @@ dist_demo_DATA = workload1.sqsl workload2.sqsl migrate.sqsl \
 
 dist_informixdemo_DATA = informix/database.sqsl informix/columns.sqsl \
 			 informix/indexes.sqsl informix/users.sqsl \
-			 informix/tables.sqsl
+			 informix/tables.sqsl informix/dostats.sqsl
 
 dist_postgresdemo_DATA = postgres/databases.sqsl postgres/tables.sqsl \
 			 postgres/columns.sqsl postgres/indexes.sqsl \

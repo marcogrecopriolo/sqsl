@@ -112,6 +112,16 @@ END WHILE;</pre>
     &lt;statement list&gt; ]
 END IF;</pre>
 
+<pre>CASE [ <a href="#clause_expr">&lt;expression&gt;</a> ]
+WHEN <a href="#clause_exprlist">&lt;expression list&gt;</a> THEN
+    &lt;statement list&gt;
+[ WHEN <a href="#clause_exprlist">&lt;expression list&gt;</a> THEN
+    &lt;statement list&gt;
+... ]
+[ ELSE;
+    &lt;statement list&gt; ]
+END CASE;</pre>
+
 ```sql
 BEGIN IMMEDIATE;
     <statement list>
@@ -150,6 +160,11 @@ Few surprises on how the control statements work:
   code inside the loop blocks.
 - loops can be terminated through the `BREAK` statement, or their reminder be skipped
   with the `CONTINUE` statement.
+- When using the optional `;`-less form of `ELSE`, an `IF` immediately following
+  `ELSE` (even on the next line or separated only by `{ ... }` comments) is
+  parsed as `ELSE IF` (`ELIF`) and does not open a nested `IF` block. Write
+  `ELSE;` whenever the `ELSE` branch starts with a nested `IF` (otherwise the
+  extra `END IF` later fails with a syntax error).
 
 <a name="stmt_sql"></a>
 
@@ -552,6 +567,20 @@ The following classes of functions are on offer:
 
   Returns an environmetal variable value.
 
+- `GETOPT(`[`<string expression>`](#clause_expr)`,` [`<integer expression>`](#clause_expr) `[,` [`<expression>`](#clause_expr)`... ])`
+
+  Stateless option parser returning three values: `(opt, val, next_optind)`.
+  With two arguments, reads `argc` and `argv(optind)` directly (typically
+  starting at `optind = 2` to skip the executable and script name). With three
+  or more arguments, indexes into the supplied argument list starting at `1`.
+  Each option letter in `optstring` may be followed by `:` to require an
+  argument (attached as `-dval` or separate as `-d val`). Stops at `--`
+  (returning `next_optind = optind + 1`), `-`, or the first non-option
+  argument, returning `(null, null, ...)`. Unknown flags (and bundled boolean
+  flags such as `-ab`) return `("?", flag, optind + 1)`. Missing required
+  arguments return `("?", ch, optind + 1)`, or `(":", ch, optind + 1)` if
+  `optstring` starts with `:`.
+
 - `SLEEP(`[`<integer expression>`](#clause_expr)`)`
 
   Suspends the scripts execution for the given number of seconds.
@@ -850,8 +879,8 @@ being selected.
 
 ## Syntax Variations
 
-- `END [CLONE|WAIT|FOR|FOREACH|WHILE|IF]` can be raplaced by `DONE` and `FI` (a la
-  bourne shell). Similarly `ELSE IF` can be replaced by `ELIF`.
+- `END [CLONE|WAIT|FOR|FOREACH|WHILE|IF|CASE]` can be replaced by `DONE`, `FI` and
+  `ESAC` (a la bourne shell). Similarly `ELSE IF` can be replaced by `ELIF`.
 - `errno`, `sqlcode`, `sqlerrd1` and `sqlerrd2` can be accessed directly rather than
   through `DBINFO`
 - `CHARACTER_LENGTH` is a synonym for `CHAR_LENGTH`
@@ -904,7 +933,7 @@ prefix the above with any of the following options to change expansion behavior:
 | Syntax | Description |
 | --- | --- |
 | `[ CODED \| LONE \| SILENT \| INCLUDE ]` | Specifies which expansion should be performed. `CODED` will open a code/description pick list (only the code is returned), `LONE` will open a description only pick list, `SILENT` will just do a plain expansion, while `INCLUDE` recursively includes the expansions found while processing the outer one. |
-| `[ SINGLE \| MULTI ]` | Specifies whether the expansion should return one or more values. For pick lists, this controls whether multiple selections are allowed. For silent expansions, whether only the first or all values should be returned. It does not apply to includes. |
+| `[ SINGLE \| MULTIPLE ]` | Specifies whether the expansion should return one or more values. For pick lists, this controls whether multiple selections are allowed. For silent expansions, whether only the first or all values should be returned. It does not apply to includes. |
 | `PUT` [`<variable>`](#clause_variable) | Stores the output of the expansion in the variable specified. |
 | `QUOTES` [`<expression>`](#clause_expr) | Specifies quotes to surround each value returned by get or multiple expansions. Default is none. Enter two characters to specify differring start and end quotes. |
 | `SEPARATOR` [`<expression>`](#clause_expr) | Specifies the entry separator between each value returned by get or multiple expansions. Default is blank. |
@@ -913,8 +942,8 @@ A few gotchas:
 
 - default behavior is `CODED SINGLE` (only because I use it a lot :-) wherever pick
   lists are allowed, and SILENT otherwise
-- `QUOTES` and `SEPARATOR` are illegal with `SINGLE`, and imply `MULTI` (so, `MULTI`
-  usage is redundant, with them)
+- `QUOTES` and `SEPARATOR` are illegal with `SINGLE`, and imply `MULTIPLE` (so,
+  `MULTIPLE` usage is redundant, with them)
 - pick list expansions will fail if the pick list is empty, while `GET` and `SILENT`
   expansions can happily expand to nothing. this is useful to silently execute external
   applications

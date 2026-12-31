@@ -1,0 +1,620 @@
+{ Informix UPDATE STATISTICS generator and runner modeled after Art Kagel's
+  dostats + drive_dostats (utils2_ak).
+
+  Implements:
+    - Database selection with MATCHES wildcards (-d, optional -h host)
+    - Table filtering: MATCHES pattern (-t), include (-i), exclude (-x),
+      supporting repeatable flags and @file table lists
+    - Stored procedure recompilation (-p) with separate PDQPRIORITY (-P)
+    - Art Kagel's distribution policy:
+        1. UPDATE STATISTICS LOW FOR TABLE <table>
+        2. Tables with nrows <= -b threshold get HIGH on all non-blob columns
+        3. Larger tables get HIGH on every leading index key (part1, abs for
+           DESC) and MEDIUM on all remaining non-blob columns
+        4. BYTE/TEXT columns are skipped
+    - Optional DISTRIBUTIONS ONLY (-D), tunable HIGH resolution (-r),
+      MEDIUM resolution (-m), MEDIUM confidence (-c), PDQPRIORITY (-Q),
+      and LOCK MODE WAIT (-w)
+    - Script generation / dry-run mode (-f <file>, -f - or -n for stdout)
+    - Built-in parallel worker execution (-j <nprocs>) using CLONE +
+      ipc:mkpipe with snake-draft size balancing (largest-first, or
+      smallest-first with -a)
+    - Error handling (-E to continue on SQL errors), quiet (-q), verbose (-v)
+
+  Usage (via cli):
+    ./cli -- ../demo/informix/dostats.sqsl -d <dbpat> [options]
+
+  Examples:
+    ./cli -- ../demo/informix/dostats.sqsl -d mydb -n
+    ./cli -- ../demo/informix/dostats.sqsl -d "app*" -D -Q 50 -j 4
+    ./cli -- ../demo/informix/dostats.sqsl -d mydb -t "cust*" -f /tmp/stats.sql
+    ./cli -- ../demo/informix/dostats.sqsl -d mydb -p -P 0
+}
+
+output width 0;
+
+let dbpat = "";
+let host = "";
+let tblpat = "";
+let do_procs = 0;
+let procs_explicit = 0;
+let tables_explicit = 0;
+let dist_only = 0;
+let pdq_tbl = 50;
+let pdq_proc = 0;
+let hres = "0.5";
+let mres = "2.5";
+let mconf = "0.95";
+let small_thresh = 1000;
+let outfile = "";
+let nprocs = 1;
+let asc_order = 0;
+let lockwait = 0;
+let cont_err = 0;
+let quiet = 0;
+let verbose = 0;
+let show_help = 0;
+
+let inc_set("") = 0;
+dispose inc_set("");
+let inc_count = 0;
+let exc_set("") = 0;
+dispose exc_set("");
+let exc_count = 0;
+
+{ --- Parse argc/argv via stateless getopt() (argv(0)=cli, argv(1)=script) --- }
+let delim = ascii(1);
+let bad_arg = 0;
+let bad_msg = "";
+let argi = 2;
+while (1)
+do
+    let flg, val, argi = getopt(":d:h:t:i:x:pQ:P:r:m:c:b:Df:nj:aw:EqvH", argi);
+    if flg is null
+    then
+	break;
+    end if;
+    case flg
+    when ":" then
+	let bad_arg, bad_msg = 1, "option -" || val || " requires an argument";
+	break;
+    when "?" then
+	let bad_arg, bad_msg = 1, "unknown option: -" || val;
+	break;
+    when "H" then let show_help = 1;
+    when "p" then let do_procs, procs_explicit = 1, 1;
+    when "D" then let dist_only = 1;
+    when "n" then let outfile = "-";
+    when "a" then let asc_order = 1;
+    when "E" then let cont_err = 1;
+    when "q" then let quiet = 1;
+    when "v" then let verbose = 1;
+    when "d" then let dbpat = val;
+    when "h" then let host = val;
+    when "t" then let tblpat, tables_explicit = val, 1;
+    when "Q" then let pdq_tbl = val::int;
+    when "P" then let pdq_proc = val::int;
+    when "r" then let hres = val;
+    when "m" then let mres = val;
+    when "c" then let mconf = val;
+    when "b" then let small_thresh = val::int;
+    when "f" then let outfile = val;
+    when "j" then let nprocs = val::int;
+    when "w" then let lockwait = val::int;
+    when "i", "x" then
+	let tables_explicit = (tables_explicit or flg == "i");
+	if substr(val, 1, 1) == "@" and length(val) > 1
+	then
+	    let listfile = substr(val, 2, length(val) - 1);
+	    foreach input from listfile pattern delimited by delim into entry
+	    do
+		if entry is null or length(entry) == 0
+		then
+		    continue;
+		end if;
+		if substr(entry, 1, 1) == "#"
+		then
+		    continue;
+		end if;
+		if flg == "i"
+		then
+		    let inc_set(entry) = 1;
+		    let inc_count += 1;
+		else
+		    let exc_set(entry) = 1;
+		    let exc_count += 1;
+		end if;
+	    end foreach;
+	elif flg == "i"
+	then
+	    let inc_set(val) = 1;
+	    let inc_count += 1;
+	else
+	    let exc_set(val) = 1;
+	    let exc_count += 1;
+	end if;
+    esac;
+end while;
+
+if bad_arg == 0 and argi < argc
+then
+    let bad_arg = 1;
+    let bad_msg = "unexpected argument: " || argv(argi);
+end if;
+
+if show_help or bad_arg or length(dbpat) == 0
+then
+    if bad_arg
+    then
+	display "dostats: " || bad_msg format full "%s";
+    elif show_help == 0 and length(dbpat) == 0
+    then
+	display "dostats: -d <database> is required" format full "%s";
+    end if;
+    display "Usage: cli -- dostats.sqsl -d <dbpat> [options]" format full "%s";
+    display "  -d <dbpat>      database name or MATCHES pattern (required)" format full "%s";
+    display "  -h <host>       Informix server name (appended as @host)" format full "%s";
+    display "  -t <tblpat>     table MATCHES pattern" format full "%s";
+    display "  -i <tbl|@file>  include table or list file (repeatable)" format full "%s";
+    display "  -x <tbl|@file>  exclude table or list file (repeatable)" format full "%s";
+    display "  -p              recompile stored procedures (only procs if no -t/-i)" format full "%s";
+    display "  -Q <pct>        PDQPRIORITY for tables (default 50)" format full "%s";
+    display "  -P <pct>        PDQPRIORITY for procedures (default 0)" format full "%s";
+    display "  -r <res>        HIGH resolution (default 0.5)" format full "%s";
+    display "  -m <res>        MEDIUM resolution (default 2.5)" format full "%s";
+    display "  -c <conf>       MEDIUM confidence (default 0.95)" format full "%s";
+    display "  -b <nrows>      small-table HIGH threshold (default 1000, 0 disables)" format full "%s";
+    display "  -D              use DISTRIBUTIONS ONLY after LOW" format full "%s";
+    display "  -f <file>       write SQL to file instead of executing (- for stdout)" format full "%s";
+    display "  -n              dry-run to stdout (alias for -f -)" format full "%s";
+    display "  -j <nprocs>     parallel workers via CLONE + ipc:mkpipe (default 1)" format full "%s";
+    display "  -a              process smallest tables first" format full "%s";
+    display "  -w <secs>       SET LOCK MODE TO WAIT <secs>" format full "%s";
+    display "  -E              continue on SQL errors" format full "%s";
+    display "  -q              quiet mode" format full "%s";
+    display "  -v              verbose mode (print each SQL statement)" format full "%s";
+    display "  -H              show this help" format full "%s";
+    exit;
+end if;
+
+if nprocs < 1
+then
+    let nprocs = 1;
+end if;
+let do_tables = 1;
+if procs_explicit and tables_explicit == 0
+then
+    let do_tables = 0;
+end if;
+if procs_explicit == 0 and tables_explicit == 0
+then
+    let do_procs = 1;
+end if;
+
+let dist_sfx = "";
+if dist_only
+then
+    let dist_sfx = " distributions only";
+end if;
+
+{ initialize output file if writing script }
+if length(outfile) > 0 and outfile != "-"
+then
+    output to outfile;
+    display "{ Generated by demo/informix/dostats.sqsl at " ||
+	(current year to second) || " }" format full "%s";
+    append to default;
+end if;
+
+{ --- Resolve matching databases from sysmaster --- }
+let sysdb = "sysmaster";
+if length(host) > 0
+then
+    let sysdb = sysdb || "@" || host;
+end if;
+
+connect to sysdb source ifmx as "sysm";
+let dbs(0) = "";
+dispose dbs(0);
+let ndbs = 0;
+foreach select name from sysdatabases
+    where name matches ?
+    order by name
+    using dbpat
+    into dbname
+do
+    let ndbs += 1;
+    let dbs(ndbs) = dbname;
+end foreach;
+disconnect "sysm";
+
+if ndbs == 0
+then
+    display "dostats: no databases matched " || dbpat format full "%s";
+    exit;
+end if;
+
+let grand_ok, grand_fail = 0, 0;
+let start_all = current year to second;
+
+let di = 1;
+while di <= ndbs
+do
+    let curdb = dbs(di);
+    let target = curdb;
+    if length(host) > 0
+    then
+	let target = target || "@" || host;
+    end if;
+    let di += 1;
+
+    if quiet == 0 and outfile != "-"
+    then
+	display "=== Database: " || target || " ===" format full "%s";
+    end if;
+
+    if length(outfile) > 0
+    then
+	if outfile != "-"
+	then
+	    append to outfile;
+	end if;
+	display "database " || curdb || ";" format full "%s";
+	if outfile != "-"
+	then
+	    append to default;
+	end if;
+    end if;
+
+    { --- Collect tables (and optional procedures) --- }
+    connect to target source ifmx as "work";
+
+    let tbl_name(0), tbl_id(0), tbl_rows(0) = "", 0, 0.0;
+    dispose tbl_name(0);
+    dispose tbl_id(0);
+    dispose tbl_rows(0);
+    let ntbl = 0;
+
+    if do_tables
+    then
+	let pat_use = tblpat;
+	if length(pat_use) == 0
+	then
+	    let pat_use = "*";
+	end if;
+	let order_dir = "desc";
+	if asc_order
+	then
+	    let order_dir = "asc";
+	end if;
+	foreach select tabid, tabname,
+		       case when nrows < 0 then 0 else nrows end
+	    from systables
+	    where tabid >= 100 and tabtype = 'T' and tabname matches ?
+	    order by 3 <+get order_dir+>, tabname asc
+	    using pat_use
+	    into tid, tname, trows
+	do
+	    if inc_count > 0 and inc_set(tname) is null
+	    then
+		continue;
+	    end if;
+	    if exc_count > 0 and exc_set(tname) is not null
+	    then
+		continue;
+	    end if;
+	    let ntbl += 1;
+	    let tbl_id(ntbl), tbl_name(ntbl), tbl_rows(ntbl) = tid, tname, trows;
+	end foreach;
+    end if;
+
+    let proc_list(0) = "";
+    dispose proc_list(0);
+    let nproc = 0;
+    if do_procs
+    then
+	foreach select procname from sysprocedures
+	    where mode in ('O', 'D') and procname not matches 'sys*'
+	    order by procname
+	    into pname
+	do
+	    let nproc += 1;
+	    let proc_list(nproc) = pname;
+	end foreach;
+    end if;
+
+    { --- Build per-table UPDATE STATISTICS plan --- }
+    let t_stmt_start(0), t_stmt_end(0) = 0, 0;
+    dispose t_stmt_start(0);
+    dispose t_stmt_end(0);
+    let all_stmts(0) = "";
+    dispose all_stmts(0);
+    let nall = 0;
+
+    let ti = 1;
+    while ti <= ntbl
+    do
+	let tid, tname, trows = tbl_id(ti), tbl_name(ti), tbl_rows(ti);
+	let t_stmt_start(ti) = nall + 1;
+
+	{ Step 1: LOW for table (updates nrows, npused, index metadata) }
+	let nall += 1;
+	let all_stmts(nall) = "update statistics low for table " || tname;
+
+	{ Step 2: classify non-blob columns via expansion facility }
+	let high_cols, med_cols = "", "";
+	if small_thresh > 0 and trows <= small_thresh
+	then
+	    { Small table: HIGH on every non-blob column in one pass }
+	    let high_cols = '<+silent separator ", " select colname from syscolumns where tabid = <+get tid+> and mod(coltype, 256) not in (11, 12) order by colno+>';
+	else
+	    { Large table: HIGH on leading index keys (abs handles DESC) }
+	    let high_cols = '<+silent separator ", " select distinct c.colname from sysindexes i, syscolumns c where i.tabid = <+get tid+> and i.part1 <> 0 and c.tabid = i.tabid and c.colno = abs(i.part1) and mod(c.coltype, 256) not in (11, 12)+>';
+
+	    { MEDIUM on all remaining non-blob columns }
+	    let med_cols = '<+silent separator ", " select c.colname from syscolumns c where c.tabid = <+get tid+> and mod(c.coltype, 256) not in (11, 12) and c.colno not in (select abs(part1) from sysindexes where tabid = <+get tid+> and part1 <> 0) order by c.colno+>';
+	end if;
+
+	if length(high_cols) > 0
+	then
+	    let nall += 1;
+	    let all_stmts(nall) = "update statistics high for table " ||
+		tname || " (" || high_cols || ") resolution " || hres ||
+		dist_sfx;
+	end if;
+	if length(med_cols) > 0
+	then
+	    let nall += 1;
+	    let all_stmts(nall) = "update statistics medium for table " ||
+		tname || " (" || med_cols || ") resolution " || mres ||
+		" " || mconf || dist_sfx;
+	end if;
+
+	let t_stmt_end(ti) = nall;
+	let ti += 1;
+    end while;
+
+    disconnect "work";
+
+    { --- Execute (optionally in parallel via CLONE + ipc:mkpipe) --- }
+    let db_ok, db_fail = 0, 0;
+    let use_workers = nprocs;
+    if use_workers > ntbl
+    then
+	let use_workers = ntbl;
+    end if;
+    if use_workers < 1
+    then
+	let use_workers = 1;
+    end if;
+
+    if length(outfile) > 0
+    then
+	if outfile != "-"
+	then
+	    append to outfile;
+	end if;
+	if ntbl > 0
+	then
+	    display "set pdqpriority " || pdq_tbl || ";" format full "%s";
+	    if lockwait > 0
+	    then
+		display "set lock mode to wait " || lockwait || ";" format full "%s";
+	    end if;
+	    let si = 1;
+	    while si <= nall
+	    do
+		display all_stmts(si) || ";" format full "%s";
+		let db_ok += 1;
+		let si += 1;
+	    end while;
+	end if;
+	if outfile != "-"
+	then
+	    append to default;
+	end if;
+    elif use_workers == 1
+    then
+	if ntbl > 0
+	then
+	    connect to target source ifmx as "run";
+	    whenever error continue;
+	    <+get "set pdqpriority " || pdq_tbl+>;
+	    if lockwait > 0
+	    then
+		<+get "set lock mode to wait " || lockwait+>;
+	    end if;
+	    whenever error stop;
+	end if;
+
+	let si = 1;
+	while si <= nall
+	do
+	    let stmt = all_stmts(si);
+	    let si += 1;
+	    if verbose
+	    then
+		display stmt || ";" format full "%s";
+	    end if;
+	    whenever error continue;
+	    <+get stmt+>;
+	    let rc = sqlcode();
+	    whenever error stop;
+	    if rc < 0
+	    then
+		let db_fail += 1;
+		display "ERROR (" || rc || "): " || stmt format full "%s";
+		if cont_err == 0
+		then
+		    break;
+		end if;
+	    else
+		let db_ok += 1;
+	    end if;
+	end while;
+
+	if ntbl > 0
+	then
+	    disconnect "run";
+	end if;
+    else;
+	{ Parallel execution: snake-draft balance tables across CLONE workers }
+	if quiet == 0
+	then
+	    display "  running " || ntbl || " tables across " || use_workers ||
+		" workers" format full "%s";
+	end if;
+	invoke ipc:mkpipe returning rfd, wfd;
+	clone use_workers into wid, wp(wid);
+	    let rc = sclose(rfd);
+	    let wok, wfail = 0, 0;
+	    connect to target source ifmx as "wrun";
+	    whenever error continue;
+	    <+get "set pdqpriority " || pdq_tbl+>;
+	    if lockwait > 0
+	    then
+		<+get "set lock mode to wait " || lockwait+>;
+	    end if;
+	    whenever error stop;
+
+	    let ti = 1;
+	    while ti <= ntbl
+	    do
+		{ snake-draft assignment: 1..W, W..1, 1..W, ... }
+		let grp = ((ti - 1) - mod(ti - 1, use_workers)) / use_workers;
+		let slot = mod(ti - 1, use_workers) + 1;
+		if mod(grp, 2) == 1
+		then
+		    let owner_w = use_workers - slot + 1;
+		else
+		    let owner_w = slot;
+		end if;
+		if owner_w == wid
+		then
+		    let si = t_stmt_start(ti);
+		    let se = t_stmt_end(ti);
+		    let stop_tbl = 0;
+		    while si <= se and stop_tbl == 0
+		    do
+			let stmt = all_stmts(si);
+			let si += 1;
+			if verbose
+			then
+			    display "[w" || wid || "] " || stmt || ";"
+				format full "%s";
+			end if;
+			whenever error continue;
+			<+get stmt+>;
+			let rc = sqlcode();
+			whenever error stop;
+			if rc < 0
+			then
+			    let wfail += 1;
+			    display "[w" || wid || "] ERROR (" || rc || "): " ||
+				stmt format full "%s";
+			    if cont_err == 0
+			    then
+				let stop_tbl = 1;
+			    end if;
+			else
+			    let wok += 1;
+			end if;
+		    end while;
+		end if;
+		let ti += 1;
+	    end while;
+
+	    disconnect "wrun";
+	    write to wfd;
+	    display wid, wok, wfail format delimited;
+	    append to default;
+	    let rc = sclose(wfd);
+	    exit 0;
+	end clone;
+
+	let rc = sclose(wfd);
+	foreach read from rfd pattern delimited into rw, rok, rfail
+	do
+	    let db_ok += rok::int;
+	    let db_fail += rfail::int;
+	end foreach;
+	let rc = sclose(rfd);
+	wait for wp.* into pid, r;
+	end wait;
+    end if;
+
+    { --- Stored procedures (separate PDQPRIORITY, always sequential) --- }
+    if do_procs and nproc > 0
+    then
+	if length(outfile) > 0
+	then
+	    if outfile != "-"
+	    then
+		append to outfile;
+	    end if;
+	    display "set pdqpriority " || pdq_proc || ";" format full "%s";
+	    let pi = 1;
+	    while pi <= nproc
+	    do
+		display "update statistics for procedure " || proc_list(pi) || ";"
+		    format full "%s";
+		let db_ok += 1;
+		let pi += 1;
+	    end while;
+	    if outfile != "-"
+	    then
+		append to default;
+	    end if;
+	else
+	    connect to target source ifmx as "prun";
+	    whenever error continue;
+	    <+get "set pdqpriority " || pdq_proc+>;
+	    if lockwait > 0
+	    then
+		<+get "set lock mode to wait " || lockwait+>;
+	    end if;
+	    whenever error stop;
+	    let pi = 1;
+	    while pi <= nproc
+	    do
+		let stmt = "update statistics for procedure " || proc_list(pi);
+		if verbose
+		then
+		    display stmt || ";" format full "%s";
+		end if;
+		whenever error continue;
+		<+get stmt+>;
+		let rc = sqlcode();
+		whenever error stop;
+		if rc < 0
+		then
+		    let db_fail += 1;
+		    display "ERROR (" || rc || "): " || stmt format full "%s";
+		    if cont_err == 0
+		    then
+			break;
+		    end if;
+		else
+		    let db_ok += 1;
+		end if;
+		let pi += 1;
+	    end while;
+	    disconnect "prun";
+	end if;
+    end if;
+
+    let grand_ok += db_ok;
+    let grand_fail += db_fail;
+    if quiet == 0 and outfile != "-"
+    then
+	display "  done: " || ntbl || " tables, " || nproc || " procs, " ||
+	    db_ok || " ok, " || db_fail || " failed" format full "%s";
+    end if;
+end while;
+
+if quiet == 0 and outfile != "-"
+then
+    display "Total: " || grand_ok || " ok, " || grand_fail || " failed (" ||
+	start_all || " -> " || (current year to second) || ")"
+	format full "%s";
+end if;

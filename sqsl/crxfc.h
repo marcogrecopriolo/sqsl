@@ -54,6 +54,7 @@ extern int rxf_fopen(fgw_stacktype *s);
 extern int rxf_popen(fgw_stacktype *s);
 extern int rxf_sclose(fgw_stacktype *s);
 extern int rxf_getenv(fgw_stacktype *s);
+extern int rxf_getopt(fgw_stacktype *s);
 extern int rxf_eval(fgw_stacktype *s);
 
 extern int rxf_index(fgw_stacktype *s);

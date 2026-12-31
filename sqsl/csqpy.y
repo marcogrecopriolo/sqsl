@@ -250,7 +250,7 @@ fgw_fdesc	*fd;		/* output statements */
 
 %nonassoc KW_BEGIN KW_IMMEDIATE KW_COMPOUND KW_S_END
 %nonassoc KW_QUIT
-%nonassoc KW_FOR KW_FOREACH KW_WHILE KW_CLONE KW_PARENT KW_WAIT KW_IF KW_ELIF KW_ELSE KW_FI KW_THEN KW_DO KW_DONE KW_C_END
+%nonassoc KW_FOR KW_FOREACH KW_WHILE KW_CLONE KW_PARENT KW_WAIT KW_IF KW_ELIF KW_ELSE KW_FI KW_ESAC KW_THEN KW_DO KW_DONE KW_C_END
 %nonassoc KW_CONTINUE KW_BREAK KW_EXIT
 %nonassoc KW_DISPLAY KW_LET KW_DISPOSE KW_INVOKE KW_STORE KW_LOAD KW_UNLOAD KW_WHENEVER
 %nonassoc KW_PIPE KW_APPEND KW_OUTPUT KW_WRITE KW_INPUT KW_READ KW_WIDTH KW_REJECT KW_BLOCKSIZE
@@ -561,6 +561,10 @@ stmt2:	  {
 		    c.stmt_type=T_IF;
 		    stop_tok=KW_THEN;
 		    break;
+		  case KW_CASE:
+		    c.stmt_type=T_CASE;
+		    stop_tok=KW_WHEN;
+		    break;
 		  case KW_WHILE:
 		    c.stmt_type=T_WHILE;
 		    stop_tok=KW_DO;
@@ -635,13 +639,25 @@ stmt2:	  {
 			    rsx_elif();
                             FAILCHECK;
 			} lastok1
+	| KW_WHEN	{
+			    controlstack_t *c;
+
+			    if (!pstate->control.count)
+				FAILSYN;
+			    c=(controlstack_t *) fgw_stackpeek(&pstate->control);
+			    if (c->stmt_type!=T_CASE)
+				FAILSYN;
+			} t_elstc then lastok {
+			    rsx_when();
+			    FAILCHECK;
+			} lastok1
 	| KW_ELSE lastok	{
 			    controlstack_t *c;
 
 			    if (!pstate->control.count)
 				FAILSYN;
 			    c=(controlstack_t *) fgw_stackpeek(&pstate->control);
-			    if (c->stmt_type!=T_IF)
+			    if (c->stmt_type!=T_IF && c->stmt_type!=T_CASE)
 				FAILSYN;
 			    rsx_else(c);
 			} lastok1
@@ -654,6 +670,16 @@ stmt2:	  {
 			    if (c->stmt_type!=T_IF)
 				FAILSYN;
 			    rsx_endctrl();
+			}
+	| endcase KW_LASTOK	{
+			    controlstack_t *c;
+
+			    if (!pstate->control.count)
+				FAILSYN;
+			    c=(controlstack_t *) fgw_stackpeek(&pstate->control);
+			    if (c->stmt_type!=T_CASE)
+				FAILSYN;
+			    rsx_endcase(c);
 			}
 	| KW_PARENT lastok {
 			    controlstack_t *c;
@@ -694,6 +720,9 @@ elif:	  KW_ELIF
 ;
 endif:	  KW_FI
 	| KW_C_END KW_IF
+;
+endcase:  KW_ESAC
+	| KW_C_END KW_CASE
 ;
 /*
 ** control statements: openers
@@ -782,6 +811,14 @@ ctrl:	  KW_FOR ovarcl	{
 	| KW_IF t_aexp then lastok	{
 			    rsx_if();
                             FAILCHECK;
+			} lastok1
+	| KW_CASE lastok	{
+			    rsx_case(0);
+			    FAILCHECK;
+			} lastok1
+	| KW_CASE t_aexp lastok	{
+			    rsx_case(1);
+			    FAILCHECK;
 			} lastok1
 ;
 do:	  _empty_
@@ -3044,6 +3081,7 @@ static tokenlist_t tokenlist[]=
     "else", NULL, KW_ELSE, 0, 0, NULL,
     "then", NULL, KW_THEN, 0, 0, NULL,
     "fi", NULL, KW_FI, 0, 0, NULL,
+    "esac", NULL, KW_ESAC, 0, 0, NULL,
     "done", NULL, KW_DONE, 0, 0, NULL,
     "do", NULL, KW_DO, 0, 0, NULL,
     "continue", NULL, KW_CONTINUE, 0, 0, NULL,
@@ -3275,7 +3313,8 @@ static tokenlist_t tokenlist[]=
 
     "lower", rxf_lower, KW_FNCT, 0, 1, NULL,
     "upper", rxf_upper, KW_FNCT, 0, 1, NULL,
-    "initcap", rxf_initcap, KW_FNCT, 0, 1, NULL
+    "initcap", rxf_initcap, KW_FNCT, 0, 1, NULL,
+    "getopt", rxf_getopt, KW_FNCT, 0, -1, NULL
 };
 
 #define ERRCONTEXTLEN	10
@@ -3451,6 +3490,11 @@ static void draintokens_ctrl(int stop_tok)
 	  case KW_END:
 	    if (case_depth>0)
 		case_depth--;
+	    else if (stop_tok==KW_WHEN)
+	    {
+		pstate->phase1.next_stmt_start=pstate->tokstart;
+		goto end;
+	    }
 	    break;
 	  case TOK_ERROR:
 	  case ';':
@@ -3460,7 +3504,9 @@ static void draintokens_ctrl(int stop_tok)
 	  default:
 	    if (stop_tok && tok==stop_tok && case_depth==0)
 	    {
-		pstate->phase1.next_stmt_start=pstate->ibufp;
+		pstate->phase1.next_stmt_start=(stop_tok==KW_WHEN)?
+						pstate->tokstart:
+						pstate->ibufp;
 		goto end;
 	    }
 	    break;
@@ -4117,6 +4163,7 @@ redirhack:
 		t=KW_S_END;
 		break;
 	      case KW_IF:
+	      case KW_CASE:
 	      case KW_FOR:
 	      case KW_FOREACH:
 	      case KW_WHILE:

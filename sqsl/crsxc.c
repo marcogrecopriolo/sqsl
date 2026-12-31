@@ -93,7 +93,7 @@ void rsx_breaks(int state)
 
     i=pstate->control.count;
     c=(controlstack_t *) fgw_stackpeek(&pstate->control);
-    while (i && c->stmt_type==T_IF)
+    while (i && (c->stmt_type==T_IF || c->stmt_type==T_CASE))
     {
 	i--;
 	c->state=S_DISABLED;
@@ -464,6 +464,116 @@ void rsx_else(controlstack_t *c)
 	c->state=S_ACTIVE;
     else
 	c->state=S_DISABLED;
+}
+
+/*
+** case opener
+** optional target expression in pstate->pcode (kept on exprlist)
+*/
+void rsx_case(int has_expr)
+{
+    controlstack_t c;
+
+    memset(&c, 0, sizeof(c));
+    c.stmt_type=T_CASE;
+    c.state=S_IF;
+    if (has_expr)
+    {
+	exprstack_t *e;
+
+	status=rxx_execute(NULL, NULL);
+	if (status)
+	    return;
+	e=(exprstack_t *) fgw_stackpeek(&pstate->exprlist);
+	if (e->type==CSTRINGTYPE && (e->flags & EF_NOTONTSS) &&
+	    !rxu_isnull(e))
+	{
+	    char *cp=fgw_tssmalloc(&pstate->exphead, strlen(e->val.string)+1);
+
+	    if (!cp)
+	    {
+		status=RC_NOMEM;
+		return;
+	    }
+	    strcpy(cp, e->val.string);
+	    e->val.string=cp;
+	    e->flags&=~EF_NOTONTSS;
+	}
+	c.forcount=1;
+    }
+    fgw_stackpush(&pstate->control, (char *) &c);
+}
+
+/*
+** case when branch
+** expression list in pstate->pcode
+*/
+void rsx_when()
+{
+    controlstack_t *c;
+    exprstack_t *e;
+    int ec, i, matched=0;
+
+    c=(controlstack_t *) fgw_stackpeek(&pstate->control);
+    if (c->state!=S_IF)
+    {
+	c->state=S_DISABLED;
+	return;
+    }
+    status=rxx_execute(NULL, NULL);
+    if (status)
+	return;
+    e=rxu_arglist(&pstate->exprlist, &ec);
+    if (c->forcount)
+    {
+	exprstack_t *target=e-1;
+
+	for (i=0; i<ec; i++)
+	{
+	    int n, t;
+
+	    t=rxu_compare(rxu_exprtype(target->type, (e+i)->type),
+			  target, e+i, &n);
+	    if (!n && !t)
+	    {
+		matched=1;
+		break;
+	    }
+	}
+    }
+    else
+    {
+	for (i=0; i<ec; i++)
+	{
+	    int n, r;
+
+	    r=rxu_toboolean(e+i, &n);
+	    if (!n && r)
+	    {
+		matched=1;
+		break;
+	    }
+	}
+    }
+    for (i=0; i<ec; i++)
+	rxu_freetssstack(e+i);
+    fgw_stackdrop(&pstate->exprlist, ec);
+    c->state=matched? S_ACTIVE: S_IF;
+}
+
+/*
+** end case
+*/
+void rsx_endcase(controlstack_t *c)
+{
+    if (c->forcount)
+    {
+	exprstack_t *e=(exprstack_t *) fgw_stackpeek(&pstate->exprlist);
+
+	rxu_freetssstack(e);
+	fgw_stackdrop(&pstate->exprlist, 1);
+    }
+    rsx_endctrl();
 }
 
 /*
