@@ -1,133 +1,128 @@
 # Structured Query Scripting Language demo scripts
 
 Several scripts are provided in the `demo` directory that demonstrate some of the
-structured query scripting language capabilities. Informix-specific scripts live
-under `demo/informix/`, and PostgreSQL-specific scripts live under
-`demo/postgres/`.
+structured query scripting language capabilities. All scripts are ready to run
+without editing, though some expect environment variables, interactive prompts,
+or a specific database engine as noted below.
 
-[informix/database.sqsl](#database), [informix/tables.sqsl](#tables),
-[informix/columns.sqsl](#columns), [informix/indexes.sqsl](#indexes) and
-[informix/users.sqsl](#users) provide dbaccess or onmonitor like reports
-listing, unsurprisingly, all the databases in an instance, all the tables in a database
-(chosen through a drop down list), all the columns or indexes in a table (selected
-through two drop down lists...) and all the users and related rights in a database.
+- [Informix](#informix)
+- [Postgres](#postgres)
+- [Migration](#migration)
+- [Workload](#workload)
+- [Web server](#web-server)
+- [Various](#various)
 
-[postgres/databases.sqsl](#pg-databases), [postgres/tables.sqsl](#pg-tables),
-[postgres/columns.sqsl](#pg-columns), [postgres/indexes.sqsl](#pg-indexes),
-[postgres/roles.sqsl](#pg-roles) and [postgres/activity.sqsl](#pg-activity)
-provide equivalent catalog reports for PostgreSQL, plus a live session monitor
-backed by `pg_stat_activity`.
+<a name="informix"></a>
 
-[workload1.sqsl](#workload1) and [workload2.sqsl](#workload2)
-demonstrate ways to
-quickly set up multiple processes all connecting to a single database and generating sql
-load across any supported SQL source. The first script uses a hash of prepared statements,
-while the second uses the expansion facility.
+## Informix
 
-[migrate.sqsl](#migrate) demonstrates parallel data transfer across two engines using
-output redirection.
+The scripts under `demo/informix/` target Informix (`sysmaster` / system
+catalogs) and provide `dbaccess`- or `onmonitor`-like reports listing all the
+databases in an instance, all the tables in a database (chosen through a drop
+down list), all the columns or indexes in a table (selected through two drop
+down lists), and all the users and related rights in a database.
 
-[httpd.sqsl](#httpd) demonstrates a daemonising pre-forking HTTP/1.1 server built on the `net`
-stream library.
-
-[ipcagg.sqsl](#ipcagg) demonstrates parallel worker aggregation using the `ipc`
-stream library (`ipc:mkpipe`, `ipc:listen_ipc`, `ipc:wait_fd`).
-
-[logreport.sqsl](#logreport) parses `httpd.sqsl` request logs with a
-`PATTERN` expression and reports counts by status code, path, and worker PID.
-
-All scripts are fully functional, with the exception of `migrate.sqsl` which requires
-source/destination environment variables and a table list file before it can be used.
-The scripts under `demo/informix/` target Informix (`sysmaster` / system catalogs),
-and the scripts under `demo/postgres/` target PostgreSQL (`pg_catalog`).
-
-<a name="database"></a>
-
-## informix/database.sqsl
+### [database.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/informix/database.sqsl)
 
 Connects to `sysmaster` and lists all databases from `sysdatabases` with owner,
 creation date, `partnum`, and logging status (`B` buffered, `A` ANSI, `U`
 unbuffered, `N` none).
 
-<a name="tables"></a>
-
-## informix/tables.sqsl
+### [tables.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/informix/tables.sqsl)
 
 Connects to `sysmaster`, prompts for a database with `<+lone ...+>`, and lists
 tables from `systables` ordered by `tabid` with `partnum`, owner, creation date,
 row count, and type (`View`, `GLS/ver`, `Synonym`, `Fragmented`, or `Plain`).
 
-<a name="columns"></a>
-
-## informix/columns.sqsl
+### [columns.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/informix/columns.sqsl)
 
 Prompts for a database and table (`<+lone ...+>` / `<+coded ...+>`), then lists
 columns from `syscolumns` with decoded data type, length/precision, and
 nullability.
 
-<a name="indexes"></a>
-
-## informix/indexes.sqsl
+### [indexes.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/informix/indexes.sqsl)
 
 Prompts for a database and table, then lists indexes from `sysindexes` with
 owner, type, clustering flag, and all key columns (`part1`–`part8`).
 
-<a name="users"></a>
-
-## informix/users.sqsl
+### [users.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/informix/users.sqsl)
 
 Prompts for a database and lists users from `sysusers` with their privilege
 level (`DBA`, `Resource`, or `Normal`).
 
-<a name="pg-databases"></a>
+<a name="postgres"></a>
 
-## postgres/databases.sqsl
+## Postgres
+
+The scripts under `demo/postgres/` target PostgreSQL (`pg_catalog`) and
+provide equivalent catalog reports, plus a live session monitor backed by
+`pg_stat_activity`.
+
+### [databases.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/postgres/databases.sqsl)
 
 Lists all databases from `pg_database` with owner, encoding, template and
 connection flags, and size (showing `n/a` when the current role lacks `CONNECT`
 privilege).
 
-<a name="pg-tables"></a>
-
-## postgres/tables.sqsl
+### [tables.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/postgres/tables.sqsl)
 
 Connects to `postgres`, prompts for a database with `<+lone ...+>`, and lists
 user tables, views, materialized views, partitioned tables, sequences, and
 foreign tables with owner, estimated rows, and total on-disk size.
 
-<a name="pg-columns"></a>
-
-## postgres/columns.sqsl
+### [columns.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/postgres/columns.sqsl)
 
 Prompts for a database and relation (`schema.name`), then lists column
 positions, names, formatted SQL types, nullability, and default expressions.
 
-<a name="pg-indexes"></a>
-
-## postgres/indexes.sqsl
+### [indexes.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/postgres/indexes.sqsl)
 
 Prompts for a database and relation (`schema.name`), then lists each index's
 access method, key constraint (`PK`/`UQ`), clustered and valid flags, size, and
 full `pg_get_indexdef()` definition.
 
-<a name="pg-roles"></a>
-
-## postgres/roles.sqsl
+### [roles.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/postgres/roles.sqsl)
 
 Lists roles from `pg_roles` along with `SUPERUSER`, `CREATEDB`, `CREATEROLE`,
 `LOGIN`, and connection limit settings.
 
-<a name="pg-activity"></a>
-
-## postgres/activity.sqsl
+### [activity.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/postgres/activity.sqsl)
 
 Shows active sessions from `pg_stat_activity` (excluding the script's own
 backend): PID, database, user, state, wait event, query duration, client
 address, and single-line query preview.
 
-<a name="workload1"></a>
+<a name="migration"></a>
 
-## workload1.sqsl
+## Migration
+
+Parallel data transfer across two SQL engines using `fork()`, `wait()`, and
+output redirection. Requires source/destination environment variables and a
+table list file before running.
+
+### [migrate.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/migrate.sqsl)
+
+Copies tables in parallel across two SQL sources using `SELECT ... INSERT ...`
+redirection with explicit `"src"`/`"dst"` connection aliases.
+
+Requires `SQSL_SRC_SOURCE`, `SQSL_SRC_CONN`, `SQSL_DST_SOURCE`, and
+`SQSL_DST_CONN`. User names and passwords are requested interactively via
+`<+prompt ...+>` / `<+passwd ...+>` (leave user name blank to use default
+credentials). Optional variables:
+
+- `SQSL_MIGRATE_FILE`: table list file, delimited as `src|dst|cols|` (default `/tmp/migratetab`)
+- `SQSL_MIGRATE_WORKERS`: max concurrent workers (default `10`)
+
+<a name="workload"></a>
+
+## Workload
+
+Multi-process SQL load generators that connect to any supported SQL source and
+keep worker processes busy until `/tmp/childend` flips from `0` to `1`. The
+first uses a hash of prepared statements, while the second uses the expansion
+facility.
+
+### [workload1.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/workload1.sqsl)
 
 Spawns 10 `CLONE` workers that create temp tables `t0`–`t9`, store 40 prepared
 `INSERT`/`UPDATE`/`DELETE`/`SELECT` statements in a hash, and run random
@@ -140,9 +135,7 @@ credentials). Selects temp table syntax per source (`create temp table` for
 Informix/PostgreSQL, `create temporary table` for MySQL/solidDB,
 `declare global temporary table session.* not logged` for DB2).
 
-<a name="workload2"></a>
-
-## workload2.sqsl
+### [workload2.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/workload2.sqsl)
 
 Same environment variables, interactive `<+prompt ...+>` / `<+passwd ...+>`
 expansions, and per-source temp table syntax as `workload1.sqsl`, but stores
@@ -150,31 +143,18 @@ expansions, and per-source temp table syntax as `workload1.sqsl`, but stores
 hash and executes random ones via dynamic `<+get ...+>` expansion instead of
 `PREPARE`/`EXECUTE`.
 
-<a name="migrate"></a>
+<a name="web-server"></a>
 
-## migrate.sqsl
+## Web server
 
-Copies tables in parallel across two SQL sources using `fork()`, `wait()`, and
-`SELECT ... INSERT ...` redirection with explicit `"src"`/`"dst"` connection
-aliases.
+A daemonising pre-forking HTTP/1.1 server built on the `net` stream library.
 
-Requires `SQSL_SRC_SOURCE`, `SQSL_SRC_CONN`, `SQSL_DST_SOURCE`, and
-`SQSL_DST_CONN`. User names and passwords are requested interactively via
-`<+prompt ...+>` / `<+passwd ...+>` (leave user name blank to use default
-credentials). Optional variables:
+### [httpd.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/httpd.sqsl)
 
-- `SQSL_MIGRATE_FILE`: table list file, delimited as `src|dst|cols|` (default `/tmp/migratetab`)
-- `SQSL_MIGRATE_WORKERS`: max concurrent workers (default `10`)
-
-<a name="httpd"></a>
-
-## httpd.sqsl
-
-A small daemonising pre-forking HTTP/1.1 server using `net:listen_sock`,
-`net:port`, and `net:accept_sock`. On startup it prints the listening URL, its
-daemon PID, and the log file path, writes the PID to the log, and logs each
-handled request. Stop it with `kill -INT <pid>` or `kill -TERM <pid>`
-(which stops and reaps all workers).
+Uses `net:listen_sock`, `net:port`, and `net:accept_sock`. On startup it prints
+the listening URL, its daemon PID, and the log file path, writes the PID to the
+log, and logs each handled request. Stop it with `kill -INT <pid>` or
+`kill -TERM <pid>` (which stops and reaps all workers).
 
 Note: `httpd.sqsl` is meant to be run from the command line using `cli`, as
 it daemonises itself. Running it from the command line with `i4gldemo` should
@@ -197,9 +177,14 @@ Built-in routes:
 - `/headers`: HTML page echoing the request line and headers via `output format html` / `output width 0`
 - other `GET`/`HEAD` paths: serves files under `SQSL_HTTP_ROOT` (rejecting `..`)
 
-<a name="ipcagg"></a>
+<a name="various"></a>
 
-## ipcagg.sqsl
+## Various
+
+Additional standalone demos showcasing the `ipc` stream library, `PATTERN`
+parsing, and recent SQSL syntax additions.
+
+### [ipcagg.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/ipcagg.sqsl)
 
 Demonstrates two parallel fan-in patterns using the `ipc` stream library:
 
@@ -213,9 +198,7 @@ Environment variables (optional):
 
 - `SQSL_IPC_WORKERS`: number of worker processes (default `4`)
 
-<a name="logreport"></a>
-
-## logreport.sqsl
+### [logreport.sqsl](https://github.com/marcogrecopriolo/sqsl/blob/master/demo/logreport.sqsl)
 
 Parses request logs generated by `httpd.sqsl` using a `PATTERN` expression
 (`"[%Y-%m-%d %H:%M:%S] [[%d] %s %s -> %d"`), skips non-matching lines such as
