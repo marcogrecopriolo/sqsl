@@ -1,0 +1,157 @@
+{ Log analyzer demo for demo/httpd.sqsl logs using PATTERN "<expr>".
+
+  Showcases:
+    - PATTERN with datetime picture, escaped bracket [[%d], unspecified %s
+      up to literal delimiters, and %d status code
+    - New syntax: no ';' after then/else/do, () on 0-arg functions,
+      multi-assign let, and backtick-quoted identifiers
+    - Aggregating totals, status codes, paths, and worker PIDs into hashes
+
+  Environment variables (optional):
+    SQSL_LOG_FILE  path to an httpd.sqsl log file (if unset, generates a
+                   sample log in /tmp/sqsl-logreport.sample and analyzes it)
+}
+
+let logfile = getenv("SQSL_LOG_FILE");
+if length(logfile) == 0
+then
+    let logfile = "/tmp/sqsl-logreport.sample";
+    output to logfile;
+    output width 200;
+    display "2026-12-30 10:01:00 [1001] listening on http://127.0.0.1:8080 (root=., workers=4)" format full "%s";
+    display "2026-12-30 10:01:02 [1002] GET / -> 200";
+    display "2026-12-30 10:01:02 [1003] GET /favicon.ico -> 404";
+    display "2026-12-30 10:01:03 [1004] GET /time -> 200";
+    display "2026-12-30 10:01:04 [1005] GET /status -> 200";
+    display "2026-12-30 10:01:05 [1002] GET /headers -> 200";
+    display "2026-12-30 10:01:06 [1003] POST / -> 405";
+    display "2026-12-30 10:01:07 [1004] GET / -> 200";
+    display "2026-12-30 10:01:08 [1005] GET /missing -> 404";
+    display "2026-12-30 10:01:09 [1002] GET / -> 200";
+    display "2026-12-30 10:01:10 [1003] HEAD / -> 200";
+    append to default;
+    output width 80;
+end if;
+
+let pat = "[%Y-%m-%d %H:%M:%S] [[%d] %s %s -> %d";
+let delim = ascii(1);
+let `total`, skipped = 0, 0;
+let first_ts, last_ts = null, null;
+
+let by_code(0) = 0;
+dispose by_code(0);
+let code_list(0) = 0;
+dispose code_list(0);
+let ncodes = 0;
+
+let by_path("") = 0;
+dispose by_path("");
+let path_list(0) = "";
+dispose path_list(0);
+let npaths = 0;
+
+let by_pid(0) = 0;
+dispose by_pid(0);
+let pid_list(0) = 0;
+dispose pid_list(0);
+let npids = 0;
+
+display "=== Analyzing " || logfile || " ===" format full "%s";
+
+foreach input from logfile pattern delimited by delim into raw
+do
+    if raw is null or length(raw) == 0
+    then
+	continue;
+    end if;
+    let code = null;
+    whenever error continue;
+    store split raw pattern pat into ts, wpid, method, path, code;
+    whenever error stop;
+    if code is null
+    then
+	let skipped += 1;
+	continue;
+    end if;
+
+    let `total` += 1;
+    if first_ts is null or ts < first_ts
+    then
+	let first_ts = ts;
+    end if;
+    if last_ts is null or ts > last_ts
+    then
+	let last_ts = ts;
+    end if;
+
+    if by_code(code) is null
+    then
+	let ncodes += 1;
+	let code_list(ncodes) = code;
+	let by_code(code) = 1;
+    else
+	let by_code(code) += 1;
+    end if;
+
+    if by_path(path) is null
+    then
+	let npaths += 1;
+	let path_list(npaths) = path;
+	let by_path(path) = 1;
+    else
+	let by_path(path) += 1;
+    end if;
+
+    if by_pid(wpid) is null
+    then
+	let npids += 1;
+	let pid_list(npids) = wpid;
+	let by_pid(wpid) = 1;
+    else
+	let by_pid(wpid) += 1;
+    end if;
+end foreach;
+
+display "Requests parsed :", `total` format full "%s %d";
+display "Lines skipped   :", skipped format full "%s %d";
+if `total` > 0
+then
+    display "First request   :", first_ts format full "%s %s";
+    display "Last request    :", last_ts format full "%s %s";
+end if;
+
+if ncodes > 0
+then
+    display "";
+    display "By status code:";
+    display "  code  count";
+    for i in 1 to ncodes
+    do
+	let k = code_list(i);
+	display k, by_code(k) format full "  %4d  %5d";
+    end for;
+end if;
+
+if npaths > 0
+then
+    display "";
+    display "By path:";
+    display "  path                 count";
+    for i in 1 to npaths
+    do
+	let k = path_list(i);
+	display k, by_path(k) format full "  %-20s %5d";
+    end for;
+end if;
+
+if npids > 0
+then
+    display "";
+    display "By worker PID:";
+    display "  pid    count";
+    for i in 1 to npids
+    do
+	let k = pid_list(i);
+	display k, by_pid(k) format full "  %6d %5d";
+    end for;
+end if;

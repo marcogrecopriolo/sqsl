@@ -21,10 +21,19 @@
 #	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
 demodir = $(exec_prefix)/demo
+informixdemodir = $(demodir)/informix
+postgresdemodir = $(demodir)/postgres
 
-dist_demo_DATA = database.sqsl columns.sqsl indexes.sqsl users.sqsl \
-		 tables.sqsl migrate.sqsl workload1.sqsl workload2.sqsl \
-		 httpd.sqsl ipcagg.sqsl
+dist_demo_DATA = workload1.sqsl workload2.sqsl migrate.sqsl \
+		 httpd.sqsl ipcagg.sqsl logreport.sqsl
+
+dist_informixdemo_DATA = informix/database.sqsl informix/columns.sqsl \
+			 informix/indexes.sqsl informix/users.sqsl \
+			 informix/tables.sqsl
+
+dist_postgresdemo_DATA = postgres/databases.sqsl postgres/tables.sqsl \
+			 postgres/columns.sqsl postgres/indexes.sqsl \
+			 postgres/roles.sqsl postgres/activity.sqsl
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
 	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) \

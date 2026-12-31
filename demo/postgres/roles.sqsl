@@ -1,0 +1,14 @@
+{ List PostgreSQL roles and their key privileges. }
+
+connect to "postgres" source postgres;
+select rolname,
+       case when rolsuper then 'yes' else 'no' end,
+       case when rolcreatedb then 'yes' else 'no' end,
+       case when rolcreaterole then 'yes' else 'no' end,
+       case when rolcanlogin then 'yes' else 'no' end,
+       case when rolconnlimit < 0 then 'unlimited' else rolconnlimit::text end
+  from pg_roles
+  order by rolname
+  format full "%-24s %-6s %-8s %-10s %-6s %9s"
+    headers "Role", "Super", "CreateDB", "CreateRole", "Login", "ConnLimit";
+disconnect "postgres";

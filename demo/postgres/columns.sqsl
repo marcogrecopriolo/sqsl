@@ -1,0 +1,26 @@
+{ Pick a PostgreSQL database and table, then list its columns. }
+
+connect to "postgres" source postgres;
+let db = '<+lone select datname from pg_database where datallowconn order by datname+>';
+connect to db source postgres as "target";
+select a.attnum::int,
+       a.attname,
+       format_type(a.atttypid, a.atttypmod),
+       case when a.attnotnull then 'No' else 'Yes' end,
+       coalesce(pg_get_expr(d.adbin, d.adrelid), '')
+  from pg_attribute a
+  left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+  where a.attrelid = <+coded select c.oid::text, n.nspname || '.' || c.relname
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname not in ('pg_catalog', 'information_schema')
+      and n.nspname not like 'pg_toast%'
+      and c.relkind in ('r', 'v', 'm', 'p', 'f')
+    order by n.nspname, c.relname+>::oid
+    and a.attnum > 0
+    and not a.attisdropped
+  order by a.attnum
+  format full "%4i %-24s %-22s %-5s %s"
+    headers "Pos", "Column", "Type", "Nulls", "Default";
+disconnect "target";
+disconnect "postgres";

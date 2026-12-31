@@ -43,3 +43,30 @@ input extractor with reject
 30,gamma
 extractor rejected rows
 20,beta
+split fixed width
+(42)(hello     )(3.50)
+split unspecified string to literal
+(alpha)(10)(beta)
+split pipe and percent escapes
+7 50
+split ignored pipe separator
+10 20
+split hex
+255
+split numeric picture
+1234.50
+split date picture
+03/15/2024
+split datetime picture
+2024-03-15 10:20:30
+split datetime %B full month
+2026-12-30
+split left-justified numeric picture
+42 123.50
+split datetime %F3 precision
+2024-03-15 10:20:30.123
+ambiguous %s%d error
+1
+input pattern stream
+(1)(alpha)(1.5)
+(2)(beta )(2.5)

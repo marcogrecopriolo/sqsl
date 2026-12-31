@@ -12,13 +12,13 @@
 
 let workerstr = getenv("SQSL_IPC_WORKERS");
 if length(workerstr) == 0
-then;
+then
     let workers = 4;
-else;
+else
     let workers = workerstr::int;
 end if;
 if workers < 1
-then;
+then
     let workers = 1;
 end if;
 
@@ -37,7 +37,7 @@ clone workers into wid, wp(wid);
     let crows = 0;
     let k = lo;
     while (k <= hi)
-    do;
+    do
 	let csum = csum + k;
 	let crows = crows + 1;
 	let k = k + 1;
@@ -56,7 +56,7 @@ let gsum = 0;
 let grows = 0;
 
 foreach read from rfd pattern delimited into wid, cmin, cmax, csum, crows
-do;
+do
     let cmin = cmin::int;
     let cmax = cmax::int;
     let csum = csum::int;
@@ -65,11 +65,11 @@ do;
     let grows = grows + crows;
     let gsum = gsum + csum;
     if gmin is null or cmin < gmin
-    then;
+    then
 	let gmin = cmin;
     end if;
     if gmax is null or cmax > gmax
-    then;
+    then
 	let gmax = cmax;
     end if;
 end foreach;
@@ -87,7 +87,7 @@ display gmin, gmax, gavg, grows
 display "";
 display "=== wait_fd() fan-in (" || workers || " workers) ===" format full "%s";
 
-let lfd = ipc:listen_ipc;
+let lfd = ipc:listen_ipc();
 let addr = ipc:addr(lfd);
 
 clone workers into wid, wp2(wid);
@@ -107,17 +107,17 @@ let msgs = 0;
 let fds(0) = null;
 
 while (finished < workers)
-do;
+do
     let fd = ipc:wait_fd(2000, lfd, fds.*);
     if fd == lfd
-    then;
+    then
 	let cfd = ipc:accept_ipc(lfd);
 	let fds(cfd) = cfd;
     elif fd > 0
-    then;
+    then
 	let got = 0;
 	foreach read from fd pattern delimited into wid, seq, val
-	do;
+	do
 	    let got = 1;
 	    let msgs = msgs + 1;
 	    let total = total + val::int;
@@ -126,7 +126,7 @@ do;
 	    break;
 	end foreach;
 	if got == 0
-	then;
+	then
 	    let rc = sclose(fd);
 	    dispose fds(fd);
 	    let finished = finished + 1;

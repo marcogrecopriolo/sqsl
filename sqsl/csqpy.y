@@ -39,6 +39,7 @@
 #include "cldpc.h"
 #include "crqfc.h"
 #include "csqpc.h"
+#include "csqec.h"
 #include "csqrc.h"
 #include "crqxp.h"
 #include "crsxc.h"
@@ -3236,7 +3237,7 @@ static tokenlist_t tokenlist[]=
     "length", rxf_length, KW_FNCT, 0, 1, NULL,
 /* octet_length e */
 
-#ifdef HAS_DTFMT
+#if defined(HAS_DTFMT) || !defined(USE_INFORMIX)
     "timestamp", rxf_datetime, KW_FNDP, KW_TYPEDTIME, -1, NULL,
     "datetime", rxf_datetime, KW_FNDP, KW_TYPEDTIME, -1, NULL,
     "duration", rxf_interval, KW_FNDP, KW_TYPEINTVL, -1, NULL,

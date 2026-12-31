@@ -1,8 +1,48 @@
-{ initialize some vars - alter as you see fit }
-let maxproc=10;
-let db="sysmaster";
-let u="";
-let pwd="<*passwd "enter the password, here"*>";
+{ Multi-process SQL load generator using a hash of prepared statements.
+
+  Environment variables:
+    SQSL_SOURCE    source name (required: ifmx, postgres, mysql, solid,
+                   db2cli, db2sqc)
+    SQSL_CONN      connection string / database name (required)
+
+  User name and password are requested interactively via the expansion
+  facility (leave user name blank to use the default connection credentials).
+}
+
+let maxproc = 10;
+let src = getenv("SQSL_SOURCE");
+let conn = getenv("SQSL_CONN");
+
+if length(src) == 0 or length(conn) == 0
+then
+    display "SQSL_SOURCE and SQSL_CONN must be set" format full "%s";
+    exit;
+end if;
+
+let u = '<+prompt "user name (leave blank for default)"+>';
+let pwd = "";
+if length(u) > 0
+then
+    let pwd = '<+passwd "password"+>';
+end if;
+
+let src = lower(src);
+let tblpfx, create_pfx, create_sfx = "", "", "";
+if src == "ifmx" or src == "postgres"
+then
+    let create_pfx = "create temp table ";
+elif src == "mysql" or src == "solid"
+then
+    let create_pfx = "create temporary table ";
+elif src == "db2cli" or src == "db2sqc"
+then
+    let create_pfx = "declare global temporary table ";
+    let tblpfx = "session.";
+    let create_sfx = " not logged";
+else
+    display "unsupported SQSL_SOURCE: " || src format full "%s";
+    exit;
+end if;
 
 { control file to flag that children can bash the engine }
 output to "/tmp/childend";
@@ -15,47 +55,62 @@ clone maxproc into i, p(i);
     { connect, discard errors and output }
     whenever error continue;
     output to "/dev/null";
-    connect to db <+get case when (length(u)>0) then
-                   'user "<+get u+>" using "<+get pwd+>"' end+>;
+    if length(u) > 0
+    then
+	connect to conn source <+get src+> user u using pwd;
+    else
+	connect to conn source <+get src+>;
+    end if;
+    if sqlcode() != 0
+    then
+	exit 1;
+    end if;
 
-    { prepare some statements, I really ought to refine this }
-    for s in 0 to 9;
-	create temp table t<+get s+>(col1 int);
-	prepare st(s) from insert into t<+get s+> values(?) using random(1000);
-	prepare st(s+10) from update t<+get s+> set col1=col1-1
-	  where col1=?
-	  using random(1000);
-	prepare st(s+20) from delete from t<+get s+>
-	  where col1=?
-	  using random(1000);
-	prepare st(s+30) from select * from t<+get s+>;
-    done;
+    { create temp tables and prepare statements }
+    for s in 0 to 9
+    do
+	let tname = tblpfx || "t" || s;
+	let ddl = create_pfx || tname || "(col1 int)" || create_sfx;
+	<+get ddl+>;
+	prepare st(s) from insert into <+get tname+> values(?)
+	    using random(1000);
+	prepare st(s+10) from update <+get tname+> set col1=col1-1
+	    where col1=?
+	    using random(1000);
+	prepare st(s+20) from delete from <+get tname+>
+	    where col1=?
+	    using random(1000);
+	prepare st(s+30) from select * from <+get tname+>;
+    end for;
 
     { continually execute statements checking if we have to quit }
-    while (1);
+    while (1)
+    do
 	input from "/tmp/childend" pattern delimited into childend;
-	if (childend);
+	if childend
+	then
 	    exit 1;
-	fi;
-        execute (st(random(40)));
-    done;
+	end if;
+	execute (st(random(40)));
+    end while;
 
   { the parent just amorously keeps track of the children }
   parent;
-    if (p(i)<0);
+    if p(i) < 0
+    then
 	append to "/tmp/childstatus";
 	display "child ", i, " error ", dbinfo("errno");
+	append to default;
 	break;
-    fi;
-done;
+    end if;
+end clone;
 
 { wait for user to have had enough }
---<+prompt "just say when to stop"+>
+{ <+prompt "just say when to stop"+> }
 
 { change the control file and wait for the offsprings to go away }
 output to "/tmp/childend";
 display "1" format delimited;
 append to default;
-let i=0;
 wait for p.* into r, d;
-done;
+end wait;

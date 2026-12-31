@@ -115,6 +115,7 @@ am__aclocal_m4_deps = $(top_srcdir)/utils/qt.m4 \
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 DIST_COMMON = $(srcdir)/Makefile.am $(dist_demo_DATA) \
+	$(dist_informixdemo_DATA) $(dist_postgresdemo_DATA) \
 	$(am__DIST_COMMON)
 mkinstalldirs = $(install_sh) -d
 CONFIG_CLEAN_FILES =
@@ -165,8 +166,10 @@ am__uninstall_files_from_dir = { \
     || { echo " ( cd '$$dir' && rm -f" $$files ")"; \
          $(am__cd) "$$dir" && rm -f $$files; }; \
   }
-am__installdirs = "$(DESTDIR)$(demodir)"
-DATA = $(dist_demo_DATA)
+am__installdirs = "$(DESTDIR)$(demodir)" \
+	"$(DESTDIR)$(informixdemodir)" "$(DESTDIR)$(postgresdemodir)"
+DATA = $(dist_demo_DATA) $(dist_informixdemo_DATA) \
+	$(dist_postgresdemo_DATA)
 am__tagged_files = $(HEADERS) $(SOURCES) $(TAGS_FILES) $(LISP)
 am__DIST_COMMON = $(srcdir)/Makefile.in
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
@@ -382,9 +385,18 @@ top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
 demodir = $(exec_prefix)/demo
-dist_demo_DATA = database.sqsl columns.sqsl indexes.sqsl users.sqsl \
-		 tables.sqsl migrate.sqsl workload1.sqsl workload2.sqsl \
-		 httpd.sqsl ipcagg.sqsl
+informixdemodir = $(demodir)/informix
+postgresdemodir = $(demodir)/postgres
+dist_demo_DATA = workload1.sqsl workload2.sqsl migrate.sqsl \
+		 httpd.sqsl ipcagg.sqsl logreport.sqsl
+
+dist_informixdemo_DATA = informix/database.sqsl informix/columns.sqsl \
+			 informix/indexes.sqsl informix/users.sqsl \
+			 informix/tables.sqsl
+
+dist_postgresdemo_DATA = postgres/databases.sqsl postgres/tables.sqsl \
+			 postgres/columns.sqsl postgres/indexes.sqsl \
+			 postgres/roles.sqsl postgres/activity.sqsl
 
 CLEANFILES = fgwifmx$(DLLEXT) fgwpostgres$(DLLEXT) \
 	     fgwdb2cli$(DLLEXT) fgwdb2sqc$(DLLEXT) fgwsolid$(DLLEXT) \
@@ -444,6 +456,48 @@ uninstall-dist_demoDATA:
 	@list='$(dist_demo_DATA)'; test -n "$(demodir)" || list=; \
 	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
 	dir='$(DESTDIR)$(demodir)'; $(am__uninstall_files_from_dir)
+install-dist_informixdemoDATA: $(dist_informixdemo_DATA)
+	@$(NORMAL_INSTALL)
+	@list='$(dist_informixdemo_DATA)'; test -n "$(informixdemodir)" || list=; \
+	if test -n "$$list"; then \
+	  echo " $(MKDIR_P) '$(DESTDIR)$(informixdemodir)'"; \
+	  $(MKDIR_P) "$(DESTDIR)$(informixdemodir)" || exit 1; \
+	fi; \
+	for p in $$list; do \
+	  if test -f "$$p"; then d=; else d="$(srcdir)/"; fi; \
+	  echo "$$d$$p"; \
+	done | $(am__base_list) | \
+	while read files; do \
+	  echo " $(INSTALL_DATA) $$files '$(DESTDIR)$(informixdemodir)'"; \
+	  $(INSTALL_DATA) $$files "$(DESTDIR)$(informixdemodir)" || exit $$?; \
+	done
+
+uninstall-dist_informixdemoDATA:
+	@$(NORMAL_UNINSTALL)
+	@list='$(dist_informixdemo_DATA)'; test -n "$(informixdemodir)" || list=; \
+	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
+	dir='$(DESTDIR)$(informixdemodir)'; $(am__uninstall_files_from_dir)
+install-dist_postgresdemoDATA: $(dist_postgresdemo_DATA)
+	@$(NORMAL_INSTALL)
+	@list='$(dist_postgresdemo_DATA)'; test -n "$(postgresdemodir)" || list=; \
+	if test -n "$$list"; then \
+	  echo " $(MKDIR_P) '$(DESTDIR)$(postgresdemodir)'"; \
+	  $(MKDIR_P) "$(DESTDIR)$(postgresdemodir)" || exit 1; \
+	fi; \
+	for p in $$list; do \
+	  if test -f "$$p"; then d=; else d="$(srcdir)/"; fi; \
+	  echo "$$d$$p"; \
+	done | $(am__base_list) | \
+	while read files; do \
+	  echo " $(INSTALL_DATA) $$files '$(DESTDIR)$(postgresdemodir)'"; \
+	  $(INSTALL_DATA) $$files "$(DESTDIR)$(postgresdemodir)" || exit $$?; \
+	done
+
+uninstall-dist_postgresdemoDATA:
+	@$(NORMAL_UNINSTALL)
+	@list='$(dist_postgresdemo_DATA)'; test -n "$(postgresdemodir)" || list=; \
+	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
+	dir='$(DESTDIR)$(postgresdemodir)'; $(am__uninstall_files_from_dir)
 tags TAGS:
 
 ctags CTAGS:
@@ -485,7 +539,7 @@ check-am: all-am
 check: check-am
 all-am: Makefile $(DATA)
 installdirs:
-	for dir in "$(DESTDIR)$(demodir)"; do \
+	for dir in "$(DESTDIR)$(demodir)" "$(DESTDIR)$(informixdemodir)" "$(DESTDIR)$(postgresdemodir)"; do \
 	  test -z "$$dir" || $(MKDIR_P) "$$dir"; \
 	done
 install: install-am
@@ -539,7 +593,8 @@ info: info-am
 
 info-am:
 
-install-data-am: install-dist_demoDATA
+install-data-am: install-dist_demoDATA install-dist_informixdemoDATA \
+	install-dist_postgresdemoDATA
 
 install-dvi: install-dvi-am
 
@@ -583,21 +638,25 @@ ps: ps-am
 
 ps-am:
 
-uninstall-am: uninstall-dist_demoDATA
+uninstall-am: uninstall-dist_demoDATA uninstall-dist_informixdemoDATA \
+	uninstall-dist_postgresdemoDATA
 
 .MAKE: install-am install-strip
 
 .PHONY: all all-am check check-am clean clean-generic cscopelist-am \
 	ctags-am distclean distclean-generic distdir dvi dvi-am html \
 	html-am info info-am install install-am install-data \
-	install-data-am install-dist_demoDATA install-dvi \
-	install-dvi-am install-exec install-exec-am install-html \
-	install-html-am install-info install-info-am install-man \
-	install-pdf install-pdf-am install-ps install-ps-am \
-	install-strip installcheck installcheck-am installdirs \
-	maintainer-clean maintainer-clean-generic mostlyclean \
-	mostlyclean-generic pdf pdf-am ps ps-am tags-am uninstall \
-	uninstall-am uninstall-dist_demoDATA
+	install-data-am install-dist_demoDATA \
+	install-dist_informixdemoDATA install-dist_postgresdemoDATA \
+	install-dvi install-dvi-am install-exec install-exec-am \
+	install-html install-html-am install-info install-info-am \
+	install-man install-pdf install-pdf-am install-ps \
+	install-ps-am install-strip installcheck installcheck-am \
+	installdirs maintainer-clean maintainer-clean-generic \
+	mostlyclean mostlyclean-generic pdf pdf-am ps ps-am tags-am \
+	uninstall uninstall-am uninstall-dist_demoDATA \
+	uninstall-dist_informixdemoDATA \
+	uninstall-dist_postgresdemoDATA
 
 .PRECIOUS: Makefile
 

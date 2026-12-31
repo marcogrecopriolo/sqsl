@@ -311,13 +311,14 @@ static void ldd_nextrow(fgw_stmttype *st)
 /*
 ** skip carriage returns
 */
-		    if (*(curchar-1)=='\r')
+		    if (curchar>fd_p->fd_buf+TOKSTART && *(curchar-1)=='\r')
 			*--curchar='\0';
 /*
 ** standard delimited files have a final delimiter before the newline.
 ** here we cater for this and skip the extra null field
 */
-		    if (!*(curchar-1))
+		    if (fieldcount && curchar==fd_p->fd_buf+TOKSTART &&
+			!*(curchar-1))
 		    {
 			if (st->lastrowlen)
 			    rqx_rejcopy(st, "\n", 1);

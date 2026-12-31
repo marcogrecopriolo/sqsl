@@ -1,0 +1,16 @@
+{ List all PostgreSQL databases with owner, encoding, privileges, and size. }
+
+connect to "postgres" source postgres;
+select d.datname,
+       pg_get_userbyid(d.datdba),
+       pg_encoding_to_char(d.encoding),
+       case when d.datistemplate then 'yes' else 'no' end,
+       case when d.datallowconn then 'yes' else 'no' end,
+       case when has_database_privilege(d.oid, 'CONNECT')
+            then pg_size_pretty(pg_database_size(d.oid))
+            else 'n/a' end
+  from pg_database d
+  order by d.datname
+  format full "%-20s %-16s %-10s %-8s %-7s %10s"
+    headers "Database", "Owner", "Encoding", "Template", "Connect", "Size";
+disconnect "postgres";

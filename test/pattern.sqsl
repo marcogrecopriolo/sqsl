@@ -62,3 +62,53 @@ input from "patternin.res" extractor testext:extract
 
 display "extractor rejected rows";
 input from "patternrej.res" extractor testext:extract;
+
+{ pattern expressions }
+display "split fixed width";
+display split "  42hello       3.50" pattern "%4d%10s%6f" format full "(%i)(%s)(%.2f)";
+
+display "split unspecified string to literal";
+display split "alpha,10,beta" pattern "%s,%d,%s" format full "(%s)(%i)(%s)";
+
+display "split pipe and percent escapes";
+display split "7|50%" pattern "%d||%d%%" format full "%i %i";
+
+display "split ignored pipe separator";
+display split "10,20" pattern "%d|,%d" format full "%i %i";
+
+display "split hex";
+display split "0xff" pattern "%x" format full "%i";
+
+display "split numeric picture";
+display split "$1,234.50" pattern "[$#,###.##]" format full "%.2f";
+
+display "split date picture";
+display split "15/03/2024" pattern "[dd/mm/yyyy]" format full;
+
+display "split datetime picture";
+display split "2024-03-15 10:20:30" pattern "[%Y-%m-%d %H:%M:%S]" format full;
+
+display "split datetime %B full month";
+display split "December 30, 2026" pattern "[%B %d, %Y]" format full;
+
+display "split left-justified numeric picture";
+display split "42,123.5" pattern "[<#####],[<####.##]" format full "%i %.2f";
+
+display "split datetime %F3 precision";
+output to "patternin.res";
+display datetime("2024-03-15 10:20:30.123") year to fraction(3) format full "[%Y-%m-%d %H:%M:%S%F3]";
+append to default;
+input from "patternin.res" pattern "[%Y-%m-%d %H:%M:%S%F3]" format full;
+
+display "ambiguous %s%d error";
+whenever error continue;
+display split "abc123" pattern "%s%d";
+display dbinfo("sqlca.sqlcode") != 0 format full;
+whenever error stop;
+
+display "input pattern stream";
+output to "patternin.res";
+display "   1|alpha|1.5";
+display "   2|beta |2.5";
+append to default;
+input from "patternin.res" pattern "%4d||%5s||%f" format full "(%i)(%s)(%.1f)";

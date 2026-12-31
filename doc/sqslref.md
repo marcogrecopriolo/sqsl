@@ -710,6 +710,22 @@ The `PATTERN` / `EXTRACTOR` clause specifies the format of the data read by `REA
 `INPUT`, `PIPE FROM`, and `SPLIT`. Its use is similar to the [`FORMAT`](#clause_format)
 clause.
 
+When given a string expression, `PATTERN` parses input using the same specifiers
+as [`FORMAT`](#clause_format):
+- `%[flags][width][.prec]d|i|u|o|x|X`: integer (`o` octal, `x`/`X` hexadecimal).
+- `%[flags][width][.prec]f|e|E|g`: floating-point number.
+- `%[width]s`: string. A fixed width reads that exact number of characters
+  (preserving padding). An unspecified width reads up to the next literal in the
+  pattern (or end of line/input); placing it directly before another specifier
+  with no literal in between is an error.
+- `[picture]`: fixed-width numeric, date, or datetime picture matching the
+  width of the picture string.
+- Escapes `\t`, `\n` (matches `CR`, `LF`, or `CRLF`), `%%`, `[[`, and `||`
+  match literal characters. An unescaped `|` is an ignored field separator,
+  matching `FORMAT`.
+- On stream input, optional trailing `CR`/`LF`/`CRLF` is consumed at the end of
+  each row.
+
 `EXTRACTOR <module>:<function>` delegates field extraction to an external function
 loaded from `<module>`, returning one field per call (of any supported scalar type)
 until the end of a row or input.

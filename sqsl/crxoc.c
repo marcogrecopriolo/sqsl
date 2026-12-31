@@ -503,26 +503,28 @@ int rxo_patsplit(fgw_stacktype *s)
     {
 	if (!(pp=pstate->instrp->constant.val.string))
 	{
-	    if (ldp_patterncomp(p, &pstate->pcode.parsehead, &pp))
+	    if (ldp_patterncomp(p, patternopt? &pstate->pcode.parsehead:
+					       &pstate->exphead, &pp))
 	    {
 		rxu_setnull(&r, CSTRINGTYPE);
-		rc=RC_RESYN;
+		rc=RC_BADPA;
 		goto end;
 	    }
 	    if (patternopt)
 		pstate->instrp->constant.val.string=pp;
 	}
 
-	r.count=1;
-	for (cf=0;!rc;)
 	{
-	    if (!(rc=ldp_patternexec(&pp, i, &cf, &r, &pstate->exphead)))
-		rxu_pushresult(s, &r);
-	    r.count++;
-	}
+	    char *cur=pp;
 
-	if (!pstate->instrp->constant.val.string)
-	    ldp_patternfree(pp);
+	    for (cf=0; !rc; )
+	    {
+		if (!(rc=ldp_patternexec(&cur, i, &cf, &r, &pstate->exphead)))
+		    rxu_pushresult(s, &r);
+		else if (rc==EAGAIN)
+		    rc=RC_NOMTC;
+	    }
+	}
     }
 
 end:

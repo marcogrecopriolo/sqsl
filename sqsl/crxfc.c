@@ -36,6 +36,7 @@
 #include "cfioc.h"
 #include "ctypc.h"
 #include "csqpc.h"
+#include "csqec.h"
 #include "csqrc.h"
 #include "crqfc.h"
 #include "crqxp.h"
@@ -1593,14 +1594,15 @@ int rxf_datetime(fgw_stacktype *s)
     o.type=CDTIMETYPE;
     if (!(o.val.datetime=(fgw_dtime_t *) fgw_smalloc(sizeof(fgw_dtime_t))))
 	return RC_NOMEM;
-#ifdef HAS_DTFMT
+    memset(o.val.datetime, 0, sizeof(fgw_dtime_t));
+#if defined(HAS_DTFMT) || !defined(USE_INFORMIX)
     if (pc==2)
     {
         char *sh1, *sh2, sbuf1[STRINGCONVSIZE], sbuf2[STRINGCONVSIZE];
 
 	o.val.datetime->dt_qual=q;
 	sh1=rxu_tostring(i, (char *) &sbuf1, NULL);
-	sh2=rxu_tostring(i+1, (char *) &sbuf1, NULL);
+	sh2=rxu_tostring(i+1, (char *) &sbuf2, NULL);
 	r=rxu_cvfmtdtime(&o, sh1, sh2);
     }
     else if (pc>2)
@@ -1634,7 +1636,8 @@ int rxf_interval(fgw_stacktype *s)
     o.type=CINVTYPE;
     if (!(o.val.interval=(fgw_intrvl_t *) fgw_smalloc(sizeof(fgw_intrvl_t))))
 	return RC_NOMEM;
-#ifdef HAS_DTFMT
+    memset(o.val.interval, 0, sizeof(fgw_intrvl_t));
+#if defined(HAS_DTFMT) || !defined(USE_INFORMIX)
     if (pc==2)
     {
 	char *sh1, *sh2, sbuf1[STRINGCONVSIZE], sbuf2[STRINGCONVSIZE];
@@ -1642,7 +1645,7 @@ int rxf_interval(fgw_stacktype *s)
 	o.val.interval->in_qual=q;
 	sh1=rxu_tostring(i, (char *) &sbuf1, NULL);
 	sh2=rxu_tostring(i+1, (char *) &sbuf2, NULL);
-	r=rxu_cvfmtinv(&o, sh1, sh2)
+	r=rxu_cvfmtinv(&o, sh1, sh2);
     }
     else if (pc>2)
 	return RC_WACNT;
