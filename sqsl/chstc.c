@@ -537,7 +537,7 @@ static int testentry_hst(fgw_loc_t *bytevar, fgw_hstentry *e, hst_t node)
     return (!e) ||
 	   (e->magic!=node) ||
 	   (e->magic==fgw_hashhead(bytevar)->root) ||
-	   (e->type<0 && e->type!=T_HASH && e->type!=T_FWD);
+	   (e->type<0 && e->type!=T_HASH && e->type!=T_FWD && e->type!=T_BIN);
 }
 
 /*
@@ -677,7 +677,7 @@ void fgw_hstidxadd(fgw_loc_t *bytevar, hst_t leaf, int type, hst_t len, char *en
 	l=sizeof(fgw_dec_t);
 	break;
       default:
-	if (type<0 || len<-1)
+	if ((type<0 && type!=T_BIN) || len<-1)
 	{
 	    status=FGW_EINVAL;
 	    return;
@@ -817,7 +817,7 @@ void fgw_hstadd(fgw_loc_t *bytevar, hst_t node, char *def,
 	    l=sizeof(fgw_dec_t);
 	    break;
 	  default:
-	    if (type<0 || len<-1)
+	    if ((type<0 && type!=T_BIN) || len<-1)
 	    {
 		status=FGW_EINVAL;
 		return;
@@ -1487,7 +1487,7 @@ int nargs;
 	if (leaf<0 || leaf>bytevar->loc_size)
 	    goto badexit1;
 	h=fgw_hashentry(bytevar, leaf);
-	if (h->magic!=leaf || (h->type<0 && h->type!=T_HASH))
+	if (h->magic!=leaf || (h->type<0 && h->type!=T_HASH && h->type!=T_BIN))
 	    goto badexit1;
 /*
 ** return next entry if we have one

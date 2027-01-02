@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2017 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 03
-	Current release: Jun 17
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -35,8 +35,9 @@
 #define RC_QUIT		0xfe000068	/* explicit QUIT statement */
 #define RC_CONTINUE     0xfe000069	/* AGGREGATE clause skips row */
 #define RC_PAUSE	0xfe00006a	/* internally used to pause pcode */
+#define RC_RETURN	0xfe00006b	/* explicit RETURN from function */
 
-#define RC_ISFLOW(s) ((s)>=RC_NROWS && (s)<=RC_PAUSE)
+#define RC_ISFLOW(s) ((s)>=RC_NROWS && (s)<=RC_RETURN)
 
 /*
 ** scanner errors

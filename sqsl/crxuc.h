@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2027 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 00
-	Current release: Dec 26
+	Current release: Jan 27
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -128,7 +128,7 @@ extern exprstack_t *rxu_arglist(fgw_stacktype *s, int *c);
 extern exprstack_t *rxu_arglist2(fgw_stacktype *s, int *c);
 extern void rxu_pushresult(fgw_stacktype *s, exprstack_t *o);
 extern void rxu_pushresult2(fgw_stacktype *s, exprstack_t *i, exprstack_t *o);
-extern void rxu_noresults(fgw_stacktype *s);
+extern void rxu_noresult(fgw_stacktype *s);
 extern char *rxu_tsssave(exprstack_t *e);
 extern void rxu_tssfree(char *p);
 

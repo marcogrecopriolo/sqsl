@@ -25,7 +25,7 @@ where
 - `-D` defines a new variable and assigns an expression to it
 
 The tools will load and execute the script specified in argument #1, and populate a hash
-named `ARGV` with the subsequent arguments (`ARGV(0)` contains the tool name, `ARGV(1)`
+named `ARGV` with the subsequent arguments (`ARGV[0]` contains the tool name, `ARGV[1]`
 the script name). Lack of command line arguments will cause the tool to enter
 interactive mode (readline a la bash mode for cli, editor / results panes interface for
 curses.4ge and qtdemo).
@@ -42,13 +42,13 @@ is exemplified by the following three code snippets:
 ...
 cli - $1 $2 $3 <<!
 ....
-if (ARGV(2)+ARGV(3)+ARGV(4)::decimal...)
+if (ARGV[2]+ARGV[3]+ARGV[4]::decimal...)
 ...
 !
 
 cli - `expr $1 + $2 + $3` <<!
 ...
-if (ARGV(2)::decimal...)
+if (ARGV[2]::decimal...)
 ...
 !
 

@@ -77,7 +77,7 @@ not support one.
 
 <pre>FOREACH [ [ [ [ <a href="#clause_identifier">&lt;identifier&gt;</a> CURSOR [ WITH HOLD ] FOR | WITH HOLD ] ] &lt;select statement&gt; |
             &lt;execute procedure&gt; ] [ <a href="#clause_using">&lt;using clause&gt;</a> ] [ <a href="#clause_conn">&lt;connection clause&gt;</a> ] |
-          EXECUTE <a href="#clause_expr">&lt;expression&gt;</a> [ <a href="#clause_using">&lt;using clause&gt;</a> ] |
+          EXECUTE <a href="#clause_variable">&lt;variable&gt;</a> [ <a href="#clause_using">&lt;using clause&gt;</a> ] |
           [ INPUT FROM <a href="#clause_expr">&lt;expression&gt;</a> |
             READ FROM <a href="#clause_expr">&lt;expression&gt;</a> |
             PIPE FROM <a href="#clause_expr">&lt;expression&gt;</a> ] <a href="#clause_pattern">&lt;pattern clause&gt;</a> ]
@@ -122,6 +122,10 @@ WHEN <a href="#clause_exprlist">&lt;expression list&gt;</a> THEN
     &lt;statement list&gt; ]
 END CASE;</pre>
 
+<pre>DEFINE FUNCTION <a href="#clause_identifier">&lt;identifier&gt;</a> ( [ <a href="#clause_identifier">&lt;identifier&gt;</a> [, <a href="#clause_identifier">&lt;identifier&gt;</a>... ] ] );
+    [ &lt;statement list&gt; | RETURN [ <a href="#clause_exprlist">&lt;expression list&gt;</a> ]; ]
+END FUNCTION;</pre>
+
 ```sql
 BEGIN IMMEDIATE;
     <statement list>
@@ -165,6 +169,36 @@ Few surprises on how the control statements work:
   parsed as `ELSE IF` (`ELIF`) and does not open a nested `IF` block. Write
   `ELSE;` whenever the `ELSE` branch starts with a nested `IF` (otherwise the
   extra `END IF` later fails with a syntax error).
+- `DEFINE FUNCTION` stores a user-defined function in a separate function
+  namespace, so functions can share names with scalars
+  and hashes, be redefined, be removed with `DISPOSE FUNCTION name;`, be
+  inherited by forked children, and be preserved if variable storage is saved
+  and restored. Unquoted function and parameter names are case-insensitive;
+  backtick identifiers preserve case.
+- Expansions (`<+... +>`) inside a function body are captured verbatim and
+  evaluated each time the function is called rather than when it is defined.
+- The variable namespace is global, so existing variables are visible and
+  mutable inside a function body. Parameters shadow outer variables of the same
+  name and are restored on return, and any new root-level variable created
+  inside the function body is discarded automatically when the function returns.
+- Functions can be invoked as expressions (e.g. `LET r = f(x);`) or via
+  `EXECUTE f(x) [RETURNING a, b];`.
+  Parentheses are required even for zero-argument user-defined calls (`f()`),
+  because a bare name is a variable reference in expressions and a
+  prepared-statement handle in `EXECUTE`; calling an undefined or disposed
+  function raises an error. Parameter counts and `RETURNING` counts must match (an `EXECUTE`
+  without `RETURNING` only succeeds when the function falls off the end or
+  executes a bare `RETURN;`). In expressions, falling off the end or executing
+  a bare `RETURN;` raises an error. Nesting depth is capped at 64.
+- Runtime settings — `WHENEVER ERROR`, `OUTPUT FORMAT`, `OUTPUT WIDTH`,
+  output stream redirection (`OUTPUT TO` / `WRITE TO` / `APPEND TO` /
+  `PIPE TO`), and `ERROR LOG TO` — are inherited on entry and localized to the
+  function call (changes made inside the function do not affect the caller;
+  any non-internal output stream left open by the function is closed on
+  return). `sqlca` and `errno` are propagated back to the caller.
+- Note that `DEFINE FUNCTION` cannot be nested inside another `DEFINE FUNCTION`
+  or `CREATE FUNCTION`/`CREATE PROCEDURE` block. A `DEFINE FUNCTION` inside a
+  skipped branch (such as `IF 0`) is parsed without registering the function.
 
 <a name="stmt_sql"></a>
 
@@ -197,9 +231,9 @@ described below, each in its own little section.
 <pre>STORE <a href="#clause_exprlist">&lt;expression list&gt;</a> INTO <a href="#clause_variable">&lt;variable&gt;</a> [<a href="#clause_cast">&lt;type cast&gt;</a>]
    [, <a href="#clause_variable">&lt;variable&gt;</a> [<a href="#clause_cast">&lt;type cast&gt;</a>]... ];</pre>
 
-<pre>DISPOSE <a href="#clause_variable">&lt;variable&gt;</a>;</pre>
+<pre>DISPOSE [ FUNCTION <a href="#clause_identifier">&lt;identifier&gt;</a> | <a href="#clause_variable">&lt;variable&gt;</a> ];</pre>
 
-<pre>INVOKE <a href="#clause_function">&lt;function&gt;</a>
+<pre>EXECUTE <a href="#clause_function">&lt;function&gt;</a>
    [ ( <a href="#clause_exprlist">&lt;expression list&gt;</a> ) ]
    [ RETURNING <a href="#clause_variable">&lt;variable&gt;</a> [<a href="#clause_cast">&lt;type cast&gt;</a>]
       [, <a href="#clause_variable">&lt;variable&gt;</a> [<a href="#clause_cast">&lt;type cast&gt;</a>]... ] ];</pre>
@@ -231,7 +265,7 @@ OUTPUT FORMAT [ PLAIN | HTML ];
    [ <a href="#clause_storage">&lt;storage clause&gt;</a> ]
    [ <a href="#clause_format">&lt;format clause&gt;</a> ];</pre>
 
-<pre>EXECUTE <a href="#clause_expr">&lt;expression&gt;</a>
+<pre>EXECUTE <a href="#clause_variable">&lt;variable&gt;</a>
    [ <a href="#clause_using">&lt;using clause&gt;</a> ]
    [ <a href="#clause_conn">&lt;connection clause&gt;</a> ]
    [ <a href="#clause_aggregate">&lt;aggregate clause&gt;</a> ]
@@ -253,8 +287,11 @@ issue worth noting is that while the [expansion facility](#FGWEXPREF) on its own
 already capable of fairly unpredictable side effects, couple it with the `LET`
 statements and things could become pretty nasty.
 
-`INVOKE` is the equivalent of x4GL's `CALL` (`CALL` is used to execute procedures in
-many SQL implementations, hence the use of `INVOKE`)
+`EXECUTE <function>` is the equivalent of x4GL's `CALL` (`CALL` is used to execute
+procedures in many SQL implementations, hence the use of `EXECUTE`). `EXECUTE <variable>`
+executes a previously prepared statement (accepting simple variables and hash elements).
+SQL `EXECUTE FUNCTION` and `EXECUTE PROCEDURE` statements are passed through to the
+connected engine as before.
 
 `DISPOSE` physically obliterates items from the [storage space](#clause_variable). You
 can `DISPOSE` of anything: scalars, hashes, or even hash subsets.
@@ -315,7 +352,9 @@ A larger character set is allowed and case sensitivenes is enforced when the ide
 is enclosed in backticks (`` ` ``) or double quotes. Backticks are always accepted
 regardless of `DELIMIDENT` (double a backtick to include a literal one). Double quotes
 only have this special meaning when the environmental variable `DELIMIDENT` is set,
-otherwise they just introduce string constants.
+otherwise they just introduce string constants. Note that backticks are specific to
+SQSL itself, not to the SQL dialect of the connected engine — in actual SQL
+statements, quote identifiers using the syntax supported by the target engine.
 
 <a name="clause_variable"></a>
 
@@ -332,9 +371,9 @@ Hashes and scalars share the same namespace, which means that you are not allowe
 a hash where a scalar is expected, nor can you try to make a hash a scalar by assigning
 to it a scalar value ([`DISPOSE`](#stmt_simple) is your friend).
 
-Hashes are subscripted with an expression list enclosed in round parenthesys:
+Hashes are subscripted with an expression list enclosed in square brackets:
 
-[`<variable>`](#clause_identifier)`(`[`<expression>`](#clause_expr) `[,` [`<expression>`](#clause_expr)`...])`
+[`<variable>`](#clause_identifier)`[`[`<expression>`](#clause_expr) `[,` [`<expression>`](#clause_expr)`...]]`
 
 <a name="clause_expr"></a>
 
@@ -361,7 +400,6 @@ broadly in the following categories
 | [`<expression>`](#clause_expr) `CLIPPED` | The `CLIPPED` postfix operator removes trailing blanks from the operand. |
 | [`<expression>`](#clause_expr) `SPACES` | The `SPACES` postfix operator generates a string of spaces long as specified in the operand, taken as an integer expression. |
 | [`<expression>`](#clause_expr) `PICTURE` [`<expression>`](#clause_expr) | The `PICTURE` infix operator takes an expression and a string expression and returns a string representing the first expression formatted according to the [specification](#clause_picture) of the second expression. |
-| [`<variable>`](#clause_variable)`\[`[`<expression>`](#clause_expr) `[,` [`<expression>`](#clause_expr)`]\]` | The `[...]` ternary operator returns a substring of the first operand starting at the character position indicated by the second and ending at the third. |
 
 ### Interval Expressions
 
@@ -421,18 +459,19 @@ broadly in the following categories
 <pre>[ <a href="#clause_expr">&lt;expression&gt;</a> |
   <a href="#clause_expr">&lt;expression&gt;</a> <code>TO</code> <a href="#clause_expr">&lt;expression&gt;</a> |
   <a href="#clause_variable">&lt;variable&gt;</a><code>.*</code> |
-  <a href="#clause_variable">&lt;variable&gt;</a><code>.(<a href="#clause_exprlist">&lt;expression list&gt;</a>)</code> |
+  <a href="#clause_variable">&lt;variable&gt;</a><code>.[<a href="#clause_exprlist">&lt;expression list&gt;</a>]</code> |
   SPLIT <a href="#clause_expr">&lt;expression&gt;</a> <a href="#clause_pattern">&lt;pattern clause&gt;</a> |
-  DISPLAYLABELS[.(<a href="#clause_exprlist">&lt;expression list&gt;</a>)] |
-  COLUMNS[.(<a href="#clause_exprlist">&lt;expression list&gt;</a>)] |
+  DISPLAYLABELS[.[<a href="#clause_exprlist">&lt;expression list&gt;</a>]] |
+  COLUMNS[.[<a href="#clause_exprlist">&lt;expression list&gt;</a>]] |
 ][, ...]</pre>
 
 Expression lists can include expanded hashes (denoted by the hash name followed by `.*`
-or `.(`[`<expression list>`](#clause_exprlist)`)`, when only a
+or `.[`[`<expression list>`](#clause_exprlist)`]`, when only a
 subset of a hash is required), and integer range expressions.
 
 The `DISPLAYLABELS` and `COLUMNS` hash functions can be used whenever there is an active
-statements to return a list of column names, if supported by the current source.
+statement to return a list of column names (subscripted as `DISPLAYLABELS[i]` /
+`COLUMNS[i]`, or sliced with `.[...]`), if supported by the current source.
 
 <a name="clause_function"></a>
 
@@ -570,7 +609,7 @@ The following classes of functions are on offer:
 - `GETOPT(`[`<string expression>`](#clause_expr)`,` [`<integer expression>`](#clause_expr) `[,` [`<expression>`](#clause_expr)`... ])`
 
   Stateless option parser returning three values: `(opt, val, next_optind)`.
-  With two arguments, reads `argc` and `argv(optind)` directly (typically
+  With two arguments, reads `argc` and `argv[optind]` directly (typically
   starting at `optind = 2` to skip the executable and script name). With three
   or more arguments, indexes into the supplied argument list starting at `1`.
   Each option letter in `optstring` may be followed by `:` to require an
@@ -716,7 +755,7 @@ Any other character is used literally.
 
 ## Assignments
 
-<pre>[ <a href="#clause_variable">&lt;variable&gt;</a> [ &lt;substring range&gt; ] = <a href="#clause_expr">&lt;expression&gt;</a> |
+<pre>[ <a href="#clause_variable">&lt;variable&gt;</a> = <a href="#clause_expr">&lt;expression&gt;</a> |
   <a href="#clause_variable">&lt;variable&gt;</a>, <a href="#clause_storage">&lt;storage list&gt;</a> = <a href="#clause_exprlist">&lt;expression list&gt;</a> |
   <a href="#clause_variable">&lt;variable&gt;</a> ::= <a href="#clause_cast">&lt;type cast&gt;</a> |
   <a href="#clause_variable">&lt;variable&gt;</a> [ + | - | * | / | || ] = <a href="#clause_expr">&lt;expression&gt;</a> ]</pre>
@@ -808,7 +847,7 @@ denoting the field number.
 <pre>[ &lt;insert statement&gt; [ <a href="#clause_conn">&lt;connection clause&gt;</a> ] |
   &lt;execute procedure statement&gt; [ <a href="#clause_conn">&lt;connection clause&gt;</a> ] |
   &lt;call statement&gt; [ <a href="#clause_conn">&lt;connection clause&gt;</a> ] |
-  EXECUTE <a href="#clause_expr">&lt;expression&gt;</a> ]
+  EXECUTE <a href="#clause_variable">&lt;variable&gt;</a> ]
 [ <a href="#clause_using">&lt;using clause&gt;</a> ] [ AUTOCOMMIT <a href="#clause_expr">&lt;expression&gt;</a> ]</pre>
 
 Besides storing data, or writing it in a formatted manner, data retrieval statements can
@@ -886,7 +925,7 @@ being selected.
 - `CHARACTER_LENGTH` is a synonym for `CHAR_LENGTH`
 - `SYSTEM` is a synonym for `RUN`
 - several predefined functions, such as `RUN`, `EXEC`, `SPAWN`, `WAITPID` and `SLEEP`
-  can be invodeked directly, rather than through `INVOKE`, when the return value can be
+  can be invodeked directly, rather than through `EXECUTE`, when the return value can be
   discarded, eg
 
   ```sql
@@ -896,7 +935,7 @@ being selected.
   rather than
 
   ```sql
-  INVOKE sleep(10) RETURNING s;
+  EXECUTE sleep(10) RETURNING s;
   ```
 - `==` and `!=` are synonyms for `=` and `<>` within [boolean expressions](#clause_expr)
 - `COLUMN(`[`<expression>`](#clause_expr)`)` can be raplaced by

@@ -98,3 +98,33 @@ yes
 after skipped case
 case null
 else-null
+define function basics
+hi
+7
+12
+function returns
+1
+1
+42
+8|15|
+10|24|
+function scoping
+15|99|temp|1|
+function recursion
+120
+function expansion
+first
+second
+function skipped define
+1
+function redefine / dispose
+107
+1
+function namespace
+7 15 v!
+7
+function errorcont
+still running
+function mismatches
+hi
+1 1 1 1 1

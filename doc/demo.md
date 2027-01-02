@@ -218,7 +218,7 @@ parsing, and recent SQSL syntax additions.
 
 Demonstrates two parallel fan-in patterns using the `ipc` stream library:
 
-1. A shared `invoke ipc:mkpipe returning rfd, wfd;` across `CLONE` workers, where the
+1. A shared `execute ipc:mkpipe returning rfd, wfd;` across `CLONE` workers, where the
    parent collects partial min/max/sum/count aggregates as each worker finishes.
 2. A local `ipc:listen_ipc` / `ipc:addr()` / `ipc:dial()` / `ipc:accept_ipc()`
    listener multiplexed with `ipc:wait_fd()`, reading multiple messages per

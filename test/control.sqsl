@@ -249,3 +249,163 @@ then
 else
     display "else-null";
 esac;
+
+{ user-defined functions: 0-arg, multi-arg, execute statement }
+display "define function basics";
+define function hello()
+    display "hi";
+end function;
+execute hello();
+
+define function add2(a, b)
+    return a + b;
+end function;
+display add2(3, 4);
+
+{ case-insensitive unquoted names }
+define function DoubleIt(X);
+    return x * 2;
+end function;
+display doubleit(6);
+
+{ missing return in expression context errors; bare return vs value return }
+display "function returns";
+define function no_ret()
+    let tmp = 123;
+end function;
+let nr = 99;
+whenever error continue;
+let nr = no_ret();
+let rc1 = dbinfo("sqlca.sqlcode");
+whenever error stop;
+display (rc1 != 0 and nr == 99) format full "%i";
+
+define function bare_ret(flag)
+    if flag
+    then
+        return;
+    end if;
+    return 42;
+end function;
+let br = 99;
+whenever error continue;
+let br = bare_ret(1);
+let rc2 = dbinfo("sqlca.sqlcode");
+whenever error stop;
+display (rc2 == rc1 and br == 99) format full "%i";
+display bare_ret(0);
+
+{ multi-value return with multi-assign let and execute returning }
+define function pair(a, b)
+    return a + b, a * b;
+end function;
+let psum, pprod = pair(3, 5);
+display psum, pprod format delimited;
+execute pair(4, 6) returning isum, iprod;
+display isum, iprod format delimited;
+
+{ scoping: globals mutable, params shadowed & restored, new vars dropped }
+display "function scoping";
+let g = 10;
+let p = 99;
+define function scoper(p)
+    let g = g + p;
+    let p = 777;
+    let only_inside = "temp";
+    return only_inside;
+end function;
+let got = scoper(5);
+display g, p, got, (only_inside is null) format delimited;
+
+{ recursion }
+display "function recursion";
+define function fact(n)
+    if n <= 1
+    then
+        return 1;
+    end if;
+    return n * fact(n - 1);
+end function;
+display fact(5);
+
+{ invocation-time expansion }
+display "function expansion";
+let tag = "first";
+define function showtag()
+    display "<+get tag+>";
+end function;
+execute showtag();
+let tag = "second";
+execute showtag();
+
+{ skipped define inside if 0 does not register }
+display "function skipped define";
+if 0
+then
+    define function never_def()
+        return 1;
+    end function;
+end if;
+let nd = null;
+whenever error continue;
+let nd = never_def();
+whenever error stop;
+display (nd is null) format full "%i";
+
+{ redefine and dispose }
+display "function redefine / dispose";
+define function add2(a, b)
+    return a + b + 100;
+end function;
+display add2(3, 4);
+dispose function add2;
+let gone = null;
+whenever error continue;
+let gone = add2(1, 2);
+whenever error stop;
+display (gone is null) format full "%i";
+
+{ separate namespace: variable/hash and function share a name }
+display "function namespace";
+let same = 7;
+let sameh["k"] = "v";
+define function same(same)
+    return same * 3;
+end function;
+define function sameh(x)
+    return sameh[x] || "!";
+end function;
+display same, same(5), sameh("k") format full "%i %i %s";
+dispose function same;
+display same;
+
+{ PF_ERRORCONT preserved across calls }
+display "function errorcont";
+whenever error continue;
+define function toggle_err()
+    whenever error stop;
+end function;
+execute toggle_err();
+let after_err = 1 / 0;
+whenever error stop;
+display "still running";
+
+{ parameter and return-value count mismatches error }
+display "function mismatches";
+define function ret_one()
+    return 9;
+end function;
+whenever error continue;
+execute pair(1, 2) returning only_one;
+let c1 = dbinfo("sqlca.sqlcode");
+execute pair(1) returning bad_pc;
+let c2 = dbinfo("sqlca.sqlcode");
+execute hello() returning hv;
+let c3 = dbinfo("sqlca.sqlcode");
+execute pair(1) returning bad_pc;
+let c4 = dbinfo("sqlca.sqlcode");
+execute ret_one();
+let c5 = dbinfo("sqlca.sqlcode");
+whenever error stop;
+display (c1 != 0), (c2 != 0 and c2 != c1), (c3 == c1), (c4 == c2), (c5 == c1)
+    format full "%i %i %i %i %i";

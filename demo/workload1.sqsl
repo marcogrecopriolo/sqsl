@@ -50,7 +50,7 @@ display "0" format delimited;
 append to default;
 
 { fork the children }
-clone maxproc into i, p(i);
+clone maxproc into i, p[i];
 
     { connect, discard errors and output }
     whenever error continue;
@@ -72,15 +72,15 @@ clone maxproc into i, p(i);
 	let tname = tblpfx || "t" || s;
 	let ddl = create_pfx || tname || "(col1 int)" || create_sfx;
 	<+get ddl+>;
-	prepare st(s) from insert into <+get tname+> values(?)
+	prepare st[s] from insert into <+get tname+> values(?)
 	    using random(1000);
-	prepare st(s+10) from update <+get tname+> set col1=col1-1
+	prepare st[s+10] from update <+get tname+> set col1=col1-1
 	    where col1=?
 	    using random(1000);
-	prepare st(s+20) from delete from <+get tname+>
+	prepare st[s+20] from delete from <+get tname+>
 	    where col1=?
 	    using random(1000);
-	prepare st(s+30) from select * from <+get tname+>;
+	prepare st[s+30] from select * from <+get tname+>;
     end for;
 
     { continually execute statements checking if we have to quit }
@@ -91,12 +91,12 @@ clone maxproc into i, p(i);
 	then
 	    exit 1;
 	end if;
-	execute (st(random(40)));
+	execute st[random(40)];
     end while;
 
   { the parent just amorously keeps track of the children }
   parent;
-    if p(i) < 0
+    if p[i] < 0
     then
 	append to "/tmp/childstatus";
 	display "child ", i, " error ", dbinfo("errno");

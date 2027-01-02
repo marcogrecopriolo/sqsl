@@ -50,7 +50,7 @@ whenever error stop;
 let lfd = net:listen_sock("127.0.0.1", 0);
 let port = net:port(lfd);
 
-clone 1 into i, p(i);
+clone 1 into i, p[i];
     let rc = sclose(lfd);
     let cfd = net:tcp("127.0.0.1", port);
     write to cfd;

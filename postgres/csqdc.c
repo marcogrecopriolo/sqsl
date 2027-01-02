@@ -11,12 +11,11 @@
 /*
 	CSQDC.pgc  -  SQSL interpreter PostgreSQL dynamic sql driver
 
-	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2027 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Nov 26
-	Current release: Dec 26
+	Current release: Jan 27
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -83,7 +82,7 @@ typedef struct sqlda_struct sqlda_t;
 
 #endif							/* ECPG_SQLDA_H */
 
-#line 55 "./csqdc.pgc"
+#line 54 "./csqdc.pgc"
 
 
 #define PG_BYTEA_OID 17
@@ -188,19 +187,19 @@ DLLDECL void sqd_connect(char *host, char *as, char *user, char *passwd,
      
      
 
-#line 154 "./csqdc.pgc"
+#line 153 "./csqdc.pgc"
  char * target = host ;
  
-#line 155 "./csqdc.pgc"
+#line 154 "./csqdc.pgc"
  char * connection = as ? as : host ;
  
-#line 156 "./csqdc.pgc"
+#line 155 "./csqdc.pgc"
  char * username = user ;
  
-#line 157 "./csqdc.pgc"
+#line 156 "./csqdc.pgc"
  char * password = passwd ;
 /* exec sql end declare section */
-#line 158 "./csqdc.pgc"
+#line 157 "./csqdc.pgc"
 
 
     *private_area=NULL;
@@ -217,7 +216,7 @@ DLLDECL void sqd_connect(char *host, char *as, char *user, char *passwd,
 	if (trace)
 	    ECPGdebug(1, stderr);
 	{ ECPGconnect(__LINE__, 1, target , username , password , connection, 1); }
-#line 173 "./csqdc.pgc"
+#line 172 "./csqdc.pgc"
 
 	if (trace)
 	    ECPGdebug(0, stderr);
@@ -230,10 +229,10 @@ DLLDECL void sqd_setconnection(char *host, char *name, ca_t *ca, char *private_a
 /* exec sql begin declare section */
      
 
-#line 183 "./csqdc.pgc"
+#line 182 "./csqdc.pgc"
  char * connection = name ;
 /* exec sql end declare section */
-#line 184 "./csqdc.pgc"
+#line 183 "./csqdc.pgc"
 
 
     IGNORE host;
@@ -245,7 +244,7 @@ DLLDECL void sqd_setconnection(char *host, char *name, ca_t *ca, char *private_a
     else
     {
 	{ ECPGsetconn(__LINE__, connection);}
-#line 194 "./csqdc.pgc"
+#line 193 "./csqdc.pgc"
 
 	pg_status(ca);
     }
@@ -256,10 +255,10 @@ DLLDECL void sqd_disconnect(char *host, char *name, ca_t *ca, char *private_area
 /* exec sql begin declare section */
      
 
-#line 202 "./csqdc.pgc"
+#line 201 "./csqdc.pgc"
  char * connection = name ;
 /* exec sql end declare section */
-#line 203 "./csqdc.pgc"
+#line 202 "./csqdc.pgc"
 
     PGconn *session;
     int socket_fd;
@@ -288,7 +287,7 @@ DLLDECL void sqd_disconnect(char *host, char *name, ca_t *ca, char *private_area
 	}
     }
     { ECPGdisconnect(__LINE__, connection);}
-#line 230 "./csqdc.pgc"
+#line 229 "./csqdc.pgc"
 
     pg_status(ca);
 }
@@ -342,13 +341,13 @@ DLLDECL void sqd_closestatement(fgw_stmttype *st)
      
      
 
-#line 280 "./csqdc.pgc"
+#line 279 "./csqdc.pgc"
  char * connection ;
  
-#line 281 "./csqdc.pgc"
+#line 280 "./csqdc.pgc"
  char * cursor ;
 /* exec sql end declare section */
-#line 282 "./csqdc.pgc"
+#line 281 "./csqdc.pgc"
 
 
     if (!stmt)
@@ -363,7 +362,7 @@ DLLDECL void sqd_closestatement(fgw_stmttype *st)
 	    { ECPGdo(__LINE__, 1, 1, connection, 1, ECPGst_normal, "close $0", 
 	ECPGt_char,&(cursor),(long)0,(long)1,(1)*sizeof(char), 
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EOIT, ECPGt_EORT);}
-#line 293 "./csqdc.pgc"
+#line 292 "./csqdc.pgc"
 
 	}
 	st->curstate=ST_DECLARED;
@@ -377,13 +376,13 @@ DLLDECL void sqd_freestatement(fgw_stmttype *st, int clean)
      
      
 
-#line 303 "./csqdc.pgc"
+#line 302 "./csqdc.pgc"
  char * connection ;
  
-#line 304 "./csqdc.pgc"
+#line 303 "./csqdc.pgc"
  char * prepared ;
 /* exec sql end declare section */
-#line 305 "./csqdc.pgc"
+#line 304 "./csqdc.pgc"
 
 
     if (!stmt)
@@ -396,7 +395,7 @@ DLLDECL void sqd_freestatement(fgw_stmttype *st, int clean)
 	    connection=st->con->cn_entry.char_id;
 	    prepared=stmt->name;
 	    { ECPGdeallocate(__LINE__, 1, connection, prepared);}
-#line 316 "./csqdc.pgc"
+#line 315 "./csqdc.pgc"
 
 	}
     }
@@ -446,16 +445,16 @@ DLLDECL void sqd_prepare(fgw_stmttype *st, char *query)
      
      
 
-#line 361 "./csqdc.pgc"
+#line 360 "./csqdc.pgc"
  char * connection ;
  
-#line 362 "./csqdc.pgc"
+#line 361 "./csqdc.pgc"
  char * prepared ;
  
-#line 363 "./csqdc.pgc"
+#line 362 "./csqdc.pgc"
  char * sql = query ;
 /* exec sql end declare section */
-#line 364 "./csqdc.pgc"
+#line 363 "./csqdc.pgc"
 
 
     memset(st->ca, 0, sizeof(*st->ca));
@@ -470,7 +469,7 @@ DLLDECL void sqd_prepare(fgw_stmttype *st, char *query)
     prepared=stmt->name;
     pg_begin_call(connection);
     { ECPGprepare(__LINE__, connection, 1, prepared, sql);}
-#line 377 "./csqdc.pgc"
+#line 376 "./csqdc.pgc"
 
     pg_end_call();
     pg_status(st->ca);
@@ -483,7 +482,7 @@ DLLDECL void sqd_prepare(fgw_stmttype *st, char *query)
     { ECPGdescribe(__LINE__, 1, 0, connection, prepared,
 	ECPGt_sqlda, &metadata, 0L, 0L, 0L, 
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EORT);}
-#line 386 "./csqdc.pgc"
+#line 385 "./csqdc.pgc"
 
     pg_end_call();
     pg_status(st->ca);
@@ -657,13 +656,13 @@ DLLDECL void sqd_immediate(fgw_stmttype *st)
      
      
 
-#line 556 "./csqdc.pgc"
+#line 555 "./csqdc.pgc"
  char * connection ;
  
-#line 557 "./csqdc.pgc"
+#line 556 "./csqdc.pgc"
  char * prepared ;
 /* exec sql end declare section */
-#line 558 "./csqdc.pgc"
+#line 557 "./csqdc.pgc"
 
 
     memset(st->ca, 0, sizeof(*st->ca));
@@ -682,11 +681,11 @@ DLLDECL void sqd_immediate(fgw_stmttype *st)
 	{ ECPGdo(__LINE__, 1, 1, connection, 1, ECPGst_execute, prepared, 
 	ECPGt_sqlda, &inputda, 0L, 0L, 0L, 
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EOIT, ECPGt_EORT);}
-#line 573 "./csqdc.pgc"
+#line 572 "./csqdc.pgc"
 
     else
 	{ ECPGdo(__LINE__, 1, 1, connection, 1, ECPGst_execute, prepared, ECPGt_EOIT, ECPGt_EORT);}
-#line 575 "./csqdc.pgc"
+#line 574 "./csqdc.pgc"
 
     pg_end_call();
     pg_status(st->ca);
@@ -702,10 +701,10 @@ DLLDECL void sqd_autocommit(fgw_stmttype *st)
 /* exec sql begin declare section */
      
 
-#line 588 "./csqdc.pgc"
+#line 587 "./csqdc.pgc"
  char * connection ;
 /* exec sql end declare section */
-#line 589 "./csqdc.pgc"
+#line 588 "./csqdc.pgc"
 
     PGconn *session;
 
@@ -717,7 +716,7 @@ DLLDECL void sqd_autocommit(fgw_stmttype *st)
 	return;
     pg_begin_call(connection);
     { ECPGtrans(__LINE__, connection, "commit");}
-#line 599 "./csqdc.pgc"
+#line 598 "./csqdc.pgc"
 
     pg_end_call();
     pg_status(st->ca);
@@ -735,19 +734,19 @@ static int pg_open_cursor(fgw_stmttype *st, pg_statement *stmt, char *conn)
      
      
 
-#line 611 "./csqdc.pgc"
+#line 610 "./csqdc.pgc"
  char * connection = conn ;
  
-#line 612 "./csqdc.pgc"
+#line 611 "./csqdc.pgc"
  char * prepared = stmt -> name ;
  
-#line 613 "./csqdc.pgc"
+#line 612 "./csqdc.pgc"
  char * cursor ;
  
-#line 614 "./csqdc.pgc"
+#line 613 "./csqdc.pgc"
  char * hold_cursor ;
 /* exec sql end declare section */
-#line 615 "./csqdc.pgc"
+#line 614 "./csqdc.pgc"
 
 
     if (!session)
@@ -766,15 +765,15 @@ static int pg_open_cursor(fgw_stmttype *st, pg_statement *stmt, char *conn)
     cursor=hold_cursor=stmt->cursor_sql;
     ECPGset_var( 0, &( cursor ), __LINE__);\
  /* declare $0 cursor for $1 */
-#line 631 "./csqdc.pgc"
+#line 630 "./csqdc.pgc"
 
-#line 631 "./csqdc.pgc"
+#line 630 "./csqdc.pgc"
 
     ECPGset_var( 1, &( hold_cursor ), __LINE__);\
  /* declare $0 cursor with hold for $1 */
-#line 632 "./csqdc.pgc"
+#line 631 "./csqdc.pgc"
 
-#line 632 "./csqdc.pgc"
+#line 631 "./csqdc.pgc"
 
 
     pg_begin_call(connection);
@@ -788,7 +787,7 @@ static int pg_open_cursor(fgw_stmttype *st, pg_statement *stmt, char *conn)
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, 
 	ECPGt_sqlda, &inputda, 0L, 0L, 0L, 
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EOIT, ECPGt_EORT);}
-#line 638 "./csqdc.pgc"
+#line 637 "./csqdc.pgc"
 
 	else
 	    { ECPGdo(__LINE__, 1, 1, connection, 1, ECPGst_normal, "declare $0 cursor with hold for $1", 
@@ -796,7 +795,7 @@ static int pg_open_cursor(fgw_stmttype *st, pg_statement *stmt, char *conn)
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, 
 	ECPGt_char_variable,(ECPGprepared_statement(connection, prepared, __LINE__)),(long)1,(long)1,(1)*sizeof(char), 
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EOIT, ECPGt_EORT);}
-#line 640 "./csqdc.pgc"
+#line 639 "./csqdc.pgc"
 
     }
     else
@@ -809,7 +808,7 @@ static int pg_open_cursor(fgw_stmttype *st, pg_statement *stmt, char *conn)
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, 
 	ECPGt_sqlda, &inputda, 0L, 0L, 0L, 
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EOIT, ECPGt_EORT);}
-#line 645 "./csqdc.pgc"
+#line 644 "./csqdc.pgc"
 
 	else
 	    { ECPGdo(__LINE__, 1, 1, connection, 1, ECPGst_normal, "declare $0 cursor for $1", 
@@ -817,7 +816,7 @@ static int pg_open_cursor(fgw_stmttype *st, pg_statement *stmt, char *conn)
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, 
 	ECPGt_char_variable,(ECPGprepared_statement(connection, prepared, __LINE__)),(long)1,(long)1,(1)*sizeof(char), 
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EOIT, ECPGt_EORT);}
-#line 647 "./csqdc.pgc"
+#line 646 "./csqdc.pgc"
 
     }
     pg_end_call();
@@ -833,13 +832,13 @@ DLLDECL void sqd_nextrow(fgw_stmttype *st)
      
      
 
-#line 659 "./csqdc.pgc"
+#line 658 "./csqdc.pgc"
  char * connection ;
  
-#line 660 "./csqdc.pgc"
+#line 659 "./csqdc.pgc"
  char * cursor ;
 /* exec sql end declare section */
-#line 661 "./csqdc.pgc"
+#line 660 "./csqdc.pgc"
 
 
     memset(st->ca, 0, sizeof(*st->ca));
@@ -865,7 +864,7 @@ DLLDECL void sqd_nextrow(fgw_stmttype *st)
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EOIT, 
 	ECPGt_sqlda, &rowda, 0L, 0L, 0L, 
 	ECPGt_NO_INDICATOR, NULL , 0L, 0L, 0L, ECPGt_EORT);}
-#line 681 "./csqdc.pgc"
+#line 680 "./csqdc.pgc"
 
     pg_end_call();
     pg_status(st->ca);

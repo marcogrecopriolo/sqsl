@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2027 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
-	Current release: Dec 26
+	Current release: Jan 27
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -23,6 +23,8 @@
 	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 */
 
+#include <stddef.h>
+#include <stdlib.h>
 #include "stdio.h"
 #include "ccmnc.h"
 #include "cfnmc.h"
@@ -574,6 +576,646 @@ void rsx_endcase(controlstack_t *c)
 	fgw_stackdrop(&pstate->exprlist, 1);
     }
     rsx_endctrl();
+}
+
+/*
+** helpers for SQSL user-defined functions stored as T_BIN in pstate->vars
+*/
+#define MAX_FUNC_DEPTH 64
+#define FN_ROOT_NODE "\377funcs"
+
+static hst_t fn_get_node(fgw_loc_t *vars, int create)
+{
+    fgw_hstentry *e;
+    int d;
+
+    if (!vars || !vars->loc_buffer)
+	return 0;
+    if ((e=fgw_hstget(vars, 0, FN_ROOT_NODE, &d)) && e->type==T_HASH)
+	return e->magic;
+    if (create)
+	return fgw_hstaddnode(vars, 0, FN_ROOT_NODE, 8);
+    return 0;
+}
+
+static int rsx_isfunc(fgw_hstentry *e)
+{
+    return e && e->type==T_BIN &&
+	   e->len>=(hst_t) offsetof(fgw_hstfunc, data) &&
+	   ((fgw_hstfunc *) &e->entry)->magic==FGW_FUNCKEY;
+}
+
+typedef struct
+{
+    char *name;
+    int existed;
+    int type;
+    hst_t len;
+    int size;
+    char *data;
+} fn_savedvar_t;
+
+typedef struct
+{
+    int type;
+    int length;
+    int size;
+    char *data;
+    exprstack_t expr;
+} fn_retval_t;
+
+static int fn_key_in_list(char **list, int count, const char *key)
+{
+    int i;
+
+    for (i=0; i<count; i++)
+	if (!strcmp(list[i], key))
+	    return 1;
+    return 0;
+}
+
+static int fn_collect_root_keys(fgw_loc_t *vars, char ***keys_out,
+				int *count_out)
+{
+    fgw_hstentry *h, *e;
+    fgw_hstnode *n;
+    char **keys=NULL;
+    int l, cnt=0, cap=0;
+    hst_t eid;
+
+    *keys_out=NULL;
+    *count_out=0;
+    if (!vars || !vars->loc_buffer)
+	return 0;
+    h=fgw_hashentry(vars, fgw_hashhead(vars)->root);
+    n=(fgw_hstnode *) &h->entry;
+    for (l=0; l<n->buckets; l++)
+	for (eid=n->bucket[l]; eid; eid=e->next)
+	{
+	    char *def;
+
+	    e=fgw_hashentry(vars, eid);
+	    def=fgw_defentry(e);
+	    if (!strcmp(def, "\377private") || !strcmp(def, FN_ROOT_NODE))
+		continue;
+	    if (cnt==cap)
+	    {
+		int ncap=cap? cap*2: 32;
+		char **nb=(char **) realloc(keys, (size_t) ncap*sizeof(char *));
+
+		if (!nb)
+		    goto nomem;
+		keys=nb;
+		cap=ncap;
+	    }
+	    if (!(keys[cnt]=(char *) malloc(strlen(def)+1)))
+		goto nomem;
+	    strcpy(keys[cnt], def);
+	    cnt++;
+	}
+    *keys_out=keys;
+    *count_out=cnt;
+    return 0;
+
+nomem:
+    while (cnt>0)
+	free(keys[--cnt]);
+    free(keys);
+    return RC_NOMEM;
+}
+
+static void fn_free_keys(char **keys, int count)
+{
+    int i;
+
+    if (!keys)
+	return;
+    for (i=0; i<count; i++)
+	free(keys[i]);
+    free(keys);
+}
+
+static void fn_drop_entry(fgw_loc_t *vars, hst_t node, const char *name)
+{
+    fgw_hstentry *e;
+    int d;
+
+    if ((e=fgw_hstget(vars, node, (char *) name, &d)))
+	fgw_hstidxdrop(vars, e->magic, -1);
+}
+
+static void fn_free_retlist(fgw_stacktype *rs)
+{
+    while (rs && rs->count)
+    {
+	fn_retval_t *rv=(fn_retval_t *) fgw_stackpop(rs);
+
+	free(rv->data);
+    }
+}
+
+/*
+** capture parsed DEFINE FUNCTION header from parser
+*/
+void rsx_cleardef()
+{
+    free(pstate->defname);
+    free(pstate->defparams);
+    pstate->defname=NULL;
+    pstate->defparams=NULL;
+    pstate->defnparams=0;
+    pstate->defplen=0;
+}
+
+void rsx_begindef(char *name)
+{
+    size_t l=strlen(name)+1;
+
+    rsx_cleardef();
+    if (!(pstate->defname=(char *) malloc(l)))
+    {
+	status=RC_NOMEM;
+	return;
+    }
+    memcpy(pstate->defname, name, l);
+}
+
+void rsx_defparam(char *name)
+{
+    size_t l=strlen(name)+1;
+    char *nb=(char *) realloc(pstate->defparams, (size_t) pstate->defplen+l);
+
+    if (!nb)
+    {
+	status=RC_NOMEM;
+	return;
+    }
+    memcpy(nb+pstate->defplen, name, l);
+    pstate->defparams=nb;
+    pstate->defplen+=(int) l;
+    pstate->defnparams++;
+}
+
+/*
+** end SQSL DEFINE FUNCTION ... END FUNCTION;
+*/
+void rsx_enddef(controlstack_t *c, int end_pos)
+{
+    const char *p, *end;
+    char *payload=NULL;
+    size_t bodylen, off;
+    fgw_hstfunc *fn;
+    hst_t fn_node;
+
+    if (c->state==S_DISDEF || !pstate->defname)
+    {
+	rsx_cleardef();
+	rsx_endctrl();
+	return;
+    }
+    p=TOKPTR(c->text_start);
+    end=TOKPTR(end_pos);
+    bodylen=(p<end)? (size_t) (end-p): 0;
+    off=offsetof(fgw_hstfunc, data)+(size_t) pstate->defplen+bodylen+1;
+    if (!(payload=(char *) calloc(1, off)))
+    {
+	status=RC_NOMEM;
+	goto cleanup;
+    }
+    fn=(fgw_hstfunc *) payload;
+    fn->magic=FGW_FUNCKEY;
+    fn->start_line=c->forcount;
+    fn->nparams=pstate->defnparams;
+    fn->bodylen=(int) bodylen;
+    if (pstate->defplen)
+	memcpy(fn->data, pstate->defparams, (size_t) pstate->defplen);
+    if (bodylen)
+	memcpy(fn->data+pstate->defplen, p, bodylen);
+    fn->data[pstate->defplen+bodylen]='\0';
+    status=0;
+    if (!(fn_node=fn_get_node(pstate->vars, 1)))
+    {
+	status=RC_NOMEM;
+	goto cleanup;
+    }
+    fgw_hstadd(pstate->vars, fn_node, pstate->defname, T_BIN,
+	       (hst_t) off, payload);
+
+cleanup:
+    free(payload);
+    rsx_cleardef();
+    rsx_endctrl();
+}
+
+/*
+** dispose SQSL function from dedicated namespace
+*/
+void rsx_disposefunc(char *name)
+{
+    hst_t fn_node;
+
+    if (name && (fn_node=fn_get_node(pstate->vars, 0)))
+	fn_drop_entry(pstate->vars, fn_node, name);
+}
+
+/*
+** return from SQSL function
+*/
+void rsx_return(int has_expr)
+{
+    if (!pstate->funcret)
+    {
+	status=RC_PSNTX;
+	return;
+    }
+    if (has_expr)
+    {
+	exprstack_t *e;
+	int ec, i;
+
+	if ((status=rxx_execute(NULL, NULL)))
+	    return;
+	e=rxu_arglist(&pstate->exprlist, &ec);
+	for (i=0; i<ec; i++)
+	{
+	    exprstack_t *src=e+i;
+	    fn_retval_t rv;
+
+	    memset(&rv, 0, sizeof(rv));
+	    rv.type=src->type;
+	    rv.length=src->length;
+	    rv.expr=*src;
+	    if (!rxu_isnull(src))
+	    {
+		switch (src->type)
+		{
+		  case CSTRINGTYPE:
+		    rv.size=(int) strlen(src->val.string)+1;
+		    if (!(rv.data=(char *) malloc((size_t) rv.size)))
+		    {
+			status=RC_NOMEM;
+			return;
+		    }
+		    memcpy(rv.data, src->val.string, (size_t) rv.size);
+		    break;
+		  case CDECIMALTYPE:
+		  case CMONEYTYPE:
+		    rv.size=(int) sizeof(fgw_dec_t);
+		    if (!(rv.data=(char *) malloc((size_t) rv.size)))
+		    {
+			status=RC_NOMEM;
+			return;
+		    }
+		    memcpy(rv.data, src->val.decimal, (size_t) rv.size);
+		    break;
+		  case CDTIMETYPE:
+		    rv.size=(int) sizeof(fgw_dtime_t);
+		    if (!(rv.data=(char *) malloc((size_t) rv.size)))
+		    {
+			status=RC_NOMEM;
+			return;
+		    }
+		    memcpy(rv.data, src->val.datetime, (size_t) rv.size);
+		    break;
+		  case CINVTYPE:
+		    rv.size=(int) sizeof(fgw_intrvl_t);
+		    if (!(rv.data=(char *) malloc((size_t) rv.size)))
+		    {
+			status=RC_NOMEM;
+			return;
+		    }
+		    memcpy(rv.data, src->val.interval, (size_t) rv.size);
+		    break;
+		  default:
+		    break;
+		}
+	    }
+	    fgw_stackpush(pstate->funcret, (char *) &rv);
+	}
+	for (i=0; i<ec; i++)
+	    rxu_freetssstack(e+i);
+	fgw_stackdrop(&pstate->exprlist, ec);
+    }
+    status=RC_RETURN;
+}
+
+/*
+** invoke SQSL user-defined function stored in pstate->vars as T_BIN
+*/
+int rxf_callfunc(fgw_stacktype *s)
+{
+    char *fname=pstate->instrp->constant.val.string;
+    int ditch=(pstate->instrp->flags & RT_DITCHRES)!=0;
+    fgw_hstentry *fe;
+    fgw_hstfunc *fn;
+    char *fn_copy=NULL, *body_copy=NULL, **params=NULL;
+    char **pre_keys=NULL, **post_keys=NULL;
+    int pre_cnt=0, post_cnt=0;
+    fn_savedvar_t *saved=NULL;
+    fgw_stacktype retstack;
+    parserstate_t state;
+    errorinfo_t errorinfo;
+    exprstack_t *a;
+    int ac, i, d=0, rc=0;
+
+    memset(&retstack, 0, sizeof(retstack));
+    if (pstate->funcdepth>=MAX_FUNC_DEPTH)
+	return RC_NOMEM;
+    {
+	hst_t fn_node=fn_get_node(pstate->vars, 0);
+
+	if (!fname || !fn_node ||
+	    !(fe=fgw_hstget(pstate->vars, fn_node, fname, &d)) ||
+	    !rsx_isfunc(fe))
+	    return RC_NOVAR;
+    }
+    fn=(fgw_hstfunc *) &fe->entry;
+    a=rxu_arglist(s, &ac);
+    if (ac!=fn->nparams)
+	return RC_WACNT;
+
+    /* copy function definition out of pstate->vars so reallocs can't dangle */
+    if (!(fn_copy=(char *) malloc((size_t) fe->len)))
+	return RC_NOMEM;
+    memcpy(fn_copy, &fe->entry, (size_t) fe->len);
+    fn=(fgw_hstfunc *) fn_copy;
+    if (fn->nparams>0)
+    {
+	char *dp=fn->data;
+
+	if (!(params=(char **) calloc((size_t) fn->nparams, sizeof(char *))) ||
+	    !(saved=(fn_savedvar_t *) calloc((size_t) fn->nparams,
+					     sizeof(fn_savedvar_t))))
+	{
+	    rc=RC_NOMEM;
+	    goto out;
+	}
+	for (i=0; i<fn->nparams; i++)
+	{
+	    params[i]=dp;
+	    dp+=strlen(dp)+1;
+	}
+	if (!(body_copy=(char *) malloc((size_t) fn->bodylen+1)))
+	{
+	    rc=RC_NOMEM;
+	    goto out;
+	}
+	if (fn->bodylen)
+	    memcpy(body_copy, dp, (size_t) fn->bodylen);
+	body_copy[fn->bodylen]='\0';
+    }
+    else
+    {
+	if (!(body_copy=(char *) malloc((size_t) fn->bodylen+1)))
+	{
+	    rc=RC_NOMEM;
+	    goto out;
+	}
+	if (fn->bodylen)
+	    memcpy(body_copy, fn->data, (size_t) fn->bodylen);
+	body_copy[fn->bodylen]='\0';
+    }
+
+    /* snapshot existing root-node variables (new vars disappear on return) */
+    if ((rc=fn_collect_root_keys(pstate->vars, &pre_keys, &pre_cnt)))
+	goto out;
+
+    /* save previous parameter values before binding call arguments */
+    for (i=0; i<fn->nparams; i++)
+    {
+	fgw_hstentry *pe;
+
+	saved[i].name=params[i];
+	if ((pe=fgw_hstget(pstate->vars, 0, params[i], &d)))
+	{
+	    if (pe->type==T_HASH || pe->type==T_BIN)
+	    {
+		rc=RC_INHST;
+		goto out;
+	    }
+	    saved[i].existed=1;
+	    saved[i].type=pe->type;
+	    saved[i].len=pe->len;
+	    if (pe->len>=0)
+	    {
+		switch (pe->type)
+		{
+		  case CSTRINGTYPE:
+		    saved[i].size=(int) strlen(&pe->entry)+1;
+		    break;
+		  case CDOUBLETYPE:
+		    saved[i].size=(int) sizeof(double);
+		    break;
+		  case CINTTYPE:
+		  case CDATETYPE:
+		    saved[i].size=(int) sizeof(int);
+		    break;
+		  case CDTIMETYPE:
+		    saved[i].size=(int) sizeof(fgw_dtime_t);
+		    break;
+		  case CINVTYPE:
+		    saved[i].size=(int) sizeof(fgw_intrvl_t);
+		    break;
+		  case CDECIMALTYPE:
+		  case CMONEYTYPE:
+		    saved[i].size=(int) sizeof(fgw_dec_t);
+		    break;
+		  default:
+		    saved[i].size=pe->len;
+		    break;
+		}
+		if (saved[i].size>0)
+		{
+		    if (!(saved[i].data=(char *) malloc((size_t) saved[i].size)))
+		    {
+			rc=RC_NOMEM;
+			goto out;
+		    }
+		    memcpy(saved[i].data, &pe->entry, (size_t) saved[i].size);
+		}
+	    }
+	}
+    }
+
+    /* bind arguments into pstate->vars */
+    for (i=0; i<fn->nparams; i++)
+    {
+	exprstack_t *arg=a+i;
+
+	if (rxu_isnull(arg))
+	    fgw_hstadd(pstate->vars, 0, params[i], arg->type, -1, NULL);
+	else switch (arg->type)
+	{
+	  case CSTRINGTYPE:
+	    fgw_hstadd(pstate->vars, 0, params[i], CSTRINGTYPE, 0,
+		       arg->val.string);
+	    break;
+	  case CDOUBLETYPE:
+	    fgw_hstadd(pstate->vars, 0, params[i], CDOUBLETYPE, 0,
+		       (char *) &arg->val.real);
+	    break;
+	  case CDECIMALTYPE:
+	  case CMONEYTYPE:
+	    fgw_hstadd(pstate->vars, 0, params[i], arg->type, 0,
+		       (char *) arg->val.decimal);
+	    break;
+	  case CDTIMETYPE:
+	    fgw_hstadd(pstate->vars, 0, params[i], CDTIMETYPE, 0,
+		       (char *) arg->val.datetime);
+	    break;
+	  case CINVTYPE:
+	    fgw_hstadd(pstate->vars, 0, params[i], CINVTYPE, 0,
+		       (char *) arg->val.interval);
+	    break;
+	  default:
+	    fgw_hstadd(pstate->vars, 0, params[i], CINTTYPE, 0,
+		       (char *) &arg->val.intvalue);
+	    break;
+	}
+    }
+
+    /* run function body using a nested parserstate (sharing vars & streams) */
+    memset(&state, 0, sizeof(state));
+    memset(&errorinfo, 0, sizeof(errorinfo));
+    fgw_stackinit(&retstack, sizeof(fn_retval_t));
+    fgw_stackinit(&state.exprlist, sizeof(exprstack_t));
+    fgw_stackinit(&state.control, sizeof(controlstack_t));
+    sql_parserinit(&state);
+    state.i_query=body_copy;
+    state.i_size=fn->bodylen;
+    state.vars=pstate->vars;
+    state.expstate=pstate->expstate;
+    state.flags=pstate->flags;
+    state.width=pstate->width;
+    state.style=pstate->style;
+    state.touch=pstate->touch;
+    state.def_fd=pstate->def_fd;
+    state.curr_fd=pstate->curr_fd;
+    state.txtvar=pstate->txtvar;
+    state.errorinfo=&errorinfo;
+    state.execinfo=pstate->execinfo;
+    state.funcdepth=pstate->funcdepth+1;
+    state.funcret=&retstack;
+    state.phase1.line_count=fn->start_line;
+    memcpy(&state.ca, &pstate->ca, sizeof(state.ca));
+    memcpy(&state.oserr, &pstate->oserr, sizeof(state.oserr));
+    memcpy(&state.errorlog, pstate->errorlog, sizeof(state.errorlog));
+
+    if (pstate->curr_fd!=FD_TOBLOB && pstate->curr_fd!=FD_IGNORE)
+	pstate->curr_fd->fd_refcount++;
+    sql_parsersave(pstate);
+    rc=sql_execcmd(&state);
+    sql_parserrestore(pstate);
+
+    /*
+    ** close any output stream opened inside the function and restore caller
+    ** settings (whenever error, output format/width/stream, error log);
+    ** propagate only sqlca, oserr, and PS_DONEDISPLAY
+    */
+    if (pstate->curr_fd!=FD_TOBLOB && pstate->curr_fd!=FD_IGNORE)
+	pstate->curr_fd->fd_refcount--;
+    if (state.curr_fd!=pstate->curr_fd &&
+	state.curr_fd!=FD_TOBLOB && state.curr_fd!=FD_IGNORE &&
+	state.curr_fd!=state.def_fd &&
+	!state.curr_fd->fd_refcount &&
+	!(state.curr_fd->fd_entry.signature & SS_INTERNAL))
+	IGNORE fgw_fdclose(state.curr_fd);
+    if (state.flags & PS_DONEDISPLAY)
+	pstate->flags|=PS_DONEDISPLAY;
+    memcpy(&pstate->ca, &state.ca, sizeof(pstate->ca));
+    memcpy(&pstate->oserr, &state.oserr, sizeof(pstate->oserr));
+    rqf_openfile(pstate->txtvar, pstate->curr_fd);
+
+    fgw_stackfree(&state.control, NULL);
+    fgw_stackfree(&state.exprlist, NULL);
+    fgw_tssdrop(&state.exphead);
+    sql_parserfree(&state);
+    if (rc==RC_RETURN)
+	rc=0;
+    else if (rc && rc!=RC_EXIT && pstate->errorinfo)
+	pstate->errorinfo->line_count=errorinfo.line_count;
+
+    /* drop every root variable newly created inside the function */
+    if (!fn_collect_root_keys(pstate->vars, &post_keys, &post_cnt))
+    {
+	for (i=0; i<post_cnt; i++)
+	    if (!fn_key_in_list(pre_keys, pre_cnt, post_keys[i]))
+		fn_drop_entry(pstate->vars, 0, post_keys[i]);
+	fn_free_keys(post_keys, post_cnt);
+    }
+
+    /* restore shadowed parameters */
+    for (i=0; i<fn->nparams; i++)
+    {
+	if (saved[i].existed)
+	    fgw_hstadd(pstate->vars, 0, saved[i].name, saved[i].type,
+		       saved[i].len, saved[i].data);
+	else
+	    fn_drop_entry(pstate->vars, 0, saved[i].name);
+    }
+
+    /* push return values (or EMPTYMARKER on EXECUTE with no return values) */
+    if (!rc)
+    {
+	int rcnt=retstack.count;
+
+	if (!rcnt)
+	{
+	    if (ditch)
+		rxu_noresult(s);
+	    else
+		rc=RC_WRCNT;
+	}
+	else
+	{
+	    fn_retval_t *base=(fn_retval_t *) retstack.stack;
+
+	    for (i=0; i<rcnt; i++)
+	    {
+		fn_retval_t *rv=base+i;
+		exprstack_t o;
+
+		memset(&o, 0, sizeof(o));
+		o=rv->expr;
+		o.flags&=~(EF_NOTONTSS|EF_RETSTACK);
+		if (!rxu_isnull(&o) && rv->data)
+		{
+		    char *cp=fgw_smalloc(rv->size);
+
+		    if (!cp)
+		    {
+			rc=RC_NOMEM;
+			break;
+		    }
+		    memcpy(cp, rv->data, (size_t) rv->size);
+		    if (o.type==CSTRINGTYPE)
+			o.val.string=cp;
+		    else if (o.type==CDECIMALTYPE || o.type==CMONEYTYPE)
+			o.val.decimal=(fgw_dec_t *) cp;
+		    else if (o.type==CDTIMETYPE)
+			o.val.datetime=(fgw_dtime_t *) cp;
+		    else if (o.type==CINVTYPE)
+			o.val.interval=(fgw_intrvl_t *) cp;
+		}
+		rxu_pushresult(s, &o);
+	    }
+	}
+    }
+
+out:
+    fn_free_retlist(&retstack);
+    fgw_stackfree(&retstack, NULL);
+    fn_free_keys(pre_keys, pre_cnt);
+    if (saved)
+    {
+	for (i=0; i<fn->nparams; i++)
+	    free(saved[i].data);
+	free(saved);
+    }
+    free(params);
+    free(body_copy);
+    free(fn_copy);
+    return rc;
 }
 
 /*

@@ -62,7 +62,7 @@ let maxtab = 0;
 
 { load source and dest table names }
 foreach read from tabfile pattern delimited
-    into src(maxtab), dst(maxtab), cols(maxtab)
+    into src[maxtab], dst[maxtab], cols[maxtab]
 do
     let maxtab += 1;
 end foreach;
@@ -112,15 +112,15 @@ do
 	    then
 		exit 1;
 	    end if;
-	    let c, ncols = 1, cols(t)::int;
+	    let c, ncols = 1, cols[t]::int;
 	    let collist = "?";
 	    while c < ncols
 	    do
 		let collist = collist || ", ?";
 		let c += 1;
 	    end while;
-	    select * from <+get src(t)+> connection "src"
-		insert into <+get dst(t)+> values (<+get collist+>)
+	    select * from <+get src[t]+> connection "src"
+		insert into <+get dst[t]+> values (<+get collist+>)
 		    connection "dst";
 	    if sqlcode() < 0
 	    then
@@ -136,7 +136,7 @@ do
 	    let t = maxtab;
 	    break;
 	else
-	    let tb(p) = t;
+	    let tb[p] = t;
 	    let i += 1;
 	    let t += 1;
 	end if;
@@ -151,7 +151,7 @@ do
     let p = wait();
     if dbinfo("$?")
     then
-	display "migration of ", src(tb(p)), " to ", dst(tb(p)), " failed";
+	display "migration of ", src[tb[p]], " to ", dst[tb[p]], " failed";
     end if;
     let i -= 1;
 end while;
@@ -162,7 +162,7 @@ do
     let p = wait();
     if dbinfo("$?")
     then
-	display "migration of ", src(tb(p)), " to ", dst(tb(p)), " failed";
+	display "migration of ", src[tb[p]], " to ", dst[tb[p]], " failed";
     end if;
     let i -= 1;
 end while;

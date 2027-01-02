@@ -25,9 +25,9 @@ end if;
 { --- Part 1: shared pipe fan-in across CLONE --- }
 display "=== pipe fan-in (" || workers || " workers) ===" format full "%s";
 
-invoke ipc:mkpipe returning rfd, wfd;
+execute ipc:mkpipe returning rfd, wfd;
 
-clone workers into wid, wp(wid);
+clone workers into wid, wp[wid];
     let rc = sclose(rfd);
     let lo = (wid - 1) * 100 + 1;
     let hi = wid * 100;
@@ -90,7 +90,7 @@ display "=== wait_fd() fan-in (" || workers || " workers) ===" format full "%s";
 let lfd = ipc:listen_ipc();
 let addr = ipc:addr(lfd);
 
-clone workers into wid, wp2(wid);
+clone workers into wid, wp2[wid];
     let rc = sclose(lfd);
     let cfd = ipc:dial(addr);
     write to cfd;
@@ -104,7 +104,7 @@ end clone;
 let finished = 0;
 let total = 0;
 let msgs = 0;
-let fds(0) = null;
+let fds[0] = null;
 
 while (finished < workers)
 do
@@ -112,7 +112,7 @@ do
     if fd == lfd
     then
 	let cfd = ipc:accept_ipc(lfd);
-	let fds(cfd) = cfd;
+	let fds[cfd] = cfd;
     elif fd > 0
     then
 	let got = 0;
@@ -128,7 +128,7 @@ do
 	if got == 0
 	then
 	    let rc = sclose(fd);
-	    dispose fds(fd);
+	    dispose fds[fd];
 	    let finished = finished + 1;
 	end if;
     end if;

@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Dec 99
-	Current release: Sep 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -67,6 +67,7 @@ typedef struct
 #define T_FREE -1
 #define T_HASH -2
 #define T_FWD -3
+#define T_BIN -4
 
 #define H_REORG	0x1
 

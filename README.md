@@ -41,8 +41,8 @@ Or you could do it the SQSL way:
     
 and if you wanted to speed up things, and still collect the aggregates using the [ipc](doc/ipc.txt) stream library, you maybe could
 
-	INVOKE ipc:mkpipe RETURNING rfd, wfd;
-	CLONE 10 INTO child, pid(child);
+	EXECUTE ipc:mkpipe RETURNING rfd, wfd;
+	CLONE 10 INTO child, pid[child];
 	  LET rc=sclose(rfd);
 	  CONNECT TO "db1" SOURCE db2;
 	  CONNECT TO "db2" SOURCE ifmx;

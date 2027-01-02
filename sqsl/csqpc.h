@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2027 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 00
-	Current release: Dec 26
+	Current release: Jan 27
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -95,6 +95,21 @@ typedef struct controlstack
 #define T_IMMEDIATE	 9
 #define T_COMPOUND	10
 #define T_CASE		11
+#define T_DEF		12
+
+/*
+** user-defined SQSL function payload stored as T_BIN in pstate->vars
+*/
+#define FGW_FUNCKEY	0x53515346	/* "SQSF" */
+
+typedef struct
+{
+    int		magic;		/* FGW_FUNCKEY */
+    int		start_line;	/* script line number of function body */
+    int		nparams;	/* number of formal parameters */
+    int		bodylen;	/* byte length of body text (excluding NUL) */
+    char	data[1];	/* nparams NUL-terminated names, then body\0 */
+} fgw_hstfunc;
 
 /*
 ** control stack states
@@ -113,6 +128,8 @@ typedef struct controlstack
 #define S_IF		-6
 #define S_DISCLD	-7
 #define S_DISPAR	-8
+#define S_INDEF		-9
+#define S_DISDEF	-10
 
 /*
 ** control stack styles
@@ -182,6 +199,12 @@ typedef struct parserstate
     instruction_t *instrp;	/* current instruction pointer */
 
     int returncode;		/* child return code */
+    int funcdepth;		/* SQSL function call nesting depth */
+    fgw_stacktype *funcret;	/* caller return-value stack (NULL outside fn) */
+    char *defname;		/* active DEFINE FUNCTION name */
+    char *defparams;		/* packed NUL-terminated param names */
+    int defnparams;		/* param count for active DEFINE FUNCTION */
+    int defplen;		/* byte length of defparams */
     fgw_stacktype control;	/* control stetement stack */
     fgw_stacktype exprlist;	/* expression stack */
 
@@ -223,6 +246,7 @@ typedef struct parserstate
 #define ES_DISABLED		0
 #define ES_VERBOSE		1
 #define ES_SILENT		-1
+#define ES_PASSTHRU		2
 
 /*
 ** parser options

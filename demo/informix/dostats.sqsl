@@ -55,14 +55,14 @@ let quiet = 0;
 let verbose = 0;
 let show_help = 0;
 
-let inc_set("") = 0;
-dispose inc_set("");
+let inc_set[""] = 0;
+dispose inc_set[""];
 let inc_count = 0;
-let exc_set("") = 0;
-dispose exc_set("");
+let exc_set[""] = 0;
+dispose exc_set[""];
 let exc_count = 0;
 
-{ --- Parse argc/argv via stateless getopt() (argv(0)=cli, argv(1)=script) --- }
+{ --- Parse argc/argv via stateless getopt() (argv[0]=cli, argv[1]=script) --- }
 let delim = ascii(1);
 let bad_arg = 0;
 let bad_msg = "";
@@ -118,19 +118,19 @@ do
 		end if;
 		if flg == "i"
 		then
-		    let inc_set(entry) = 1;
+		    let inc_set[entry] = 1;
 		    let inc_count += 1;
 		else
-		    let exc_set(entry) = 1;
+		    let exc_set[entry] = 1;
 		    let exc_count += 1;
 		end if;
 	    end foreach;
 	elif flg == "i"
 	then
-	    let inc_set(val) = 1;
+	    let inc_set[val] = 1;
 	    let inc_count += 1;
 	else
-	    let exc_set(val) = 1;
+	    let exc_set[val] = 1;
 	    let exc_count += 1;
 	end if;
     esac;
@@ -139,7 +139,7 @@ end while;
 if bad_arg == 0 and argi < argc
 then
     let bad_arg = 1;
-    let bad_msg = "unexpected argument: " || argv(argi);
+    let bad_msg = "unexpected argument: " || argv[argi];
 end if;
 
 if show_help or bad_arg or length(dbpat) == 0
@@ -214,8 +214,8 @@ then
 end if;
 
 connect to sysdb source ifmx as "sysm";
-let dbs(0) = "";
-dispose dbs(0);
+let dbs[0] = "";
+dispose dbs[0];
 let ndbs = 0;
 foreach select name from sysdatabases
     where name matches ?
@@ -224,7 +224,7 @@ foreach select name from sysdatabases
     into dbname
 do
     let ndbs += 1;
-    let dbs(ndbs) = dbname;
+    let dbs[ndbs] = dbname;
 end foreach;
 disconnect "sysm";
 
@@ -240,7 +240,7 @@ let start_all = current year to second;
 let di = 1;
 while di <= ndbs
 do
-    let curdb = dbs(di);
+    let curdb = dbs[di];
     let target = curdb;
     if length(host) > 0
     then
@@ -269,10 +269,10 @@ do
     { --- Collect tables (and optional procedures) --- }
     connect to target source ifmx as "work";
 
-    let tbl_name(0), tbl_id(0), tbl_rows(0) = "", 0, 0.0;
-    dispose tbl_name(0);
-    dispose tbl_id(0);
-    dispose tbl_rows(0);
+    let tbl_name[0], tbl_id[0], tbl_rows[0] = "", 0, 0.0;
+    dispose tbl_name[0];
+    dispose tbl_id[0];
+    dispose tbl_rows[0];
     let ntbl = 0;
 
     if do_tables
@@ -295,21 +295,21 @@ do
 	    using pat_use
 	    into tid, tname, trows
 	do
-	    if inc_count > 0 and inc_set(tname) is null
+	    if inc_count > 0 and inc_set[tname] is null
 	    then
 		continue;
 	    end if;
-	    if exc_count > 0 and exc_set(tname) is not null
+	    if exc_count > 0 and exc_set[tname] is not null
 	    then
 		continue;
 	    end if;
 	    let ntbl += 1;
-	    let tbl_id(ntbl), tbl_name(ntbl), tbl_rows(ntbl) = tid, tname, trows;
+	    let tbl_id[ntbl], tbl_name[ntbl], tbl_rows[ntbl] = tid, tname, trows;
 	end foreach;
     end if;
 
-    let proc_list(0) = "";
-    dispose proc_list(0);
+    let proc_list[0] = "";
+    dispose proc_list[0];
     let nproc = 0;
     if do_procs
     then
@@ -319,27 +319,27 @@ do
 	    into pname
 	do
 	    let nproc += 1;
-	    let proc_list(nproc) = pname;
+	    let proc_list[nproc] = pname;
 	end foreach;
     end if;
 
     { --- Build per-table UPDATE STATISTICS plan --- }
-    let t_stmt_start(0), t_stmt_end(0) = 0, 0;
-    dispose t_stmt_start(0);
-    dispose t_stmt_end(0);
-    let all_stmts(0) = "";
-    dispose all_stmts(0);
+    let t_stmt_start[0], t_stmt_end[0] = 0, 0;
+    dispose t_stmt_start[0];
+    dispose t_stmt_end[0];
+    let all_stmts[0] = "";
+    dispose all_stmts[0];
     let nall = 0;
 
     let ti = 1;
     while ti <= ntbl
     do
-	let tid, tname, trows = tbl_id(ti), tbl_name(ti), tbl_rows(ti);
-	let t_stmt_start(ti) = nall + 1;
+	let tid, tname, trows = tbl_id[ti], tbl_name[ti], tbl_rows[ti];
+	let t_stmt_start[ti] = nall + 1;
 
 	{ Step 1: LOW for table (updates nrows, npused, index metadata) }
 	let nall += 1;
-	let all_stmts(nall) = "update statistics low for table " || tname;
+	let all_stmts[nall] = "update statistics low for table " || tname;
 
 	{ Step 2: classify non-blob columns via expansion facility }
 	let high_cols, med_cols = "", "";
@@ -358,19 +358,19 @@ do
 	if length(high_cols) > 0
 	then
 	    let nall += 1;
-	    let all_stmts(nall) = "update statistics high for table " ||
+	    let all_stmts[nall] = "update statistics high for table " ||
 		tname || " (" || high_cols || ") resolution " || hres ||
 		dist_sfx;
 	end if;
 	if length(med_cols) > 0
 	then
 	    let nall += 1;
-	    let all_stmts(nall) = "update statistics medium for table " ||
+	    let all_stmts[nall] = "update statistics medium for table " ||
 		tname || " (" || med_cols || ") resolution " || mres ||
 		" " || mconf || dist_sfx;
 	end if;
 
-	let t_stmt_end(ti) = nall;
+	let t_stmt_end[ti] = nall;
 	let ti += 1;
     end while;
 
@@ -404,7 +404,7 @@ do
 	    let si = 1;
 	    while si <= nall
 	    do
-		display all_stmts(si) || ";" format full "%s";
+		display all_stmts[si] || ";" format full "%s";
 		let db_ok += 1;
 		let si += 1;
 	    end while;
@@ -430,7 +430,7 @@ do
 	let si = 1;
 	while si <= nall
 	do
-	    let stmt = all_stmts(si);
+	    let stmt = all_stmts[si];
 	    let si += 1;
 	    if verbose
 	    then
@@ -464,8 +464,8 @@ do
 	    display "  running " || ntbl || " tables across " || use_workers ||
 		" workers" format full "%s";
 	end if;
-	invoke ipc:mkpipe returning rfd, wfd;
-	clone use_workers into wid, wp(wid);
+	execute ipc:mkpipe returning rfd, wfd;
+	clone use_workers into wid, wp[wid];
 	    let rc = sclose(rfd);
 	    let wok, wfail = 0, 0;
 	    connect to target source ifmx as "wrun";
@@ -491,12 +491,12 @@ do
 		end if;
 		if owner_w == wid
 		then
-		    let si = t_stmt_start(ti);
-		    let se = t_stmt_end(ti);
+		    let si = t_stmt_start[ti];
+		    let se = t_stmt_end[ti];
 		    let stop_tbl = 0;
 		    while si <= se and stop_tbl == 0
 		    do
-			let stmt = all_stmts(si);
+			let stmt = all_stmts[si];
 			let si += 1;
 			if verbose
 			then
@@ -556,7 +556,7 @@ do
 	    let pi = 1;
 	    while pi <= nproc
 	    do
-		display "update statistics for procedure " || proc_list(pi) || ";"
+		display "update statistics for procedure " || proc_list[pi] || ";"
 		    format full "%s";
 		let db_ok += 1;
 		let pi += 1;
@@ -577,7 +577,7 @@ do
 	    let pi = 1;
 	    while pi <= nproc
 	    do
-		let stmt = "update statistics for procedure " || proc_list(pi);
+		let stmt = "update statistics for procedure " || proc_list[pi];
 		if verbose
 		then
 		    display stmt || ";" format full "%s";

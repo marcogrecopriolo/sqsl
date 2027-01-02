@@ -42,9 +42,9 @@ display "disposing v4";
 dispose v4;
 display v4;
 
-{ invoke }
-display "invoke";
-invoke sin(0.56) returning v5;
+{ execute }
+display "execute";
+execute sin(0.56) returning v5;
 display v5;
 
 { IO }

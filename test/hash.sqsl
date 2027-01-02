@@ -1,34 +1,24 @@
-{ string subscripts and ranges }
-display "subscripts";
-let s = "abcdef";
-display s[1], s[3], s[6] format full "%s %s %s";
-display s[2,4], s[1,6] format full "%s %s";
-let s[2] = "X";
-display s format full;
-let s[3,4] = "YZ";
-display s format full;
-
 { hash entries, nested hashes, slices, count, and dispose }
 display "hashes";
-let h("a") = 10;
-let h("b") = 20;
-let h("c") = 30;
+let h["a"] = 10;
+let h["b"] = 20;
+let h["c"] = 30;
 display count(h) format full;
-display h("a"), h("b"), h("c") format full "%i %i %i";
-display h.("a", "c") format full;
-display h.("c", "a") format full;
-display h.("a", "missing", "c") format delimited;
+display h["a"], h["b"], h["c"] format full "%i %i %i";
+display h.["a", "c"] format full;
+display h.["c", "a"] format full;
+display h.["a", "missing", "c"] format delimited;
 
 display "nested hash";
-let nh("x", "y") = "xy";
-let nh("x", "z") = "xz";
-display count(nh), count(nh("x")) format full "%i %i";
-display nh("x", "y"), nh("x", "z") format full;
+let nh["x", "y"] = "xy";
+let nh["x", "z"] = "xz";
+display count(nh), count(nh["x"]) format full "%i %i";
+display nh["x", "y"], nh["x", "z"] format full;
 
 display "dispose hash entry";
-dispose h("b");
+dispose h["b"];
 display count(h) format full;
-display h("b") is null, h("a") == 10, h("c") == 30 format full "%i %i %i";
+display h["b"] is null, h["a"] == 10, h["c"] == 30 format full "%i %i %i";
 
 display "dispose whole hash";
 dispose h;
@@ -38,9 +28,9 @@ display count(h) is null format full;
 display "multi let";
 let m1, m2 = 10, 20;
 display m1, m2 format full "%i %i";
-let mh(0) = 0;
+let mh[0] = 0;
 let m3, mh.* = 1, 2, 3;
-display m3, mh(1), mh(2) format full "%i %i %i";
+display m3, mh[1], mh[2] format full "%i %i %i";
 whenever error continue;
 let m4, m5 = 1, 2, 3;
 display dbinfo("sqlca.sqlcode") != 0 format full;

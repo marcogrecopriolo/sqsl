@@ -53,16 +53,16 @@ append to default;
 for s in 0 to 9
 do
     let tname = tblpfx || "t" || s;
-    let st(s) = create_pfx || tname || "(col1 int)" || create_sfx;
-    let st(s+10) = "insert into " || tname || " values(?) using random(1000)";
-    let st(s+20) = "update " || tname || " set col1=col1-1 where col1=? using random(1000)";
-    let st(s+30) = "delete from " || tname || " where col1=? using random(1000)";
-    let st(s+40) = "select * from " || tname;
-    let st(s+50) = "drop table " || tname;
+    let st[s] = create_pfx || tname || "(col1 int)" || create_sfx;
+    let st[s+10] = "insert into " || tname || " values(?) using random(1000)";
+    let st[s+20] = "update " || tname || " set col1=col1-1 where col1=? using random(1000)";
+    let st[s+30] = "delete from " || tname || " where col1=? using random(1000)";
+    let st[s+40] = "select * from " || tname;
+    let st[s+50] = "drop table " || tname;
 end for;
 
 { fork the children }
-clone maxproc into i, p(i);
+clone maxproc into i, p[i];
 
     { connect, discard errors and output }
     whenever error continue;
@@ -86,12 +86,12 @@ clone maxproc into i, p(i);
 	then
 	    exit 1;
 	end if;
-	<+get st(random(60))+>;
+	<+get st[random(60)]+>;
     end while;
 
   { the parent just amorously keeps track of the children }
   parent;
-    if p(i) < 0
+    if p[i] < 0
     then
 	append to "/tmp/childstatus";
 	display "child ", i, " error ", dbinfo("errno");

@@ -86,7 +86,7 @@ display (current year to second) || " [" || dpid ||
 append to default;
 
 whenever error continue;
-clone workers into wid, wp(wid);
+clone workers into wid, wp[wid];
     while (1)
     do
 	let cfd = net:accept_sock(lfd);

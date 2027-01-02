@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2016 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 00
-	Current release: Aug 16
+	Current release: Dec 26
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -257,6 +257,7 @@ int sqv_cvvar(exprstack_t *s, hst_t v, int safecopy)
 	rxu_setnull(s, FGWBYTETYPE);
 	break;
       case T_HASH:
+      case T_BIN:
 	return RC_INHST;
       default:
 	s->val.intvalue=*(int *) &(e->entry);

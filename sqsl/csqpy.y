@@ -4,10 +4,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2027 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 00
-	Current release: Dec 26
+	Current release: Jan 27
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -217,11 +217,10 @@ fgw_fdesc	*fd;		/* output statements */
 %type <stack>	retlist retl1 retl2
 %type <stack>	fnproc done
 %type <fntok>	fncl1
-%type <insptr>	flist
+%type <insptr>	flist uflist
 %type <stack>	alist
 %type <instr>	ovarcl1 ivarcl dvarcl
 %type <stack>	ivarcl1
-%type <instr>	rangecl
 %type <insptr>	t_elstc
 %type <stack>	t_elist t_elst1 t_elst3
 %type <fntok>	t_elst2
@@ -232,7 +231,7 @@ fgw_fdesc	*fd;		/* output statements */
 %type <stack>	betweencl mrexcl lrexcl rrexcl
 %type <tstart>	draincl
 
-%token <tstart>	KW_END KW_INSERT KW_SELECT KW_EXECUTE KW_CALL KW_INTO KW_USING KW_FORMAT
+%token <tstart>	KW_END KW_DEFINE KW_INSERT KW_SELECT KW_EXECUTE KW_CALL KW_INTO KW_USING KW_FORMAT
 %token <stack>	KW_CNST
 %token <var>	KW_VAR
 %token <fntok>	KW_FNCT KW_FNCS	/* plain & system functions */
@@ -251,8 +250,8 @@ fgw_fdesc	*fd;		/* output statements */
 %nonassoc KW_BEGIN KW_IMMEDIATE KW_COMPOUND KW_S_END
 %nonassoc KW_QUIT
 %nonassoc KW_FOR KW_FOREACH KW_WHILE KW_CLONE KW_PARENT KW_WAIT KW_IF KW_ELIF KW_ELSE KW_FI KW_ESAC KW_THEN KW_DO KW_DONE KW_C_END
-%nonassoc KW_CONTINUE KW_BREAK KW_EXIT
-%nonassoc KW_DISPLAY KW_LET KW_DISPOSE KW_INVOKE KW_STORE KW_LOAD KW_UNLOAD KW_WHENEVER
+%nonassoc KW_CONTINUE KW_BREAK KW_EXIT KW_RETURN
+%nonassoc KW_DISPLAY KW_LET KW_DISPOSE KW_STORE KW_LOAD KW_UNLOAD KW_WHENEVER
 %nonassoc KW_PIPE KW_APPEND KW_OUTPUT KW_WRITE KW_INPUT KW_READ KW_WIDTH KW_REJECT KW_BLOCKSIZE
 %nonassoc KW_SELECT KW_INSERT KW_DELETE KW_UPDATE KW_EXECUTE KW_CREATE KW_END KW_PREPARE KW_FREE
 %nonassoc KW_CONNECT KW_DISCONNECT KW_S_SET KW_CONNECTION KW_AS KW_USER KW_SOURCE
@@ -483,11 +482,19 @@ stmt1:	  KW_QUIT KW_LASTOK	{
 				FAILSYN;
 			}
 	| KW_END fnproc	{
+			    controlstack_t *c;
+
 			    if (!pstate->control.count)
 				FAILSYN;
-			    if (((controlstack_t *)
-				fgw_stackpeek(&pstate->control))->stmt_type!=
-				$2.type)
+			    c=(controlstack_t *) fgw_stackpeek(&pstate->control);
+			    if (c->stmt_type==T_DEF && $2.type==T_FUNCTION)
+			    {
+				DRAIN_STMT
+				rsx_enddef(c, $<tstart>1);
+				FAILCHECK
+				YYACCEPT;
+			    }
+			    if (c->stmt_type!=$2.type)
 				FAILSYN;
 			} newstcl tmpcon KW_LASTOK	{
 			    controlstack_t *c;
@@ -500,6 +507,40 @@ stmt1:	  KW_QUIT KW_LASTOK	{
 			    }
 			    rsx_endctrl();
 			}
+	| KW_DEFINE KW_FUNCTION KW_VAR {
+			    rsx_begindef($3);
+			    fgw_tssfree(&pstate->lexhead, $3);
+			    FAILCHECK
+			} '(' fparams ')' lastok {
+			    controlstack_t c;
+
+			    memset(&c, 0, sizeof(c));
+			    c.stmt_type=T_DEF;
+			    if (pstate->control.count)
+				switch (((controlstack_t *)
+				    fgw_stackpeek(&pstate->control))->state)
+				{
+				  case S_ACTIVE:
+				    c.state=S_INDEF;
+				    break;
+				  case S_INDEF:
+				  case S_DISDEF:
+				  case S_INPROC:
+				  case S_DISPROC:
+				    rsx_cleardef();
+				    FAILSYN;
+				    break;
+				  default:
+				    c.state=S_DISDEF;
+				}
+			    else
+				c.state=S_INDEF;
+			    if (c.state==S_DISDEF)
+				rsx_cleardef();
+			    c.text_start=pstate->phase1.next_stmt_start;
+			    c.forcount=pstate->phase1.line_count;
+			    fgw_stackpush(&pstate->control, (char *) &c);
+			} lastok1
 	| KW_CREATE fnproc draincl {
 			    controlstack_t c;
 
@@ -512,6 +553,8 @@ stmt1:	  KW_QUIT KW_LASTOK	{
 				  case S_ACTIVE:
 				    c.state=S_INPROC;
 				    break;
+				  case S_INDEF:
+				  case S_DISDEF:
 				  case S_INPROC:
 				  case S_DISPROC:
 				    FAILSYN;
@@ -531,11 +574,27 @@ stmt1:	  KW_QUIT KW_LASTOK	{
 		fgw_stackpeek(&pstate->control))->state: S_ACTIVE;
 	    switch (s)
 	    {
+	      case S_INDEF:
+	      case S_DISDEF:
 	      case S_INPROC:
 	      case S_DISPROC:
 		NEXT_STMT
 	    }
 	  } stmt2
+;
+fparams:  _empty_
+	| fparaml
+;
+fparaml:  KW_VAR		{
+			    rsx_defparam($1);
+			    fgw_tssfree(&pstate->lexhead, $1);
+			    FAILCHECK
+			}
+	| fparaml ',' KW_VAR	{
+			    rsx_defparam($3);
+			    fgw_tssfree(&pstate->lexhead, $3);
+			    FAILCHECK
+			}
 ;
 fnproc:	  KW_FUNCTION	{ $$.type=T_FUNCTION; }
 	| KW_PROCEDURE	{ $$.type=T_PROCEDURE; }
@@ -850,14 +909,21 @@ fselect:  newstcl fsel1	{ $$=$2; }
 			    pstate->ssp->sqlstart=$<tstart>1;
 			    $$=NULL;
 			}
-	| KW_EXECUTE newstcl t_exp using	{
+	| KW_EXECUTE ivarcl newstcl	{
 			    instruction_t *i;
 
+			    i=rxx_newinstr(pstate);
+			    FAILCHECK
+			    $2.func=rxo_variable;
+			    if (pstate->parseroptions & SAFECOPYHACK)
+				$2.flags|=RT_SAFECOPY;
+			    fgw_move(i, &$2, sizeof(instruction_t));
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rsx_executeout;
 			    markend_sql($<tstart>1);
 			    endstmt_sql();
+			} using {
 			    $$=NULL;
 			}
 ; 	 
@@ -886,6 +952,18 @@ plain:	  KW_BREAK KW_LASTOK	{
 	| KW_CONTINUE KW_LASTOK {
 			    rsx_breaks(S_CONTINUE);
 			    FAILCHECK;
+			}
+	| KW_RETURN KW_LASTOK {
+			    rsx_return(0);
+			    FAILCHECK;
+			}
+	| KW_RETURN t_elstc KW_LASTOK {
+			    rsx_return(1);
+			    FAILCHECK;
+			}
+	| KW_DISPOSE KW_FUNCTION KW_VAR KW_LASTOK {
+			    rsx_disposefunc($3);
+			    fgw_tssfree(&pstate->lexhead, $3);
 			}
 	| KW_DISPOSE dvarcl KW_LASTOK {
 			    instruction_t *i;
@@ -1114,13 +1192,37 @@ sql:	  sql1
 			}
 
 	  /* we allocate a placeholder statement to hold optional clauses */
-	| KW_EXECUTE newstcl t_exp		{
-                            instruction_t *i;
+	| KW_EXECUTE ivarcl newstcl	{
+			    instruction_t *i;
 
-                            i=rxx_newinstr(pstate);
-                            FAILCHECK
-                            i->func=rsx_executeout;
+			    i=rxx_newinstr(pstate);
+			    FAILCHECK
+			    $2.func=rxo_variable;
+			    if (pstate->parseroptions & SAFECOPYHACK)
+				$2.flags|=RT_SAFECOPY;
+			    fgw_move(i, &$2, sizeof(instruction_t));
+			    i=rxx_newinstr(pstate);
+			    FAILCHECK
+			    i->func=rsx_executeout;
 			} using destcl
+	| KW_EXECUTE funcl		{
+			    instruction_t *f=rxx_setjump(pstate);
+
+			    if (f)
+			    {
+				f--;
+				if (f->func==rxf_callfunc)
+				    f->flags|=RT_DITCHRES;
+			    }
+			} retcl KW_LASTOK {
+			    instruction_t *i;
+
+			    i=rxx_newinstr(pstate);
+			    FAILCHECK
+			    i->func=rxo_assign2;
+			    status=rxx_execute(NULL, NULL);
+			    FAILCHECK;
+			}
 	| KW_FREE t_exp KW_LASTOK	{
 			    if (rsx_free())
 				FAILCHECK;
@@ -1246,13 +1348,6 @@ aggas6:	  _empty_	{ $$.type=0; }
 			}
 ;
 plainsub: KW_LET assign
-	| KW_INVOKE funcl retcl	{
-			    instruction_t *i;
-
-			    i=rxx_newinstr(pstate);
-			    FAILCHECK
-			    i->func=rxo_assign2;
-			}
 	| KW_FNCS alist	{
 			    instruction_t *i;
 
@@ -1339,14 +1434,6 @@ assign2:  '=' t_aexp %prec KW_ASSIGN {
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    i->func=rxo_assign;
-			}
-	| rangecl '=' t_aexp %prec KW_ASSIGN {
-			    instruction_t *i;
-
-			    i=rxx_newinstr(pstate);
-			    FAILCHECK
-			    i->func=rxo_assign;
-			    i->flags=$1.flags;
 			}
 	| ',' retlist	{
 			    instruction_t *i;
@@ -1458,14 +1545,14 @@ retl2:	  ovarcl	{
 			    i->flags|=RT_RESVAR;
 			    i->constant.flags|=EF_EXPANDHASH;
 			}
-	| dvarcl '.' '(' {
+	| dvarcl '.' '[' {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
 			    FAILCHECK
 			    fgw_move(i, &$1, sizeof(instruction_t));
 			    i->flags|=RT_RESVAR;
-			} alist ')' {
+			} alist ']' {
 			    instruction_t *i;
 
 			    i=rxx_newinstr(pstate);
@@ -1529,12 +1616,18 @@ dstcl1:   dstcl2	{
 			    if (pstate->errorinfo)
 				pstate->ssp->line_count=pstate->errorinfo->line_count;
 			} tmpcon
-	| KW_EXECUTE t_exp	{
-                            instruction_t *i;
+	| KW_EXECUTE ivarcl	{
+			    instruction_t *i;
 
-                            i=rxx_newinstr(pstate);
-                            FAILCHECK
-                            i->func=rsx_executein;
+			    i=rxx_newinstr(pstate);
+			    FAILCHECK
+			    $2.func=rxo_variable;
+			    if (pstate->parseroptions & SAFECOPYHACK)
+				$2.flags|=RT_SAFECOPY;
+			    fgw_move(i, &$2, sizeof(instruction_t));
+			    i=rxx_newinstr(pstate);
+			    FAILCHECK
+			    i->func=rsx_executein;
 			    markend_sql($<tstart>1);
 			    endstmt_sql();
 			    if (rqx_registerstatement(pstate, rqx_newstatement(pstate)))
@@ -1830,20 +1923,6 @@ t_exp:	  t_exp1
 				    rxu_setnull(&i->constant, CINTTYPE);
 				}
 
-/* FIXME: index, replace, pads & substrings use byte (as opposed to char)
-   starts & ends/lengths. they should be ok as far as GLS goes, but this 
-   needs to be checked */
-	| ivarcl rangecl	{
-				    instruction_t *i;
-
-				    i=rxx_newinstr(pstate);
-				    FAILCHECK
-				    $1.func=rxo_variable;
-				    $1.flags=$2.flags;
-				    if (pstate->parseroptions & SAFECOPYHACK)
-					$1.flags|=RT_SAFECOPY;
-				    fgw_move(i, &$1, sizeof(instruction_t));
-				}
 	| funcl1		{
 				    if (!(pstate->parseroptions & MULTIASSNHACK))
 				    {
@@ -1854,7 +1933,7 @@ t_exp:	  t_exp1
 					i->func=rxo_checkfunc;
 				    }
 				}
-	| KW_FNCV '(' t_exp ')'	{
+	| KW_FNCV '[' t_exp ']'	{
 				    instruction_t *i;
 
 				    i=rxx_newinstr(pstate);
@@ -2354,7 +2433,7 @@ ivarcl1:  _empty_		{
 				    $$.count=0;
 				    $$.flags=0;
 				}
-	| '(' t_elist ')'	{
+	| '[' t_elist ']'	{
 				    $$.type=RT_HASHASH;
 				    $$.count=$2.count;
 				    $$.flags=$2.flags;
@@ -2428,6 +2507,18 @@ funcl1:	  KW_USER optempty		{
 				    FAILCHECK
 				    i->func=obj->obj;
 				    i->src_id=obj->src_id;
+				}
+	| KW_VAR uflist		{
+				    instruction_t *i;
+
+				    i=rxx_newinstr(pstate);
+				    FAILCHECK
+				    i->func=rxf_callfunc;
+				    i->constant.type=CSTRINGTYPE;
+				    i->constant.val.string=$1;
+				    fgw_tssdetach(&pstate->lexhead, $1);
+				    fgw_tssattach(&pstate->pcode.parsehead, $1);
+				    i->constant.flags|=EF_NOTONTSS;
 				}
 	| fncl1 flist		{
 				    instruction_t *i;
@@ -2517,11 +2608,13 @@ flist:	  _empty_		{
 				    $$=$2;
 				}
 ;
-rangecl:  '[' t_exp ']'		{
-				    $$.flags=RT_HASSUB1;
+uflist:	  '(' ')'		{
+				    $$=rxx_newinstr(pstate);
+				    FAILCHECK
+				    $$->func=rxo_emptylist;
 				}
-	| '[' t_exp ',' t_exp ']'	{
-				    $$.flags=RT_HASSUB2;
+	| '(' t_elstc ')'		{
+				    $$=$2;
 				}
 ;
 qualcl:	_empty_		{
@@ -2738,13 +2831,13 @@ t_elst1:  t_aexp		{
 					 i->flags|=RT_SAFECOPY;
 				    $$.flags=EF_VARIABLELIST;
 				}
-	| dvarcl '.' '(' 	{
+	| dvarcl '.' '[' 	{
 				    instruction_t *i;
 	
 				    i=rxx_newinstr(pstate);
 				    FAILCHECK
 				    fgw_move(i, &$1, sizeof(instruction_t));
-				} alist ')' {
+				} alist ']' {
 				    instruction_t *i;
 	
 				    i=rxx_newinstr(pstate);
@@ -2815,7 +2908,7 @@ t_elst2:  KW_FNCL flist		{
 t_elst3:  _empty_		{
 				    $$.flags=0;
 				}
-	| '.' '(' alist ')'	{
+	| '.' '[' alist ']'	{
 				    $$.flags=EF_FUNCHASH;
 				}
 ;
@@ -3087,11 +3180,12 @@ static tokenlist_t tokenlist[]=
     "continue", NULL, KW_CONTINUE, 0, 0, NULL,
     "break", NULL, KW_BREAK, 0, 0, NULL,
     "exit", NULL, KW_EXIT, 0, 0, NULL,
+    "define", NULL, KW_DEFINE, 0, 0, NULL,
+    "return", NULL, KW_RETURN, 0, 0, NULL,
 
     "display", NULL, KW_DISPLAY, 0, 0, NULL,
     "let", NULL, KW_LET, 0, 0, NULL,
     "dispose", NULL, KW_DISPOSE, 0, 0, NULL,
-    "invoke", NULL, KW_INVOKE, 0, 0, NULL,
     "store", NULL, KW_STORE, 0, 0, NULL,
 
     "pipe", NULL, KW_PIPE, 0, 0, NULL,
@@ -3584,7 +3678,9 @@ static int fillbuffer_sql()
 			   (c=(controlstack_t *)
 				fgw_stackpeek(&pstate->control),
 				 c->state>S_DISABLED))?
-			  (pstate->expstate): ES_DISABLED),
+			  (pstate->expstate):
+			  (c->state==S_INDEF || c->state==S_DISDEF)?
+			    ES_PASSTHRU: ES_DISABLED),
 			 pstate->phase1.input_char+1, &ip, &txt,
 			 &s, &e, &nlc, pstate->execinfo);
 	yychar=pstate->svyychar;

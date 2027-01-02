@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2027 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Mar 00
-	Current release: Dec 26
+	Current release: Jan 27
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -134,7 +134,9 @@ int sql_execcmd(parserstate_t *pstate)
 				(c=(controlstack_t *)
 				   fgw_stackpeek(&pstate->control),
 				     c->state>S_DISABLED))?
-				   (pstate->expstate): ES_DISABLED),
+				   (pstate->expstate):
+				   (c->state==S_INDEF || c->state==S_DISDEF)?
+				     ES_PASSTHRU: ES_DISABLED),
 			     pstate->phase1.input_char+1, &ip, &txt,
 			     &s, &e, &nlc, pstate->execinfo);
 /*
@@ -353,6 +355,10 @@ int sql_execcmd(parserstate_t *pstate)
 		    break;
 		  case RC_EXIT:
 		    lastcode=0;
+		    goto bad_exit;
+		  case RC_RETURN:
+		    lastcode=pstate->funcret? RC_RETURN: RC_PSNTX;
+		    goto bad_exit;
 		  default:
 		    goto bad_exit;
 		}
@@ -418,13 +424,23 @@ bad_exit:
 	    else
 		c->stmt->refcnt--;
     }
+    if (pstate->defname || pstate->defparams)
+    {
+	free(pstate->defname);
+	free(pstate->defparams);
+	pstate->defname=NULL;
+	pstate->defparams=NULL;
+	pstate->defnparams=0;
+	pstate->defplen=0;
+    }
     if (pstate->curr_fd!=FD_TOBLOB && pstate->curr_fd!=FD_IGNORE)
 	rqf_flush(pstate->txtvar, 1);
     if (int_flag && !lastcode)
 	lastcode=RC_UINTR;
     if (lastcode==RC_UINTR)
 	rxc_killchildren();
-    if (lastcode && lastcode!=RC_QUIT && strlen(pstate->errorlog))
+    if (lastcode && lastcode!=RC_QUIT && lastcode!=RC_RETURN &&
+	strlen(pstate->errorlog))
     {
 	fgw_fdesc *fd;
 	char errmsg[80];

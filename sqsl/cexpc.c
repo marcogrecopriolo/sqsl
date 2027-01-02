@@ -149,6 +149,15 @@ int fgw_sqlexplode(char *src, int srclen, fgw_loc_t *vars, int verbose, int exps
     sptr=src+iidx-1;
     eptr=src+srclen;
     iptr=sptr;
+    if (expstate==ES_PASSTHRU)
+    {
+	while (iptr<eptr && *iptr!=';' && *iptr!='\n')
+	    iptr++;
+	if (iptr<eptr)
+	    iptr++;
+	*e=iptr-sptr;
+	goto wayout;
+    }
     for (;;)
     {
 	switch (get_exptoken(iptr, eptr))

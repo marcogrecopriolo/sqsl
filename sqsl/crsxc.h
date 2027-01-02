@@ -3,10 +3,10 @@
 
 	The 4glWorks application framework
 	The Structured Query Scripting Language
-	Copyright (C) 1992-2026 Marco Greco (marcogrecopriolo@gmail.com)
+	Copyright (C) 1992-2027 Marco Greco (marcogrecopriolo@gmail.com)
 
 	Initial release: Jan 97
-	Current release: Dec 26
+	Current release: Jan 27
 
 	This library is free software; you can redistribute it and/or
 	modify it under the terms of the GNU Lesser General Public
@@ -46,6 +46,13 @@ extern void rsx_else(controlstack_t *c);
 extern void rsx_case(int has_expr);
 extern void rsx_when();
 extern void rsx_endcase(controlstack_t *c);
+extern void rsx_begindef(char *name);
+extern void rsx_defparam(char *name);
+extern void rsx_cleardef();
+extern void rsx_enddef(controlstack_t *c, int end_pos);
+extern void rsx_disposefunc(char *name);
+extern void rsx_return(int has_expr);
+extern int rxf_callfunc(fgw_stacktype *s);
 
 extern void rsx_endfor(controlstack_t *c);
 extern void rsx_endforeach(controlstack_t *c);
